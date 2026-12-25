@@ -100,7 +100,7 @@ class AndroidDevice(private val context: Context) : Device {
         val own = "#${users.getSerialNumberForUser(Process.myUserHandle())}"
         val mine = apps.filter { it.id.endsWith(own) }
         return AppIcons.entries.mapNotNull { icon ->
-            val app = mine.find { it.packageName in icon.packages } ?: mine.find { it.packageName == asked[icon.name] }
+            val app = icon.packages.firstNotNullOfOrNull { name -> mine.find { it.packageName == name } } ?: mine.find { it.packageName == asked[icon.name] }
             app?.let { icon.name to it.id }
         }.toMap()
     }
@@ -111,9 +111,8 @@ class AndroidDevice(private val context: Context) : Device {
         val key = if (own == AppIcons.Calendar) "$id ${LocalDate.now().dayOfMonth}" else id
         icons[key]?.let { return it }
         val picture = when {
-            // The Contacts app shares its package with the Phone app on some phones, but is something else.
             own == AppIcons.Calendar -> calendar(context, LocalDate.now().dayOfMonth)
-            own != null && !(own == AppIcons.Phone && "eople" in app.name) -> BitmapFactory.decodeResource(context.resources, own.picture)
+            own != null -> BitmapFactory.decodeResource(context.resources, own.picture)
             else -> shaped(app.getIcon(0) ?: return null)
         }
         val marked = if (app.user == Process.myUserHandle()) picture

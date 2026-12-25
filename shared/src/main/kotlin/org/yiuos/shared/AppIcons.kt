@@ -2,7 +2,7 @@ package org.yiuos.shared
 
 /** YiuOS icons for the usual apps of Android, LineageOS and YiuOS. Other apps keep their own icon. */
 enum class AppIcons(val picture: Int, vararg val packages: String) {
-    Phone(R.drawable.icon_phone, "com.android.dialer", "com.android.contacts"),
+    Phone(R.drawable.icon_phone, "com.android.dialer"),
     Messages(R.drawable.icon_messages, "com.android.messaging", "com.android.mms"),
     Browser(R.drawable.icon_browser, "org.lineageos.jelly", "com.android.browser"),
     Camera(R.drawable.icon_camera, "com.android.camera2", "com.android.camera", "org.lineageos.snap", "org.lineageos.aperture"),

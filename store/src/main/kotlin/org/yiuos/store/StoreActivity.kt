@@ -57,6 +57,7 @@ class StoreActivity : ComponentActivity() {
         super.onResume()
         // The person may have removed an app in the meantime.
         val app = application as StoreApp
+        app.platform.cameBack()
         app.scope.launchShow(app.store)
     }
 }

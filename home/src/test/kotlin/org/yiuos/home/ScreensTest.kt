@@ -6,6 +6,11 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -72,6 +77,7 @@ class ScreensTest : Outside {
     private val model = HomeModel(device, file, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
     private val stage = Stage(model, this)
     private val asked = ArrayList<String>()
+    private var keyboard by mutableStateOf(0.dp)
 
     override fun offers() = listOf(Offer("pkg.Music", "Music", "Player", "m/p", true, 2) { null })
     override fun add(offer: Offer, done: (Widget) -> Unit) = done(Widget(5, offer.kind, offer.wide, offer.rows))
@@ -87,7 +93,7 @@ class ScreensTest : Outside {
         model.refresh()
         rule.setContent {
             YiuTheme(dark) {
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().padding(bottom = keyboard)) {
                     Image(painterResource(wallpaper), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     HomeScreens(stage)
                 }
@@ -213,6 +219,19 @@ class ScreensTest : Outside {
         shoot("search-cal")
         rule.onNode(hasSetTextAction()).performImeAction()
         assertEquals("open Calculator", device.done.last())
+    }
+
+    @Test fun theKeyboardMovesNoIcons() {
+        start()
+        val before = model.layout
+        rule.onNodeWithText("Search").performClick()
+        keyboard = 400.dp
+        rule.waitForIdle()
+        assertEquals(before, model.layout)
+        keyboard = 0.dp
+        rule.runOnIdle { model.over = null }
+        rule.waitForIdle()
+        assertEquals(before, model.layout)
     }
 
     @Test fun asksForContactsOnlyWhenWanted() {

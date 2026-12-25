@@ -188,6 +188,7 @@ class Stage(val model: HomeModel, val outside: Outside) {
 
 private val LocalStage = staticCompositionLocalOf<Stage> { error("No stage") }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides stage) {
     val model = stage.model
@@ -234,7 +235,7 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
     ) {
         if (layout != null) {
             // What lies behind a menu or search is not there for a screen reader either.
-            Column(Modifier.fillMaxSize().then(if (model.over != null) Modifier.clearAndSetSemantics { } else Modifier).safeDrawingPadding()) {
+            Column(Modifier.fillMaxSize().then(if (model.over != null) Modifier.clearAndSetSemantics { } else Modifier).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
                 BoxWithConstraints(
                     Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { stage.pageArea = it.boundsInRoot() }.pointerInput(Unit) {
                         var way = 0f
@@ -244,7 +245,9 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
                     // Larger text needs higher rows.
                     val row = 78 + with(LocalDensity.current) { Yiu.second.lineHeight.toDp().value }.roundToInt()
                     val room = Room(maxHeight.value.toInt() - 14, row)
-                    LaunchedEffect(room) { model.fit(room) }
+                    // The keyboard makes the screen smaller for a while. That must not move any icons.
+                    val free = model.over == null && !WindowInsets.isImeVisible
+                    LaunchedEffect(room, free) { if (free) { delay(300); model.fit(room) } }
                     HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
                         PageView(layout.pages.getOrNull(index) ?: Page(), index, room)
                     }
@@ -672,6 +675,7 @@ private fun BoxScope.WidgetSheet(start: String?, page: Int) = Sheet("Add a widge
     }
     Column(Modifier.padding(top = 12.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
         for (row in all.filter { it.packageName == chosen }.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Many previews are white, so they need something dark behind them.
             for (offer in row) Column(
                 Modifier.weight(1f).clip(CardShape).clickable(role = Role.Button) {
                     model.over = null
@@ -680,7 +684,7 @@ private fun BoxScope.WidgetSheet(start: String?, page: Int) = Sheet("Add a widge
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.fillMaxWidth().height(152.dp).clip(CardShape).background(Yiu.colors.control).border(1.dp, Yiu.colors.line, CardShape), Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(152.dp).clip(CardShape).background(if (offer.packageName.isEmpty()) Yiu.colors.control else Color(0xFF565A68)).border(1.dp, Yiu.colors.line, CardShape), Alignment.Center) {
                     val picture by produceState<ImageBitmap?>(null, offer.kind) { value = withContext(Dispatchers.IO) { offer.picture() } }
                     when (offer.kind) { "today" -> Today(); "battery" -> BatteryCard(); else -> picture?.let { Image(it, null, Modifier.fillMaxSize().padding(10.dp), contentScale = ContentScale.Fit) } }
                 }

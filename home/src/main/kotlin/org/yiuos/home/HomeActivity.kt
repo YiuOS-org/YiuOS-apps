@@ -63,6 +63,12 @@ class HomeActivity : ComponentActivity(), Outside {
         setContent {
             YiuTheme {
                 HomeScreens(stage)
+                // The clock is dark on light things: a pale wallpaper, or search.
+                val dark = org.yiuos.shared.Yiu.colors.dark
+                val pale = when (model.over) { null -> stage.ink != Color.White; Over.Searching -> !dark; else -> false }
+                LaunchedEffect(pale) {
+                    androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = pale; isAppearanceLightNavigationBars = pale }
+                }
                 LaunchedEffect(Unit) {
                     model.refresh().join()
                     // Widgets that were left halfway are given back.
@@ -73,9 +79,7 @@ class HomeActivity : ComponentActivity(), Outside {
                     lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                         while (true) {
                             stage.moment = System.currentTimeMillis()
-                            val pale = model.device.paleWallpaper()
-                            stage.ink = if (pale) Color(0xFF17181D) else Color.White
-                            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = pale; isAppearanceLightNavigationBars = pale }
+                            stage.ink = if (model.device.paleWallpaper()) Color(0xFF17181D) else Color.White
                             delay(60_000 - System.currentTimeMillis() % 60_000)
                         }
                     }

@@ -10,7 +10,14 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.ConnectivityManager
 import android.os.Build
+import android.net.Uri
+import android.provider.Settings
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.yiuos.store.core.ApkFacts
 import org.yiuos.store.core.Phone
 import org.yiuos.store.core.sha256
@@ -36,14 +43,21 @@ class AndroidPlatform(private val context: Context) : Platform {
     private val packages = context.packageManager
     override val phone = Phone(Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList())
     private val trusted get() = context.checkSelfPermission(android.Manifest.permission.INSTALL_PACKAGES) == PackageManager.PERMISSION_GRANTED
-    override val silent get() = trusted || Build.VERSION.SDK_INT >= 31
+    override val silent get() = trusted || Build.VERSION.SDK_INT >= 31 && packages.canRequestPackageInstalls()
+
+    /** The person came back to the Store, for example from Android's settings. */
+    private val back = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    fun cameBack() { back.tryEmit(Unit) }
 
     private val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_PERMISSIONS
 
     override fun installed(id: String) = info(id)?.facts()
     override fun versionName(id: String) = info(id)?.versionName.orEmpty()
     private fun info(id: String): PackageInfo? = try { packages.getPackageInfo(id, flags) } catch (_: PackageManager.NameNotFoundException) { null }
-    override fun inspect(file: File) = packages.getPackageArchiveInfo(file.path, flags)?.facts()
+
+    // Android 10 reads the signature of a file only when it is also asked in the old way.
+    @Suppress("DEPRECATION")
+    override fun inspect(file: File) = packages.getPackageArchiveInfo(file.path, flags or PackageManager.GET_SIGNATURES)?.facts()
 
     private fun PackageInfo.facts() = ApkFacts(
         packageName, longVersionCode,
@@ -58,6 +72,12 @@ class AndroidPlatform(private val context: Context) : Platform {
     override fun paysForData() = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
     override suspend fun install(name: String, id: String, file: File): String? {
+        if (!trusted && !packages.canRequestPackageInstalls()) {
+            // Android would ask this too, but then never says when the person leaves without an answer.
+            context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            back.first()
+            if (!packages.canRequestPackageInstalls()) return "Android must allow the Store to install apps. Tap Get to try again."
+        }
         val installer = packages.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(id)
@@ -79,7 +99,17 @@ class AndroidPlatform(private val context: Context) : Platform {
             runCatching { installer.abandonSession(number) }
             return "$name could not be installed. Check that there is enough space."
         }
-        return answer.await()?.let { it.ifEmpty { null }?.let { reason -> explain(name, reason) } ?: "" }
+        val said = coroutineScope {
+            val tired = launch {
+                back.first()
+                delay(5 * 60_000L)
+                // Android's question was left open and is gone. This ends the wait.
+                runCatching { installer.abandonSession(number) }
+                answer.complete("")
+            }
+            answer.await().also { tired.cancel() }
+        }
+        return said?.let { it.ifEmpty { null }?.let { reason -> explain(name, reason) } ?: "" }
     }
 
     override suspend fun remove(id: String): String? {
