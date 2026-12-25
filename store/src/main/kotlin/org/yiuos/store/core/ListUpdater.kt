@@ -5,15 +5,13 @@ import android.util.JsonToken
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.IOException
 import java.io.InputStreamReader
-import java.security.MessageDigest
 
 /** Brings the app lists up to date. After any failure the old list is still there, unchanged. */
 class ListUpdater(private val catalog: Catalog, private val net: Net, private val folder: File) {
 
     /** True if the list changed. Throws StoreError if it could not be trusted, IOException without a connection. */
-    fun update(source: Source): Boolean {
+    fun update(source: Source, progress: (Float) -> Unit = {}): Boolean {
         val entry = signed(source, "entry")
         val time = entry.optLong("timestamp")
         val last = catalog.time(source.id)
@@ -25,7 +23,7 @@ class ListUpdater(private val catalog: Catalog, private val net: Net, private va
         val extra = if (source.id == Sources.MAKER) signed(source, "yiu") else null
         if (extra != null && extra.optLong("timestamp") != time) throw StoreError(SignedJar.DAMAGED)
 
-        val file = fetch(source, wanted)
+        val file = fetch(source, wanted, progress)
         try {
             store(source, file, time, onlyChanges = change != null, extra)
         } catch (e: StoreError) {
@@ -34,6 +32,7 @@ class ListUpdater(private val catalog: Catalog, private val net: Net, private va
             throw StoreError(SignedJar.DAMAGED, e)
         } finally {
             file.delete()
+            file.parentFile?.delete()
         }
         return true
     }
@@ -48,34 +47,20 @@ class ListUpdater(private val catalog: Catalog, private val net: Net, private va
         }
     }
 
-    private fun fetch(source: Source, wanted: JSONObject): File {
+    private fun fetch(source: Source, wanted: JSONObject, progress: (Float) -> Unit): File {
         val name = wanted.optString("name")
         val size = wanted.optLong("size")
-        if (!Regex("(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+\\.json").matches(name) || size !in 1..MAX_LIST) throw StoreError(SignedJar.DAMAGED)
-        val file = File.createTempFile("list", ".json", folder)
-        try {
-            val digest = MessageDigest.getInstance("SHA-256")
-            var total = 0L
-            net.open(source.address + name).use { answer ->
-                if (answer.code != 200) throw IOException("The list answered ${answer.code}")
-                file.outputStream().use { out ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = answer.body.read(buffer)
-                        if (n < 0) break
-                        total += n
-                        if (total > size) throw StoreError(SignedJar.DAMAGED)
-                        digest.update(buffer, 0, n)
-                        out.write(buffer, 0, n)
-                    }
-                }
-            }
-            if (total < size) throw IOException("The connection was cut")
-            if (digest.digest().hex() != wanted.optString("sha256").lowercase()) throw StoreError(SignedJar.DAMAGED)
-            return file
-        } catch (e: Exception) {
-            file.delete()
-            throw e
+        val sha256 = wanted.optString("sha256").lowercase()
+        if (!Regex("(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+\\.json").matches(name) || size !in 1..MAX_LIST || !Regex("[0-9a-f]{64}").matches(sha256)) throw StoreError(SignedJar.DAMAGED)
+        // A download that was cut continues later, unless there is a newer list by then.
+        val own = File(folder, "list-${source.id}")
+        own.listFiles()?.filter { !it.name.startsWith(Downloader.key(sha256)) }?.forEach(File::delete)
+        return try {
+            Downloader(net, own, copies = 1).get("The app list", source.address + name, size, sha256, progress = progress)
+        } catch (e: StoreError) {
+            throw if (e.message == Downloader.DAMAGED) StoreError(SignedJar.DAMAGED, e) else e
+        } finally {
+            own.delete() // only works on an empty folder, so a cut download stays
         }
     }
 

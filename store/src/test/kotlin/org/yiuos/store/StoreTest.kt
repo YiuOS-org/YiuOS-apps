@@ -182,7 +182,7 @@ class StoreTest {
         looked(Lists.Apk("org.maps", 3))
         net.pages.clear()
         store.look()
-        assertTrue(shelf.notice!!, shelf.notice!!.startsWith("No connection. Showing the list from "))
+        assertTrue(shelf.notice!!, "F-Droid could not be reached. Showing its list from " in shelf.notice!!)
         assertEquals(2, shelf.rows.size)
         store.get("org.maps")
         assertEquals("The connection was lost. Try again to continue.", failure())
@@ -262,5 +262,42 @@ class StoreTest {
         assertFalse(context.getSharedPreferences("settings", 0).all.values.any { "secret" in "$it" })
         settings.gitHub = null
         assertNull(settings.gitHub)
+    }
+
+    @Test fun triesAgainAfterAFailure() = runBlocking {
+        store.lookIfOld() // no connection: nothing is on the pretend internet yet
+        assertTrue(shelf.notice!!, "F-Droid could not be reached." in shelf.notice!!)
+        lists.publish(one, 10, Lists.Apk("org.maps", 3))
+        lists.publish(two, 10, Lists.Apk("org.mail", 1))
+        store.lookIfOld()
+        assertEquals("the lists load at the next opening", 2, shelf.rows.size)
+        net.asked.clear()
+        store.lookIfOld()
+        assertTrue("but not again when all went well", net.asked.isEmpty())
+    }
+
+    @Test fun oneBrokenSourceDoesNotStopTheOther() = runBlocking {
+        lists.publish(two, 10, Lists.Apk("org.mail", 1))
+        store.look()
+        assertEquals(listOf("org.mail"), shelf.rows.map { it.id })
+        assertEquals("F-Droid could not be reached.", shelf.notice)
+        assertNull(shelf.loading)
+    }
+
+    @Test fun aCutListContinues() = runBlocking {
+        lists.publish(one, 10, Lists.Apk("org.maps", 3))
+        lists.publish(two, 10, Lists.Apk("org.mail", 1))
+        val address = net.pages.keys.single { it.startsWith(one.address) && it.endsWith(".json") }
+        val whole = net.pages[address]!!.first().data
+        // Cut on every try, so the first look fails.
+        net.put(address, FakeNet.Page(data = whole, cutAt = 40))
+        store.look()
+        assertEquals(listOf("org.mail"), shelf.rows.map { it.id })
+        net.put(address, whole)
+        net.asked.clear()
+        store.lookIfOld()
+        assertEquals(2, shelf.rows.size)
+        val start = net.asked.first { it.url == address }.headers["Range"]!!.removeSurrounding("bytes=", "-").toInt()
+        assertTrue("continues at $start", start >= 40)
     }
 }

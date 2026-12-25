@@ -87,8 +87,6 @@ interface Outside {
     fun planDaily(on: Boolean)
 }
 
-fun CoroutineScope.launchShow(store: Store) = launch { store.show() }
-
 /** What the screens share. A screen is a short text, such as "Home" or "App org.example". */
 class Desk(val store: Store, val scope: CoroutineScope, val outside: Outside, private val way: MutableList<String>) {
     val screen get() = way.last()
@@ -154,13 +152,17 @@ private fun Page(content: @Composable ColumnScope.() -> Unit) = Column(
 @Composable
 private fun Notes(desk: Desk, shelf: Shelf) {
     if (shelf.asksForData) YiuCard(Modifier.padding(bottom = 14.dp)) {
-        Label("The app lists are large, and this connection may cost money. Connect to Wi-Fi, or load them now.", modifier = Modifier.padding(top = 12.dp, bottom = 12.dp))
+        Label("The app lists are about 30 MB, and this connection may cost money. Connect to Wi-Fi, or load them now.", modifier = Modifier.padding(top = 12.dp, bottom = 12.dp))
         WideButton("Load now", Modifier.padding(bottom = 12.dp), main = false) { desk.scope.launch { desk.store.look(paid = true) } }
     }
-    shelf.notice?.let {
-        Label(it, Yiu.text(15, 21), Yiu.colors.muted, Modifier.padding(start = 6.dp, end = 6.dp, bottom = 14.dp).semantics { liveRegion = LiveRegionMode.Polite })
+    val quiet = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }
+    val loading = shelf.loading
+    val notice = shelf.notice
+    if (loading != null) Label(if (shelf.rows.isEmpty()) "$loading. You can use the phone meanwhile." else loading, Yiu.text(15, 21), Yiu.colors.muted, quiet)
+    else if (notice != null) {
+        Label(notice, Yiu.text(15, 21), Yiu.colors.muted, quiet)
+        WideButton("Try again", Modifier.padding(bottom = 14.dp), main = false) { desk.scope.launch { desk.store.look() } }
     }
-    if (shelf.loading && shelf.rows.isEmpty()) Label("Loading the app lists. The first time takes a few minutes.", Yiu.text(15, 21), Yiu.colors.muted, Modifier.padding(start = 6.dp, end = 6.dp, bottom = 14.dp))
 }
 
 // Rows and buttons

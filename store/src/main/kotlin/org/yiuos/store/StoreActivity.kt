@@ -11,8 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.launch
 import org.yiuos.shared.YiuTheme
 
 class StoreActivity : ComponentActivity() {
@@ -37,10 +37,6 @@ class StoreActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalPictures provides app.pictures) {
                     StoreScreens(app.store, app.scope, outside, asked)
                 }
-                LaunchedEffect(Unit) {
-                    app.store.show()
-                    app.store.lookIfOld()
-                }
             }
         }
         if (Build.VERSION.SDK_INT >= 33 && savedInstanceState == null && app.settings.automatic && !app.platform.silent) {
@@ -58,6 +54,7 @@ class StoreActivity : ComponentActivity() {
         // The person may have removed an app in the meantime.
         val app = application as StoreApp
         app.platform.cameBack()
-        app.scope.launchShow(app.store)
+        // This belongs to the app, not to this screen, so closing the screen does not stop it.
+        app.scope.launch { app.store.show(); app.store.lookIfOld() }
     }
 }

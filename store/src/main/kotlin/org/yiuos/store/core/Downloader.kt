@@ -5,25 +5,25 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 
-class Downloader(private val net: Net, private val folder: File, private val free: () -> Long = { folder.usableSpace }) {
+class Downloader(private val net: Net, private val folder: File, private val copies: Int = 2, private val free: () -> Long = { folder.usableSpace }) {
 
     /** Fetches a file and checks it. A download that was cut continues where it stopped.
      *
      * [sha256] is null only when the source gives none. */
     fun get(name: String, url: String, size: Long, sha256: String?, headers: Map<String, String> = emptyMap(), progress: (Float) -> Unit = {}): File {
         folder.mkdirs()
-        val key = sha256((sha256 ?: url).toByteArray()).take(32)
+        val key = key(sha256 ?: url)
         val done = File(folder, "$key.apk")
         if (done.length() == size && matches(done, sha256)) return done
         val part = File(folder, "$key.part")
         if (part.length() >= size) part.delete()
 
-        // Android also needs room to install it.
-        val missing = size * 2 + SPARE - part.length() - free()
+        // An app needs room twice: Android makes its own copy to install it.
+        val missing = size * copies + SPARE - part.length() - free()
         if (missing > 0) throw StoreError("$name needs ${(missing + 999_999) / 1_000_000} MB more space.")
 
         val start = part.length()
-        val range = if (start > 0) mapOf("Range" to "bytes=$start-") else emptyMap()
+        val range = if (start > 0) mapOf("Range" to "bytes=$start-", "Accept-Encoding" to "identity") else emptyMap()
         net.open(url, headers + range).use { answer ->
             if (answer.code != 200 && answer.code != 206) {
                 part.delete()
@@ -64,6 +64,7 @@ class Downloader(private val net: Net, private val folder: File, private val fre
 
     companion object {
         const val DAMAGED = "This file was damaged or changed, so it was not installed."
+        fun key(name: String) = sha256(name.toByteArray()).take(32)
         const val SPARE = 50_000_000L
     }
 }

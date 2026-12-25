@@ -153,6 +153,10 @@ class ListTest {
         net.pages.clear()
         assertThrows(IOException::class.java) { updater.update(source) }
         assertEquals(mapOf("org.a" to "Maps"), names())
+        // Only the part that arrived is kept, to continue later.
+        val kept = folder.walk().filter { it.isFile }.toList()
+        assertEquals(listOf(40L), kept.map { it.length() })
+        kept[0].parentFile!!.deleteRecursively()
     }
 
     @Test fun theMakersListBringsRecommendedApps() {

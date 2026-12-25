@@ -54,7 +54,8 @@ data class Shelf(
     val notice: String? = null,
     /** The lists are large, and the person pays for data: ask first. */
     val asksForData: Boolean = false,
-    val loading: Boolean = false,
+    /** What is loading now, in words. */
+    val loading: String? = null,
 )
 
 /** The Store itself, without its screens. [key] in [work] is an app's name inside Android, or a project's path on GitHub. */
@@ -120,24 +121,29 @@ class Store(
     }
 
     /** Asks every source that is on for news. [paid] allows a large download that the person pays for. */
-    suspend fun look(paid: Boolean = false) = looking.withLock {
-        withContext(io) {
-            val first = used().any { catalog.time(it.id) == 0L }
-            if (first && !paid && platform.paysForData()) {
-                state.update { it.copy(ready = true, asksForData = true) }
-                return@withContext
-            }
-            state.update { it.copy(loading = true, asksForData = false, notice = null) }
-            var notice: String? = null
-            for (source in used()) {
+    suspend fun look(paid: Boolean = false) = looking.withLock { lookNow(paid) }
+
+    private suspend fun lookNow(paid: Boolean) = withContext(io) {
+        if (emptyLists() && !paid && platform.paysForData()) {
+            state.update { it.copy(ready = true, asksForData = true) }
+            return@withContext
+        }
+        state.update { it.copy(loading = "Checking for news", asksForData = false, notice = null) }
+        val problems = ArrayList<String>()
+        try {
+            // F-Droid's list is by far the largest, so it comes last. The others can be used meanwhile.
+            for (source in used().sortedBy { it.id == Sources.FDROID }) {
+                val name = if (source.id == Sources.MAKER) "The maker's list" else source.name
                 try {
-                    updater.update(source)
+                    updater.update(source) { part ->
+                        val percent = (part * 100).toInt()
+                        state.update { it.copy(loading = if (percent < 100) "Loading $name, $percent%" else "Preparing $name") }
+                    }
                 } catch (e: StoreError) {
-                    notice = e.message
+                    problems += "$name: ${e.message}"
                 } catch (_: IOException) {
                     val last = catalog.time(source.id)
-                    if (notice == null) notice = if (last == 0L) "No connection. Try again when you are online."
-                    else "No connection. Showing the list from ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(last))}."
+                    problems += "$name could not be reached." + if (last == 0L) "" else " Showing its list from ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(last))}."
                 }
                 show()
             }
@@ -145,14 +151,25 @@ class Store(
                 val repo = record.repo?.let(Repo::parse) ?: continue
                 try { releases[repo.path] = gitHub.release(repo) } catch (_: StoreError) { } catch (_: IOException) { }
             }
-            settings.lastLook = now()
-            state.update { it.copy(loading = false, notice = notice) }
-            show()
+            // After a failure, the next opening tries again.
+            settings.lastLook = if (problems.isEmpty()) now() else 0
+        } finally {
+            state.update { it.copy(loading = null, notice = problems.joinToString("\n").ifEmpty { null }) }
         }
+        show()
     }
 
-    /** Looks again if the last time was a while ago. */
-    suspend fun lookIfOld() { if (now() - settings.lastLook > 6 * 3_600_000L || now() < settings.lastLook) look() }
+    private fun emptyLists() = used().any { catalog.time(it.id) == 0L }
+
+    /** Looks again if the last time was a while ago, or did not work. */
+    suspend fun lookIfOld() {
+        if (!looking.tryLock()) return
+        try {
+            if (withContext(io) { emptyLists() } || now() - settings.lastLook > 6 * 3_600_000L || now() < settings.lastLook) lookNow(false)
+        } finally {
+            looking.unlock()
+        }
+    }
 
     suspend fun app(source: String, id: String): App? = withContext(io) { catalog.app(source, id) }
     suspend fun makersWords(id: String): Map<String, String> = withContext(io) {
