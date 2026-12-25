@@ -225,7 +225,8 @@ class Store(
         show()
     }
 
-    private fun progress(key: String, part: Float) = working.update { it + (key to Work.Downloading(part)) }
+    /** Whole percents only, so that the screen is not drawn hundreds of times a second. */
+    private fun progress(key: String, part: Float) = working.update { it + (key to Work.Downloading((part * 100).toInt() / 100f)) }
 
     suspend fun remove(id: String) {
         if (platform.remove(id) == null) withContext(io) { catalog.forget(id) }

@@ -77,6 +77,7 @@ import org.yiuos.store.core.Sources
 import org.yiuos.store.core.StoreError
 import org.yiuos.store.core.Words
 import java.io.IOException
+import kotlin.math.roundToInt
 
 /** Things that happen outside the Store. */
 interface Outside {
@@ -170,11 +171,13 @@ private fun RowButton(desk: Desk, shelf: Shelf, row: AppRow) {
     val work by desk.store.work.collectAsState()
     val now = work[row.id]
     val update = shelf.updates.any { it.id == row.id }
+    val here = remember(shelf, row.id) { desk.store.platform.installed(row.id) != null }
+    val opens = remember(shelf, row.id) { here && desk.store.platform.canOpen(row.id) }
     when {
-        now is Work.Downloading -> Label("${(now.part * 100).toInt()}%", Yiu.button, Yiu.colors.muted, Modifier.padding(horizontal = 16.dp))
+        now is Work.Downloading -> Label("${(now.part * 100).roundToInt()}%", Yiu.button, Yiu.colors.muted, Modifier.padding(horizontal = 16.dp))
         now is Work.Installing -> Label("Installing", Yiu.button, Yiu.colors.muted)
         update -> PillButton("Update", row.name, main = true) { desk.get(row) }
-        desk.store.platform.installed(row.id) != null -> if (desk.store.platform.canOpen(row.id)) PillButton("Open", row.name) { desk.outside.open(row.id) }
+        here -> if (opens) PillButton("Open", row.name) { desk.outside.open(row.id) }
         row.works -> PillButton("Get", row.name) { desk.get(row) }
         else -> Unit
     }
@@ -356,7 +359,7 @@ private fun ProjectButton(desk: Desk, shelf: Shelf, repo: Repo) {
     val work by desk.store.work.collectAsState()
     val record = shelf.installed.find { it.repo.equals(repo.path, true) }
     when (val now = work[repo.path]) {
-        is Work.Downloading -> Label("${(now.part * 100).toInt()}%", Yiu.button, Yiu.colors.muted, Modifier.padding(horizontal = 16.dp))
+        is Work.Downloading -> Label("${(now.part * 100).roundToInt()}%", Yiu.button, Yiu.colors.muted, Modifier.padding(horizontal = 16.dp))
         is Work.Installing -> Label("Installing", Yiu.button, Yiu.colors.muted)
         else -> when {
             record == null -> PillButton("Get", repo.name) { desk.get(repo) }
@@ -383,13 +386,13 @@ private fun AppHead(icon: String?, name: String, second: String) = Row(
 @Composable
 private fun MainButton(desk: Desk, shelf: Shelf, key: String, id: String?, update: Boolean, works: Boolean, onGet: () -> Unit) {
     val work by desk.store.work.collectAsState()
-    val here = id != null && desk.store.platform.installed(id) != null
+    val here = remember(shelf, id) { id != null && desk.store.platform.installed(id) != null }
     when (val now = work[key]) {
-        is Work.Downloading -> WideButton("Downloading ${(now.part * 100).toInt()}%", main = false) {}
+        is Work.Downloading -> WideButton("Downloading ${(now.part * 100).roundToInt()}%", main = false) {}
         is Work.Installing -> WideButton("Installing", main = false) {}
         else -> when {
             here && update -> WideButton("Update", onClick = onGet)
-            here -> if (desk.store.platform.canOpen(id)) WideButton("Open") { desk.outside.open(id) }
+            here -> if (desk.store.platform.canOpen(id!!)) WideButton("Open") { desk.outside.open(id) }
             works -> WideButton("Download and Install", onClick = onGet)
             else -> Label("This app does not work on this phone.", modifier = Modifier.padding(6.dp))
         }
