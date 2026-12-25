@@ -1,0 +1,26 @@
+package org.yiuos.shared
+
+/** YiuOS icons for the usual apps of Android, LineageOS and YiuOS. Other apps keep their own icon. */
+enum class AppIcons(val picture: Int, vararg val packages: String) {
+    Phone(R.drawable.icon_phone, "com.android.dialer", "com.android.contacts"),
+    Messages(R.drawable.icon_messages, "com.android.messaging", "com.android.mms"),
+    Browser(R.drawable.icon_browser, "org.lineageos.jelly", "com.android.browser"),
+    Camera(R.drawable.icon_camera, "com.android.camera2", "com.android.camera", "org.lineageos.snap", "org.lineageos.aperture"),
+    Gallery(R.drawable.icon_gallery, "com.android.gallery3d", "org.lineageos.gallery3d", "org.lineageos.glimpse"),
+    Files(R.drawable.icon_files, "com.android.documentsui"),
+    Store(R.drawable.icon_store, "org.yiuos.store"),
+    Themes(R.drawable.icon_themes, "org.lineageos.customization", "com.android.wallpaper"),
+    Settings(R.drawable.icon_settings, "com.android.settings"),
+    Calendar(R.drawable.icon_calendar, "com.android.calendar", "org.lineageos.etar"),
+    Notes(R.drawable.icon_notes, "org.yiuos.notes"),
+    Music(R.drawable.icon_music, "com.android.music", "org.lineageos.eleven", "org.lineageos.twelve"),
+    Calculator(R.drawable.icon_calculator, "com.android.calculator2"),
+    Clock(R.drawable.icon_clock, "com.android.deskclock"),
+    Recorder(R.drawable.icon_recorder, "org.lineageos.recorder", "com.android.soundrecorder"),
+    Weather(R.drawable.icon_weather, "org.yiuos.weather");
+
+    companion object {
+        private val all = entries.flatMap { icon -> icon.packages.map { it to icon } }.toMap()
+        fun forPackage(name: String): AppIcons? = all[name]
+    }
+}

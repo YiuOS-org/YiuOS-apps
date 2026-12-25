@@ -1,0 +1,280 @@
+package org.yiuos.home
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.yiuos.shared.AppIcons
+import org.yiuos.shared.YiuTheme
+import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+
+class FakeDevice(private val context: Context) : Device {
+    val done = ArrayList<String>()
+    var there = AppIcons.entries.map { it.name } + listOf("Aurora", "Maps", "Radio")
+    var people = true
+    override fun apps() = there.map { Entry(it, it, "pkg.$it") }
+    override fun usual(apps: List<Entry>) = AppIcons.entries.associate { it.name to it.name }
+    override fun icon(id: String): ImageBitmap = (AppIcons.entries.find { it.name == id }?.let {
+        if (it == AppIcons.Calendar) AndroidDevice.calendar(context, 7) else BitmapFactory.decodeResource(context.resources, it.picture)
+    } ?: Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF6047DC.toInt()) }).asImageBitmap()
+    override fun open(id: String) { done += "open $id" }
+    override fun details(id: String) { done += "details $id" }
+    override fun shortcuts(id: String) = if (id == "Notes") listOf(Shortcut("New note") { done += "new note" }, Shortcut("New checklist") {}) else emptyList()
+    override val seesPeople get() = people
+    override fun people(words: String) = if (people && "eleni".startsWith(words)) listOf(Person("Eleni", "690 000 0000")) else emptyList()
+    override fun call(number: String) { done += "call $number" }
+    override fun write(number: String) { done += "write $number" }
+    override val seesCalendar = true
+    override fun nextMeeting(now: Long) = Meeting("Dinner with Eleni", now + 10 * 3_600_000, false, 1)
+    override fun openCalendar(meeting: Meeting?) { done += "calendar" }
+    override fun power() = Power(80, true, null)
+    override fun openSetting(action: String) { done += action }
+    override fun web(words: String) { done += "web $words" }
+    override fun paleWallpaper() = false
+    override fun setWallpaper(picture: Int) { done += "wallpaper" }
+    override val isHome = false
+    override val showsBadges = false
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h780dp-xhdpi")
+class ScreensTest : Outside {
+    @get:Rule val rule = createComposeRule()
+    private val context: Context = RuntimeEnvironment.getApplication()
+    private val device = FakeDevice(context)
+    private val file = File.createTempFile("layout", ".json").apply { delete() }
+    private val model = HomeModel(device, file, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
+    private val stage = Stage(model, this)
+    private val asked = ArrayList<String>()
+
+    override fun offers() = listOf(Offer("pkg.Music", "Music", "Player", "m/p", true, 2) { null })
+    override fun add(offer: Offer, done: (Widget) -> Unit) = done(Widget(5, offer.kind, offer.wide, offer.rows))
+    override fun forget(number: Int) { asked += "forget $number" }
+    @Composable override fun Shown(widget: Widget, modifier: Modifier) = org.yiuos.shared.Label("Player here", modifier = modifier)
+    override fun ask(permission: String) { asked += permission }
+    override fun askForBadges() { asked += "badges" }
+    override fun askToBeHome() { asked += "home" }
+
+    @After fun clean() { file.delete(); Badges.counts.value = emptyMap() }
+
+    private fun start(dark: Boolean = false, wallpaper: Int = R.drawable.wallpaper_dunes) {
+        model.refresh()
+        rule.setContent {
+            YiuTheme(dark) {
+                Box(Modifier.fillMaxSize()) {
+                    Image(painterResource(wallpaper), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    HomeScreens(stage)
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun shoot(name: String) {
+        repeat(3) { rule.waitForIdle(); Thread.sleep(60) } // icons are read in the background
+        rule.waitForIdle()
+        File("build/screens/$name.png").apply { parentFile!!.mkdirs() }.outputStream()
+            .use { rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun icon(name: String) = rule.onNode(hasContentDescription(name) and hasClickAction())
+    private fun center(name: String) = icon(name).fetchSemanticsNode().boundsInRoot.let { Offset(it.center.x, it.top + 60f) }
+    private fun hold(name: String) { val at = center(name); rule.onRoot().performTouchInput { down(at); advanceEventTime(700); move(); up() }; rule.waitForIdle() }
+    private fun drag(name: String, to: Offset, look: String? = null) {
+        val at = center(name)
+        rule.onRoot().performTouchInput { down(at); advanceEventTime(700); move() }
+        rule.onRoot().performTouchInput { moveTo(at + Offset(60f, 60f)); moveTo(to) }
+        if (look != null) shoot(look)
+        rule.onRoot().performTouchInput { up() }
+        rule.waitForIdle()
+    }
+    private fun first() = model.layout!!.pages[0].items.map { if (it is Folder) it.apps.joinToString("+") else it.id }
+
+    @Test fun looksLikeTheDesign() {
+        Badges.counts.value = mapOf("pkg.Messages" to 1)
+        start()
+        assertEquals(listOf("Gallery", "Files", "Store", "Themes", "Settings", "Calendar", "Notes", "Calculator+Clock+Recorder+Weather"), first())
+        shoot("main")
+        icon("Messages, 1 new").performClick()
+        assertEquals(listOf("open Messages"), device.done)
+        rule.onRoot().performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        icon("Maps").assertIsDisplayed()
+        shoot("page2")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun fitsTheXa1() {
+        start(dark = true, R.drawable.wallpaper_aegean)
+        shoot("xa1")
+        for (name in listOf("Gallery", "Tools, folder", "Phone")) icon(name).assertIsDisplayed()
+        assertEquals(8, first().size)
+    }
+
+    @Test @Config(fontScale = 1.6f) fun largeTextStillFits() {
+        start()
+        shoot("large")
+        icon("Gallery").assertIsDisplayed()
+    }
+
+    @Test fun movesAnIcon() {
+        start()
+        val notes = icon("Notes").fetchSemanticsNode().boundsInRoot
+        drag("Gallery", Offset(notes.right - 6, notes.center.y), "drag")
+        assertEquals(listOf("Files", "Store", "Themes", "Settings", "Calendar", "Notes", "Gallery"), first().take(7))
+        assertEquals("nothing opened by accident", emptyList<String>(), device.done)
+        assertEquals("the layout is saved", model.layout, Layout.load(file.readText()))
+    }
+
+    @Test fun makesAFolderAndEmptiesIt() {
+        start()
+        drag("Files", center("Store"), "onto")
+        assertTrue("Store+Files" in first())
+        icon("Folder, folder").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).performTextReplacement("Things")
+        shoot("folder")
+        icon("Files").performClick()
+        assertEquals(listOf("open Files"), device.done)
+        assertEquals("Things", model.layout!!.pages[0].items.filterIsInstance<Folder>()[0].name)
+        icon("Things, folder").performClick()
+        rule.waitForIdle()
+        drag("Files", Offset(360f, 700f))
+        assertEquals(listOf("Gallery", "Store", "Themes"), first().take(3))
+        assertEquals("Files", first().last())
+    }
+
+    @Test fun addsAppsToAFolder() {
+        start()
+        icon("Tools, folder").performClick()
+        rule.onNodeWithText("Add app").performClick()
+        rule.waitForIdle()
+        shoot("add-apps")
+        rule.onNodeWithText("Aurora").performClick()
+        assertTrue("Calculator+Clock+Recorder+Weather+Aurora" in first())
+    }
+
+    @Test fun theHeldAppHasAMenu() {
+        start()
+        hold("Notes")
+        shoot("menu")
+        rule.onNodeWithText("New note").performClick()
+        assertEquals(listOf("new note"), device.done)
+        hold("Notes")
+        rule.onNodeWithText("Remove from Home").performClick()
+        rule.waitForIdle()
+        assertTrue("Notes" !in first())
+        rule.onNodeWithText("Search").performClick()
+        rule.waitForIdle()
+        icon("Notes").assertExists("search still finds it")
+        hold("Phone")
+        assertTrue("there is no menu in search", model.over !is Over.Menu)
+    }
+
+    @Test fun searches() {
+        start()
+        rule.onNodeWithText("Search").performClick()
+        val field = rule.onNode(hasSetTextAction())
+        field.performTextInput("ele")
+        rule.waitUntil(3000) { rule.onAllNodesWithText("Eleni").fetchSemanticsNodes().isNotEmpty() }
+        shoot("search")
+        rule.onNodeWithContentDescription("Call Eleni").performClick()
+        assertEquals(listOf("call 690 000 0000"), device.done)
+        rule.onNodeWithText("Search").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("12*7")
+        rule.onNodeWithText("= 84").assertIsDisplayed()
+        rule.onNode(hasSetTextAction()).performTextReplacement("cal")
+        rule.waitForIdle()
+        shoot("search-cal")
+        rule.onNode(hasSetTextAction()).performImeAction()
+        assertEquals("open Calculator", device.done.last())
+    }
+
+    @Test fun asksForContactsOnlyWhenWanted() {
+        device.people = false
+        start()
+        rule.onNodeWithText("Search").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("ele")
+        assertEquals(emptyList<String>(), asked)
+        rule.onNodeWithText("Search your contacts too").performClick()
+        assertEquals(listOf(android.Manifest.permission.READ_CONTACTS), asked)
+        rule.onNodeWithText("Search the web").performClick()
+        assertEquals(listOf("web ele"), device.done)
+    }
+
+    @Test fun addsAndRemovesWidgets() {
+        start()
+        rule.onRoot().performTouchInput { val at = Offset(center.x, 640f); down(at); advanceEventTime(700); move(); up() }
+        rule.waitForIdle()
+        shoot("home-menu")
+        rule.onNodeWithText("Add a widget").performClick()
+        rule.waitUntil(3000) { rule.onAllNodesWithText("Music").fetchSemanticsNodes().isNotEmpty() }
+        shoot("widgets")
+        rule.onNodeWithText("Music").performClick()
+        rule.onNodeWithText("Player").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(-1, -2, 5), model.layout!!.pages.flatMap { it.widgets }.map { it.number })
+        val at = rule.onNodeWithText("Battery").fetchSemanticsNode().boundsInRoot.center
+        rule.onRoot().performTouchInput { down(at); advanceEventTime(700); move(); up() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Remove widget").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(-1, 5), model.layout!!.pages.flatMap { it.widgets }.map { it.number })
+        assertTrue("a widget tap did not open anything", device.done.isEmpty())
+    }
+
+    @Test fun choosesAWallpaper() {
+        start()
+        rule.runOnIdle { model.over = Over.Wallpapers }
+        rule.waitForIdle()
+        shoot("wallpapers")
+        rule.onNodeWithText("Aegean").performClick()
+        rule.waitUntil(3000) { device.done == listOf("wallpaper") }
+    }
+
+    @Test fun followsUninstalledApps() {
+        start()
+        icon("Tools, folder").performClick()
+        device.there = listOf("Phone", "Gallery")
+        rule.runOnIdle { model.refresh() }
+        rule.waitForIdle()
+        assertEquals(listOf("Gallery"), first())
+        icon("Gallery").assertIsDisplayed()
+        assertEquals(null, model.over)
+    }
+
+    @Test fun plainTimes() {
+        val now = LocalDateTime.of(2026, 12, 25, 10, 0)
+        val start = now.toInstant(ZoneOffset.UTC).toEpochMilli()
+        fun text(minutes: Long, allDay: Boolean = false) = Times.whenText(Meeting("", start + minutes * 60_000, allDay, 0), start, ZoneOffset.UTC)
+        assertEquals(listOf("20:00, in 10 hours", "10:01, in 1 minute", "11:00, in 1 hour", "09:55, now", "09:00 tomorrow", "All day"), listOf(text(600), text(1), text(60), text(-5), text(23 * 60), text(-600, true)))
+        assertEquals("Tomorrow, all day", text(840, true))
+        assertEquals("Lasts until about 23:00 tomorrow", Times.power(Power(80, false, 37 * 3600 + 700), now))
+        assertEquals(listOf("On battery", "Charging", "Full"), listOf(Power(5, false, null), Power(5, true, null), Power(100, true, null)).map { Times.power(it, now) })
+    }
+}
