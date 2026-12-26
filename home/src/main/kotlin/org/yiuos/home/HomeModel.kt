@@ -9,6 +9,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONException
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 
@@ -19,11 +21,39 @@ sealed interface Over {
     data object Searching : Over
     data object Drawer : Over
     data class Menu(val kind: Char, val id: String) : Over
-    data object HomeMenu : Over
+    data class Colours(val folder: String) : Over
+    /** Apps to put on the page that is being changed. */
+    data object Apps : Over
+    data object Stickers : Over
+    data object Writing : Over
+    data class RemovePage(val number: Int) : Over
+    /** The widget of an app, over Home. */
+    data class Peek(val app: String) : Over
+    /** Android must allow Home to lock the screen. */
+    data object AskLock : Over
+    data class Pick(val gesture: Gesture) : Over
+    data object StartAgain : Over
     data class Widgets(val packageName: String?) : Over
     data object Wallpapers : Over
     /** Another app offers a widget. Nothing is added before the person agrees. */
     class Offered(val offer: Offer) : Over
+}
+
+/** What is shown in place of the pages. */
+sealed interface View {
+    /** Where "back" goes. */
+    val before: View? get() = when (this) { Pages, is Edit, Settings -> null; Sort, Secret -> Drawer; else -> Settings }
+
+    data object Pages : View
+    /** Everything on a page can be moved, sized and turned. */
+    data class Edit(val page: Int) : View
+    data object Settings : View
+    data object Look : View
+    data object Dock : View
+    data object Drawer : View
+    data object Gestures : View
+    data object Sort : View
+    data object Secret : View
 }
 
 /** The state of the home screen. Changes are saved at once. */
@@ -44,24 +74,37 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
     var shades by mutableStateOf(emptyMap<String, Shade>())
         private set
     internal var toPage: (Int) -> Unit = {}
-    private var room: Room? = null
+    var room by mutableStateOf<Room?>(null)
+        private set
+    var view by mutableStateOf<View?>(null)
+    /** How often each app was opened, for "most used". It stays on this phone. */
+    var counts by mutableStateOf(emptyMap<String, Int>())
+        private set
+    private val countsFile = File(file.path + ".counts")
 
     /** Reads the apps on the phone, and follows what was installed or removed. */
     fun refresh() = scope.launch {
         val (list, saved) = withContext(io) { device.apps() to if (layout == null && file.exists()) Layout.load(file.readText()) else null }
-        if (!read) { read = true; settings = withContext(io) { if (settingsFile.exists()) HomeSettings.load(settingsFile.readText()) else HomeSettings() } }
+        if (!read) {
+            read = true
+            settings = withContext(io) { if (settingsFile.exists()) HomeSettings.load(settingsFile.readText()) else HomeSettings() }
+            counts = withContext(io) { try { JSONObject(countsFile.readText()).let { json -> json.keys().asSequence().associateWith { json.optInt(it) } } } catch (_: IOException) { emptyMap() } catch (_: JSONException) { emptyMap() } }
+            undoable = withContext(io) { canUndo() }
+        }
         val ids = list.map { it.id }
         val old = layout ?: saved ?: Layout.first(ids, withContext(io) { device.usual(list) })
         apps = list.associateBy { it.id }
         look++
-        change { old.sync(ids, settings.everyApp) }
+        change { old.sync(ids.filter { it !in settings.secret }, settings.everyApp) }
         launch(io) { device.tidyIcons() }
     }
 
     fun tidy() = scope.launch(io) { device.tidyIcons() }
 
     /** Adds a widget and goes to where it landed. */
-    fun add(widget: Widget, page: Int) { change { layout -> room?.let { layout.add(widget, page, it) } ?: layout.add(widget, page) }; toPage(layout!!.pageOf(widget.number)) }
+    fun add(widget: Widget, page: Int) {
+        if (view is View.Edit) { step { it.add(widget, page).edit(widget.id) { thing -> thing.copy(x = .5f, y = .4f) } }; picked = listOf(widget.id); return }
+        change { layout -> room?.let { layout.add(widget, page, it) } ?: layout.add(widget, page) }; toPage(layout!!.pageOf(widget.id)) }
 
     fun change(job: (Layout) -> Layout) {
         val new = job(layout ?: Layout()).let { changed -> room?.let(changed::settle) ?: changed }
@@ -70,15 +113,108 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
         write(file, new.save())
     }
 
+    /** Moves or adds something, as the settings want it. */
+    fun place(id: String, target: Target) = change { it.place(id, target, room.takeIf { settings.large }, settings.dockApps) }
+
     /** Changes a setting. */
     fun set(job: (HomeSettings) -> HomeSettings) {
         val old = settings
-        val new = job(old)
+        // Without an app drawer, an app that is not on Home could not be found.
+        val new = job(old).let { if (it.drawer) it else it.copy(everyApp = true) }
         if (new == old) return
         settings = new
         write(settingsFile, new.save())
-        if (new.everyApp && !old.everyApp) change { it.withEveryApp(apps.keys.toList()) }
+        if (layout == null) return
+        change { now ->
+            val shown = apps.keys.filter { it !in new.secret }
+            now.dock(new.dockApps).let { if (new.everyApp && !old.everyApp) it.withEveryApp(shown) else it.sync(shown, new.everyApp) }
+        }
     }
+
+    fun opened(app: String) { counts = Drawers.count(counts, app); write(countsFile, JSONObject(counts).toString()) }
+
+    // Changing a page
+
+    private val before = ArrayList<Layout>()
+    private var step: String? = null
+    /** How many steps can be undone. */
+    var steps by mutableStateOf(0)
+        private set
+
+    /** What the person has chosen while changing a page. */
+    var picked by mutableStateOf(emptyList<String>())
+
+    fun edit(page: Int) {
+        picked = emptyList(); before.clear(); steps = 0; step = null; over = null; if (!settings.free) set { it.copy(free = true) }; 
+        // The page stays while it is changed, even if everything on it goes.
+        wasKept = layout?.pages?.getOrNull(page)?.kept == true
+        change { l -> l.keepPage(page, true) }
+        view = View.Edit(page)
+    }
+    private var wasKept = false
+
+    /** Goes back from what is shown in place of the pages. */
+    fun leave() {
+        val old = view ?: return
+        view = old.before
+        if (old is View.Edit) { picked = emptyList(); if (!wasKept) change { it.keepPage(old.page, false) } }
+    }
+
+
+    /** A change that can be undone. Changes with the same [name] after each other, such as moving a slider, are one step. */
+    fun step(name: String? = null, job: (Layout) -> Layout) {
+        val old = layout ?: return
+        change(job)
+        if (layout == old) return
+        if (name == null || name != step) { before += old; if (before.size > 40) before.removeAt(0) }
+        step = name
+        steps = before.size
+    }
+    fun undo() { val old = before.removeLastOrNull() ?: return; step = null; steps = before.size; change { old.sync(apps.keys.filter { it !in settings.secret }) } }
+
+    // A copy of Home
+
+    private val lastFile = File(file.path + ".before")
+    /** Whether the Home from before "Bring back" or "Start again" is still there. It is kept for a day. */
+    var undoable by mutableStateOf(false)
+        private set
+    private fun canUndo() = lastFile.exists() && System.currentTimeMillis() - lastFile.lastModified() < 86_400_000
+
+    /** Everything about this Home, for a file. Android's widgets belong to this phone, but come back on it. */
+    fun export() = JSONObject().put("yiuosHome", 1).put("layout", JSONObject((layout ?: Layout()).save())).put("settings", JSONObject(settings.save())).toString(1)
+
+    /** Brings a saved Home back. [known] says which widgets Android still has. False if the text is something else. */
+    fun bring(text: String, known: (Widget) -> Boolean): Boolean {
+        val json = try { JSONObject(text) } catch (_: JSONException) { return false }
+        val new = Layout.load(json.optJSONObject("layout")?.toString() ?: return false) ?: return false
+        keep()
+        replace(new.onlyWidgets { it.number < 0 || known(it) }, HomeSettings.load(json.optJSONObject("settings")?.toString().orEmpty()).let { all -> all.copy(peeks = all.peeks.filterValues(known)) })
+        return true
+    }
+
+    fun startAgain() {
+        keep()
+        scope.launch { val list = apps.values.toList(); replace(Layout.first(list.map { it.id }, withContext(io) { device.usual(list) }), HomeSettings()) }
+    }
+
+    fun undoAll(known: (Widget) -> Boolean) {
+        val text = if (canUndo()) try { lastFile.readText() } catch (_: IOException) { null } else null
+        undoable = false
+        if (text != null && bring(text, known)) { lastFile.delete(); undoable = false }
+    }
+
+    private fun keep() { try { lastFile.writeText(export()); undoable = true } catch (_: IOException) { } }
+
+    private fun replace(new: Layout, with: HomeSettings) {
+        settings = with
+        write(settingsFile, with.save())
+        change { new.sync(apps.keys.filter { it !in with.secret }, with.everyApp) }
+        toPage(layout!!.main)
+    }
+
+    /** The widgets that Android must keep, also for undoing. */
+    fun widgets(): Set<Int> = layout?.numbers.orEmpty() + settings.peeks.values.map { it.number } +
+        (if (canUndo()) try { JSONObject(lastFile.readText()).optJSONObject("layout")?.let { Layout.load(it.toString()) }?.numbers } catch (_: IOException) { null } catch (_: JSONException) { null } else null).orEmpty()
 
     private fun write(file: File, text: String) = scope.launch(io) {
         // Written beside the old file first, so that a sudden switch-off leaves a whole file.

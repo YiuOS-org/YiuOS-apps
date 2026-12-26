@@ -27,6 +27,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.viewinterop.AndroidView
+import android.annotation.SuppressLint
+import android.app.ActivityOptions
+import android.app.KeyguardManager
+import android.content.pm.ActivityInfo
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +52,7 @@ class HomeApp : Application() {
     }
 }
 
+@OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
 class HomeActivity : ComponentActivity(), Outside {
     private val model get() = (application as HomeApp).model
     private val stage by lazy { Stage(model, this) }
@@ -62,19 +71,22 @@ class HomeActivity : ComponentActivity(), Outside {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) offered(intent)
         enableEdgeToEdge(SystemBarStyle.dark(Color.Transparent.toArgb()), SystemBarStyle.dark(Color.Transparent.toArgb()))
-        setContent {
+        // How fast things move is the person's choice, on top of Android's own setting.
+        setContentView(ComposeView(this).apply { setParentCompositionContext(window.decorView.createLifecycleAwareWindowRecomposer(Speed(this@HomeActivity) { model.settings.speed }, lifecycle)); setContent {
+            LaunchedEffect(model.settings.rotate) { requestedOrientation = if (model.settings.rotate) ActivityInfo.SCREEN_ORIENTATION_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             YiuTheme {
                 HomeScreens(stage)
                 // The clock is dark on light things: a pale wallpaper, search, or the app drawer.
                 val dark = org.yiuos.shared.Yiu.colors.dark
-                val pale = when (model.over) { null -> stage.ink != Color.White; Over.Searching, Over.Drawer -> !dark; else -> false }
+                val settings = model.view.let { it != null && it != org.yiuos.home.View.Pages && it !is org.yiuos.home.View.Edit }
+                val pale = when (model.over) { null -> if (settings) !dark else stage.ink != Color.White; Over.Searching -> !dark; Over.Drawer -> !dark && !model.settings.seeThrough; else -> false }
                 LaunchedEffect(pale) {
                     androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = pale; isAppearanceLightNavigationBars = pale }
                 }
                 LaunchedEffect(Unit) {
                     model.refresh().join()
                     // Widgets that were left halfway are given back.
-                    val used = model.layout?.pages.orEmpty().flatMap { it.widgets }.map { it.number }.toSet()
+                    val used = model.widgets()
                     host.appWidgetIds.filter { it !in used && it != waiting?.first?.number }.forEach(host::deleteAppWidgetId)
                 }
                 LaunchedEffect(Unit) {
@@ -87,7 +99,7 @@ class HomeActivity : ComponentActivity(), Outside {
                     }
                 }
             }
-        }
+        } })
     }
 
     private var day = 0L
@@ -105,7 +117,8 @@ class HomeActivity : ComponentActivity(), Outside {
         super.onNewIntent(intent)
         if (offered(intent)) return
         model.over = null
-        model.toPage(0)
+        while (model.view != null) model.leave()
+        model.toPage(model.layout?.main ?: 0)
     }
 
     // Widgets
@@ -203,8 +216,50 @@ class HomeActivity : ComponentActivity(), Outside {
         }
     }
 
-    override fun opening(area: androidx.compose.ui.geometry.Rect): Bundle? = android.app.ActivityOptions
-        .makeClipRevealAnimation(window.decorView, area.left.toInt(), area.top.toInt(), area.width.toInt(), area.height.toInt()).toBundle()
+    override fun opening(area: androidx.compose.ui.geometry.Rect): Bundle? = when (model.settings.open) {
+        Opening.Grow -> ActivityOptions.makeClipRevealAnimation(window.decorView, area.left.toInt(), area.top.toInt(), area.width.toInt(), area.height.toInt())
+        Opening.Fade -> ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out)
+        Opening.None -> ActivityOptions.makeCustomAnimation(this, 0, 0)
+    }.toBundle()
+
+    override fun title(widget: Widget) = widgets.getAppWidgetInfo(widget.number)?.loadLabel(packageManager) ?: "Widget"
+    override fun knows(widget: Widget) = widgets.getAppWidgetInfo(widget.number)?.provider?.flattenToShortString() == widget.kind
+
+    // Gestures
+
+    override fun lockScreen() = Locker.lock()
+    override fun askToLock() = startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+
+    /** Android has no official way for a home screen to open its panels, but it allows this one. */
+    @SuppressLint("WrongConstant", "PrivateApi")
+    override fun panel(controls: Boolean) {
+        try { Class.forName("android.app.StatusBarManager").getMethod(if (controls) "expandSettingsPanel" else "expandNotificationsPanel").invoke(getSystemService("statusbar")) } catch (_: ReflectiveOperationException) { }
+    }
+
+    private var opened: (() -> Unit)? = null
+    private val unlock = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { if (it.resultCode == RESULT_OK) opened?.invoke(); opened = null }
+    override fun unlock(done: () -> Unit) {
+        @Suppress("DEPRECATION") val question = getSystemService(KeyguardManager::class.java).createConfirmDeviceCredentialIntent("Hidden apps", null)
+        if (question == null) { say("Your phone has no screen lock, so anyone can open this."); done() } else { opened = done; unlock.launch(question) }
+    }
+
+    // Files
+
+    private var saving = ""
+    private val save = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { place ->
+        if (place != null) say(try { contentResolver.openOutputStream(place, "wt")!!.use { it.write(saving.toByteArray()) }; "Saved." } catch (_: java.io.IOException) { "The file could not be saved." })
+    }
+    override fun saveFile(name: String, text: String) { saving = text; try { save.launch(name) } catch (_: ActivityNotFoundException) { say("No app on this phone can save files.") } }
+
+    private var reading: ((String) -> Unit)? = null
+    private val read = registerForActivityResult(ActivityResultContracts.OpenDocument()) { place ->
+        // A saved Home is small. Anything large is something else.
+        if (place != null) reading?.invoke(try { contentResolver.openInputStream(place)!!.use { String(it.readNBytesOrLess(2_000_000)) } } catch (_: java.io.IOException) { "" } catch (_: SecurityException) { "" })
+        reading = null
+    }
+    private fun java.io.InputStream.readNBytesOrLess(most: Int): ByteArray { val out = java.io.ByteArrayOutputStream(); val part = ByteArray(8192); while (out.size() < most) { val n = read(part); if (n < 0) break; out.write(part, 0, n) }; return out.toByteArray() }
+    override fun openFile(done: (String) -> Unit) { reading = done; try { read.launch(arrayOf("application/json", "text/*", "application/octet-stream")) } catch (_: ActivityNotFoundException) { say("No app on this phone can open files.") } }
+    override fun say(text: String) = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show()
 
     override fun askForBadges() = startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     override fun askToBeHome() {

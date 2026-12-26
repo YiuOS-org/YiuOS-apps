@@ -174,7 +174,7 @@ fun SwitchRow(title: String, second: String, on: Boolean, last: Boolean = false,
 ) {
     Column(Modifier.weight(1f)) {
         Label(title, Yiu.row)
-        Label(second, Yiu.second, Yiu.colors.muted)
+        if (second.isNotEmpty()) Label(second, Yiu.second, Yiu.colors.muted)
     }
     val part = animateFloatAsState(if (on) 1f else 0f, Motion.soft(), label = "switch")
     val (accent, track) = Yiu.colors.accent to Yiu.colors.track
