@@ -263,7 +263,7 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
     val count by rememberUpdatedState((layout?.pages?.size ?: 1) + if (stage.dragging) 1 else 0)
     val pager = rememberPagerState { count }
     BackHandler { if (model.over != null) model.back() else scope.launch { pager.animateScrollToPage(0) } }
-    LaunchedEffect(model) { model.toFirstPage = { scope.launch { pager.animateScrollToPage(0) } } }
+    LaunchedEffect(model) { model.toPage = { page -> scope.launch { pager.animateScrollToPage(page) } } }
 
     // Holding a dragged thing at the side turns the page.
     val side = stage.dragPoint?.let { at -> if (at.x < stage.pageArea.left + stage.pageArea.width * .07f) -1 else if (at.x > stage.pageArea.right - stage.pageArea.width * .07f) 1 else 0 } ?: 0
@@ -877,8 +877,8 @@ private fun BoxScope.WidgetSheet(start: String?, page: Int) = Sheet("Add a widge
             for (offer in row) Column(
                 Modifier.weight(1f).clip(CardShape).clickable(role = Role.Button) {
                     model.over = null
-                    if (offer.packageName.isEmpty()) model.change { l -> l.add(Widget((l.pages.flatMap { it.widgets }.minOfOrNull { it.number } ?: 0).coerceAtMost(0) - 1, offer.kind, offer.wide, offer.rows), page) }
-                    else stage.outside.add(offer) { widget -> model.change { it.add(widget, page) } }
+                    if (offer.packageName.isEmpty()) model.add(Widget((model.layout!!.pages.flatMap { it.widgets }.minOfOrNull { it.number } ?: 0).coerceAtMost(0) - 1, offer.kind, offer.wide, offer.rows), page)
+                    else stage.outside.add(offer) { widget -> model.add(widget, page) }
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -903,7 +903,7 @@ private fun BoxScope.OfferedSheet(offer: Offer, page: Int) = Sheet("Add to Home?
     Box(Modifier.fillMaxWidth().height(180.dp).clip(CardShape).background(Color(0xFF565A68)), Alignment.Center) { picture?.let { Image(it, offer.name, Modifier.fillMaxSize().padding(12.dp), contentScale = ContentScale.Fit) } }
     Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(10.dp)) {
         WideButton("Cancel", Modifier.weight(1f), main = false) { model.over = null }
-        WideButton("Add", Modifier.weight(1.5f)) { model.over = null; stage.outside.add(offer) { widget -> model.change { it.add(widget, page) } } }
+        WideButton("Add", Modifier.weight(1.5f)) { model.over = null; stage.outside.add(offer) { widget -> model.add(widget, page) } }
     }
 }
 

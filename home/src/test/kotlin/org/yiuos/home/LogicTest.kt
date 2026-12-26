@@ -82,6 +82,19 @@ class LogicTest {
         assertEquals("one thing always stays on a page", 3, Layout(listOf(page("1 2 3"))).settle(Room(10)).pages.size)
     }
 
+    @Test fun aLargeWidgetLeavesTheAppsAlone() {
+        val room = Room(500)
+        val now = Layout(listOf(page("1 2 3 4").copy(widgets = listOf(Widget(-1, "today", false, 2), Widget(-2, "battery", false, 2))), page("5 6")))
+        val more = now.add(Widget(7, "notes", true, 4), 0, room)
+        assertEquals("1 2 3 4 | 5 6 / ", more.show())
+        assertEquals("page 2 has room", 1, more.pageOf(7))
+        assertEquals(more, more.settle(room))
+        val again = more.add(Widget(8, "notes", true, 4), 0, room)
+        assertEquals("a new page, beside the one the person looks at", "1 2 3 4 |  | 5 6 / ", again.show())
+        assertEquals(1, again.pageOf(8))
+        assertEquals("a small one stays here", 0, now.add(Widget(9, "x", true, 2), 0, room).pageOf(9))
+    }
+
     @Test fun widgetsShareALine() {
         fun w(n: Int, wide: Boolean = false) = Widget(n, "k", wide, 2)
         assertEquals(listOf(listOf(1, 2), listOf(3), listOf(4), listOf(5)), Page(listOf(w(1), w(2), w(3), w(4, true), w(5))).lines.map { l -> l.map { it.number } })

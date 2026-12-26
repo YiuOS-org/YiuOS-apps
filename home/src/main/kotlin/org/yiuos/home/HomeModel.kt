@@ -39,7 +39,7 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
     /** The colour of every icon, once the app drawer was opened. */
     var shades by mutableStateOf(emptyMap<String, Shade>())
         private set
-    internal var toFirstPage: () -> Unit = {}
+    internal var toPage: (Int) -> Unit = {}
     private var room: Room? = null
 
     /** Reads the apps on the phone, and puts new ones on the last page. */
@@ -54,6 +54,9 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
     }
 
     fun tidy() = scope.launch(io) { device.tidyIcons() }
+
+    /** Adds a widget and goes to where it landed. */
+    fun add(widget: Widget, page: Int) { change { layout -> room?.let { layout.add(widget, page, it) } ?: layout.add(widget, page) }; toPage(layout!!.pageOf(widget.number)) }
 
     fun change(job: (Layout) -> Layout) {
         val new = job(layout ?: Layout()).let { changed -> room?.let(changed::settle) ?: changed }

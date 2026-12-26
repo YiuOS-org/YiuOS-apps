@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -340,7 +341,20 @@ private fun ListBody(model: NotesModel, note: Note, focus: FocusRequester, top: 
     val all = note.items.orEmpty()
     val down = model.settings.doneDown
     val (done, left) = if (down) all.partition { it.done } else emptyList<Item>() to all
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp)) {
+    // With every new thing the row for adding moves down, on a small phone behind the keyboard. So it is brought back.
+    val state = rememberLazyListState()
+    var before by remember { mutableIntStateOf(all.size) }
+    LaunchedEffect(all.size) {
+        val more = all.size > before
+        before = all.size
+        if (!more) return@LaunchedEffect
+        withFrameNanos { }
+        val view = state.layoutInfo
+        val row = view.visibleItemsInfo.find { it.key == "add" }
+        val high = row?.size ?: view.visibleItemsInfo.lastOrNull()?.size ?: 0
+        if (row == null || row.offset + high > view.viewportEndOffset) state.animateScrollToItem(1 + left.size, high - view.viewportSize.height)
+    }
+    LazyColumn(modifier.fillMaxWidth(), state, contentPadding = PaddingValues(horizontal = 16.dp)) {
         item("top") { top() }
         items(left, { it.id }) { item -> Thing(model, note.id, item, item == left.first(), false, Modifier.animateItem()) { open(item.id) } }
         item("add") {

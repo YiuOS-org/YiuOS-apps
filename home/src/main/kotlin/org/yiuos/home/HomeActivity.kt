@@ -105,7 +105,7 @@ class HomeActivity : ComponentActivity(), Outside {
         super.onNewIntent(intent)
         if (offered(intent)) return
         model.over = null
-        model.toFirstPage()
+        model.toPage(0)
     }
 
     // Widgets

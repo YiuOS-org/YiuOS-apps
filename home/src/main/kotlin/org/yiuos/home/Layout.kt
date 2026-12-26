@@ -118,6 +118,13 @@ data class Layout(
     fun rename(folder: String, name: String) = mapItems { items -> items.map { if (it is Folder && it.id == folder) it.copy(name = name) else it } }
 
     fun add(widget: Widget, page: Int) = copy(pages = pages.mapIndexed { i, p -> if (i == page.coerceIn(pages.indices)) p.copy(widgets = p.widgets + widget) else p })
+
+    /** Adds a widget to the first page from [page] on with room for it, or to a new page. No app is pushed away. */
+    fun add(widget: Widget, page: Int, room: Room): Layout {
+        val free = (page.coerceIn(pages.indices)..pages.lastIndex).find { i -> room.fits(pages[i].copy(widgets = pages[i].widgets + widget)) }
+        return if (free != null) add(widget, free) else (page + 1).coerceIn(1, pages.size).let { copy(pages = pages.take(it) + Page(listOf(widget)) + pages.drop(it)) }
+    }
+    fun pageOf(widget: Int) = pages.indexOfFirst { page -> page.widgets.any { it.number == widget } }.coerceAtLeast(0)
     fun removeWidget(number: Int) = copy(pages = pages.map { page -> page.copy(widgets = page.widgets.filter { it.number != number }) }).trimmed()
     fun moveWidget(number: Int, page: Int, index: Int): Layout {
         val widget = pages.flatMap { it.widgets }.find { it.number == number } ?: return this

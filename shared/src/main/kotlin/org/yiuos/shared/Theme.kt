@@ -2,6 +2,8 @@ package org.yiuos.shared
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -79,5 +81,9 @@ object Yiu {
 
 @Composable
 fun YiuTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalColors provides if (dark) DarkColors else LightColors, LocalIndication provides Press, content = content)
+    val colors = if (dark) DarkColors else LightColors
+    CompositionLocalProvider(
+        LocalColors provides colors, LocalIndication provides Press,
+        LocalTextSelectionColors provides TextSelectionColors(colors.accentInk, colors.accentInk.copy(alpha = .3f)), content = content,
+    )
 }

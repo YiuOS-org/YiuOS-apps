@@ -177,6 +177,12 @@ class ScreensTest : Outside {
         rule.runOnIdle { asked.value = "new list" }; named("Add something").assertIsDisplayed(); rule.onNodeWithText("0 of 0 done").assertExists()
     }
 
+    /** As high as the Xperia XA1 with its keyboard open. */
+    @Test @Config(qualifiers = "w360dp-h372dp-xhdpi") fun keepsAddingAboveTheKeyboard() {
+        start(); named("New checklist").performClick()
+        for (n in 1..8) { named("Add something").performTextInput("Thing $n"); named("Add something").performImeAction(); rule.waitForIdle(); named("Add something").assertIsDisplayed() }
+    }
+
     // Android's side
 
     @Test fun cannotGoOnline() {
