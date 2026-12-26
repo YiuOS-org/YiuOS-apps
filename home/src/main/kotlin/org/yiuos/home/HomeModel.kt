@@ -22,6 +22,8 @@ sealed interface Over {
     data object HomeMenu : Over
     data class Widgets(val packageName: String?) : Over
     data object Wallpapers : Over
+    /** Another app offers a widget. Nothing is added before the person agrees. */
+    class Offered(val offer: Offer) : Over
 }
 
 /** The state of the home screen. Changes are saved at once. */

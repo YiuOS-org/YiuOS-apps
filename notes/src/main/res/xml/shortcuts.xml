@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="note" android:icon="@drawable/shortcut_note" android:shortcutShortLabel="@string/new_note">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.yiuos.notes" android:targetClass="org.yiuos.notes.NotesActivity">
+            <extra android:name="open" android:value="new note" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="list" android:icon="@drawable/shortcut_list" android:shortcutShortLabel="@string/new_list">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.yiuos.notes" android:targetClass="org.yiuos.notes.NotesActivity">
+            <extra android:name="open" android:value="new list" />
+        </intent>
+    </shortcut>
+</shortcuts>

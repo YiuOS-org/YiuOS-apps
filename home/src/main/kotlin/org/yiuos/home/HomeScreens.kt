@@ -660,6 +660,7 @@ private fun Overlays(page: Int) {
                         Over.HomeMenu -> HomeMenu()
                         is Over.Widgets -> WidgetSheet(now.packageName, page)
                         Over.Wallpapers -> WallpaperSheet()
+                        is Over.Offered -> OfferedSheet(now.offer, page)
                     }
                 }
             }
@@ -890,6 +891,19 @@ private fun BoxScope.WidgetSheet(start: String?, page: Int) = Sheet("Add a widge
             }
             if (row.size == 1) Spacer(Modifier.weight(1f))
         }
+    }
+}
+
+@Composable
+private fun BoxScope.OfferedSheet(offer: Offer, page: Int) = Sheet("Add to Home?") {
+    val stage = LocalStage.current
+    val model = stage.model
+    val picture by produceState<ImageBitmap?>(null, offer) { value = withContext(Dispatchers.IO) { offer.picture() } }
+    Label("${offer.app} would like to put this widget on Home.", Yiu.second, Yiu.colors.muted, Modifier.padding(top = 4.dp, bottom = 12.dp))
+    Box(Modifier.fillMaxWidth().height(180.dp).clip(CardShape).background(Color(0xFF565A68)), Alignment.Center) { picture?.let { Image(it, offer.name, Modifier.fillMaxSize().padding(12.dp), contentScale = ContentScale.Fit) } }
+    Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(10.dp)) {
+        WideButton("Cancel", Modifier.weight(1f), main = false) { model.over = null }
+        WideButton("Add", Modifier.weight(1.5f)) { model.over = null; stage.outside.add(offer) { widget -> model.change { it.add(widget, page) } } }
     }
 }
 

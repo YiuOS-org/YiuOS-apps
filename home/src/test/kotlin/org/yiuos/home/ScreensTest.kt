@@ -366,6 +366,18 @@ class ScreensTest : Outside {
         assertEquals(listOf("web ele"), device.done)
     }
 
+    @Test fun asksBeforeAnotherAppAddsAWidget() {
+        start()
+        val offer = Offer("org.yiuos.notes", "Notes", "A note on Home", "n/w", true, 4) { null }
+        rule.runOnIdle { model.over = Over.Offered(offer) }
+        shoot("offered")
+        rule.onNodeWithText("Cancel").performClick(); rule.waitForIdle()
+        assertEquals(listOf(-1, -2), model.layout!!.pages.flatMap { it.widgets }.map { it.number })
+        rule.runOnIdle { model.over = Over.Offered(offer) }
+        rule.onNodeWithText("Add").performClick(); rule.waitForIdle()
+        assertEquals("n/w", model.layout!!.pages.flatMap { it.widgets }.last().kind)
+    }
+
     @Test fun addsAndRemovesWidgets() {
         start()
         rule.onRoot().performTouchInput { val at = Offset(center.x, 640f); down(at); advanceEventTime(700); move(); up() }

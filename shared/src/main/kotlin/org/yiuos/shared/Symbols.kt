@@ -88,7 +88,17 @@ enum class Symbols(internal vararg val parts: Part) {
     ),
     Clock(Part("M3.8 12a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0 -16.4 0z"), Part("M12 7v5l3.3 2")),
     Send(Part("M12 19V5M6 11l6-6 6 6")),
-    Silent(Part("M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15zM10 21h4M4 4l16 16"));
+    Silent(Part("M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15zM10 21h4M4 4l16 16")),
+    Photo(
+        Part("M6.5 5h11a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-11a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3z"),
+        Part("M7.5 10a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM5 17l5-4 3 2.5 3-2.5 4 3.5"),
+    ),
+    Undo(Part("M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11H9")),
+    Share(Part("M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5")),
+    Home(Part("M4 11l8-7 8 7v8a1 1 0 01-1 1H5a1 1 0 01-1-1z")),
+    Page(Part("M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-11A.5.5 0 016 20V4a.5.5 0 01.5-.5zM14 3.5V8h4")),
+    Finger(Part("M7 11a5 5 0 0110 0c0 4-.5 6-1.5 8.500M10 11a2 2 0 014 0c0 4-.5 6.5-2 9M7 14.5c0 1.5-.2 2.5-.8 4")),
+    Offline(Part("M4 9c2-2 5-3.5 8-3.5s6 1.5 8 3.500M7.5 13c2.5-2.3 6.5-2.3 9 0M4 4l16 16M11 17.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z"));
 }
 
 /** One line or shape of a symbol. A stroke of 0 means it is only filled. */

@@ -9,6 +9,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
@@ -59,6 +60,7 @@ class HomeActivity : ComponentActivity(), Outside {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) offered(intent)
         enableEdgeToEdge(SystemBarStyle.dark(Color.Transparent.toArgb()), SystemBarStyle.dark(Color.Transparent.toArgb()))
         setContent {
             YiuTheme {
@@ -101,6 +103,7 @@ class HomeActivity : ComponentActivity(), Outside {
     /** The Home button, while Home is already open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (offered(intent)) return
         model.over = null
         model.toFirstPage()
     }
@@ -108,24 +111,41 @@ class HomeActivity : ComponentActivity(), Outside {
     // Widgets
 
     override fun offers(): List<Offer> = getSystemService(UserManager::class.java).userProfiles.flatMap { widgets.getInstalledProvidersForProfile(it) }
-        .filter { it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }.map { info ->
-            val scale = resources.displayMetrics.density
-            val name = info.provider.packageName
-            val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(name, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { name }
-            Offer(name, app, info.loadLabel(packageManager), info.provider.flattenToShortString(), info.minWidth / scale > 170, ((info.minHeight / scale + Room.GAP + 81) / 82).toInt().coerceIn(1, 5)) {
-                val picture = info.loadPreviewImage(this, 0) ?: info.loadIcon(this, 0)
-                picture?.let { drawable ->
-                    val width = drawable.intrinsicWidth.coerceIn(1, 600)
-                    val height = (width.toLong() * drawable.intrinsicHeight.coerceAtLeast(1) / drawable.intrinsicWidth.coerceAtLeast(1)).toInt().coerceIn(1, 900)
-                    android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888).also {
-                        drawable.setBounds(0, 0, width, height); drawable.draw(android.graphics.Canvas(it))
-                    }.asImageBitmap()
-                }
+        .filter { it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }.map(::offer).sortedBy { Search.plain(it.app) }
+
+    private fun offer(info: AppWidgetProviderInfo): Offer {
+        val scale = resources.displayMetrics.density
+        val name = info.provider.packageName
+        val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(name, 0)).toString() } catch (_: android.content.pm.PackageManager.NameNotFoundException) { name }
+        return Offer(name, app, info.loadLabel(packageManager), info.provider.flattenToShortString(), info.minWidth / scale > 170, ((info.minHeight / scale + Room.GAP + 81) / 82).toInt().coerceIn(1, 5)) {
+            val picture = info.loadPreviewImage(this, 0) ?: info.loadIcon(this, 0)
+            picture?.let { drawable ->
+                val width = drawable.intrinsicWidth.coerceIn(1, 600)
+                val height = (width.toLong() * drawable.intrinsicHeight.coerceAtLeast(1) / drawable.intrinsicWidth.coerceAtLeast(1)).toInt().coerceIn(1, 900)
+                android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888).also {
+                    drawable.setBounds(0, 0, width, height); drawable.draw(android.graphics.Canvas(it))
+                }.asImageBitmap()
             }
-        }.sortedBy { Search.plain(it.app) }
+        }
+    }
+
+    /** The app that offers a widget, and the widget. It hears from Android once the widget is there. */
+    private var pin: Pair<Offer, LauncherApps.PinItemRequest>? = null
+
+    /** True if [intent] offers a widget. */
+    private fun offered(intent: Intent): Boolean {
+        if (intent.action != LauncherApps.ACTION_CONFIRM_PIN_APPWIDGET) return false
+        val request = getSystemService(LauncherApps::class.java).getPinItemRequest(intent)?.takeIf { it.isValid } ?: return true
+        val offer = offer(request.getAppWidgetProviderInfo(this) ?: return true)
+        pin = offer to request
+        model.over = Over.Offered(offer)
+        return true
+    }
 
     override fun add(offer: Offer, done: (Widget) -> Unit) {
         giveUp()
+        // An offer that was turned down earlier does not count any more.
+        if (pin?.first !== offer) pin = null
         val number = host.allocateAppWidgetId()
         waiting = Widget(number, offer.kind, offer.wide, offer.rows) to done
         val provider = ComponentName.unflattenFromString(offer.kind)!!
@@ -135,6 +155,12 @@ class HomeActivity : ComponentActivity(), Outside {
 
     private fun setUp() {
         val (widget, _) = waiting ?: return
+        pin?.takeIf { it.first.kind == widget.kind && it.second.isValid }?.let { (_, request) ->
+            // The app that offered it knows already what it shows.
+            pin = null
+            request.accept(Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, widget.number) })
+            return finishWidget()
+        }
         if (widgets.getAppWidgetInfo(widget.number)?.configure == null) return finishWidget()
         try { host.startAppWidgetConfigureActivityForResult(this, widget.number, 0, SET_UP, null) } catch (_: ActivityNotFoundException) { finishWidget() } catch (_: SecurityException) { finishWidget() }
     }

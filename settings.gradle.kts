@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "YiuOS-apps"
-include(":shared", ":store", ":home")
+include(":shared", ":store", ":home", ":notes")
