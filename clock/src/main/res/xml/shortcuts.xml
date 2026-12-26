@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="alarm" android:icon="@drawable/shortcut_alarm" android:shortcutShortLabel="@string/new_alarm">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.yiuos.clock" android:targetClass="org.yiuos.clock.ClockActivity"><extra android:name="open" android:value="new" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="timer" android:icon="@drawable/shortcut_timer" android:shortcutShortLabel="@string/timer">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.yiuos.clock" android:targetClass="org.yiuos.clock.ClockActivity"><extra android:name="open" android:value="Timer" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="watch" android:icon="@drawable/shortcut_watch" android:shortcutShortLabel="@string/stopwatch">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.yiuos.clock" android:targetClass="org.yiuos.clock.ClockActivity"><extra android:name="open" android:value="Stopwatch" /></intent>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/about_alarm"
+    android:initialLayout="@layout/widget_alarm"
+    android:previewLayout="@layout/widget_alarm"
+    android:previewImage="@drawable/preview_alarm"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="80dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:configure="org.yiuos.clock.WidgetChoice"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

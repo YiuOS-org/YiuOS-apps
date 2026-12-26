@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/card"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="16dp" android:paddingVertical="8dp">
+    <TextClock android:id="@+id/time" style="@style/WidgetHuge" android:layout_width="match_parent" android:layout_height="wrap_content"  android:format12Hour="h:mm" android:format24Hour="HH:mm" />
+    <TextClock android:id="@+id/date" android:layout_marginBottom="4dp" style="@style/WidgetText" android:layout_width="match_parent" android:layout_height="wrap_content"  android:format12Hour="EEEE, d MMMM" android:format24Hour="EEEE, d MMMM" />
+    <TextView android:id="@+id/day" style="@style/WidgetSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Alarm 06:30"  />
+</LinearLayout>

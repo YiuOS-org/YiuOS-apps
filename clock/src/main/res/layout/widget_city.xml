@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+    <TextClock android:id="@+id/time" style="@style/WidgetMiddle" android:layout_width="match_parent" android:layout_height="wrap_content"  android:format12Hour="h:mm" android:format24Hour="HH:mm" android:gravity="center" />
+    <TextView android:id="@+id/name" style="@style/WidgetSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="London" android:gravity="center" android:singleLine="true" android:ellipsize="end" />
+</LinearLayout>

@@ -1,0 +1,485 @@
+Abidjan|Ivory Coast|Africa/Abidjan|5.32|-4.03
+Abu Dhabi|United Arab Emirates|Asia/Dubai|24.45|54.38
+Abuja|Nigeria|Africa/Lagos|9.06|7.49
+Accra|Ghana|Africa/Accra|5.55|-0.22
+Adak|United States|America/Adak|51.88|-176.66
+Addis Ababa|Ethiopia|Africa/Addis_Ababa|9.03|38.7
+Adelaide|Australia|Australia/Adelaide|-34.92|138.58
+Aden|Yemen|Asia/Aden|12.75|45.2
+Alexandria|Egypt|Africa/Cairo|31.2|29.92
+Alexandroupoli|Greece|Europe/Athens|40.85|25.87
+Algiers|Algeria|Africa/Algiers|36.78|3.05
+Almaty|Kazakhstan|Asia/Almaty|43.25|76.95
+Amman|Jordan|Asia/Amman|31.95|35.93
+Amsterdam|Netherlands|Europe/Amsterdam|52.37|4.9
+Anadyr|Russia|Asia/Anadyr|64.75|177.48
+Anchorage|United States|America/Anchorage|61.22|-149.9
+Andorra|Andorra|Europe/Andorra|42.5|1.52
+Anguilla|Anguilla|America/Anguilla|18.2|-63.07
+Ankara|Turkey|Europe/Istanbul|39.93|32.86
+Antalya|Turkey|Europe/Istanbul|36.9|30.7
+Antananarivo|Madagascar|Indian/Antananarivo|-18.92|47.52
+Antigua|Antigua & Barbuda|America/Antigua|17.05|-61.8
+Antwerp|Belgium|Europe/Brussels|51.22|4.4
+Apia|Samoa|Pacific/Apia|-13.83|-171.73
+Aqtau|Kazakhstan|Asia/Aqtau|44.52|50.27
+Aqtobe|Kazakhstan|Asia/Aqtobe|50.28|57.17
+Aruba|Aruba|America/Aruba|12.5|-69.97
+Ashgabat|Turkmenistan|Asia/Ashgabat|37.95|58.38
+Asmara|Eritrea|Africa/Asmara|15.33|38.88
+Astrakhan|Russia|Europe/Astrakhan|46.35|48.05
+Asunción|Paraguay|America/Asuncion|-25.27|-57.67
+Athens|Greece|Europe/Athens|37.97|23.72
+Atlanta|United States|America/New_York|33.75|-84.39
+Atyrau|Kazakhstan|Asia/Atyrau|47.12|51.93
+Auckland|New Zealand|Pacific/Auckland|-36.87|174.77
+Austin|United States|America/Chicago|30.27|-97.74
+Azores|Portugal|Atlantic/Azores|37.73|-25.67
+Baghdad|Iraq|Asia/Baghdad|33.35|44.42
+Bahia|Brazil|America/Bahia|-12.98|-38.52
+Bahrain|Bahrain|Asia/Bahrain|26.38|50.58
+Baku|Azerbaijan|Asia/Baku|40.38|49.85
+Bali|Indonesia|Asia/Makassar|-8.65|115.22
+Bamako|Mali|Africa/Bamako|12.65|-8.0
+Bangkok|Thailand|Asia/Bangkok|13.75|100.52
+Bangui|Central African Rep.|Africa/Bangui|4.37|18.58
+Banjul|Gambia|Africa/Banjul|13.47|-16.65
+Barbados|Barbados|America/Barbados|13.1|-59.62
+Barcelona|Spain|Europe/Madrid|41.39|2.17
+Barnaul|Russia|Asia/Barnaul|53.37|83.75
+Basel|Switzerland|Europe/Zurich|47.56|7.59
+Beijing|China|Asia/Shanghai|39.9|116.41
+Beirut|Lebanon|Asia/Beirut|33.88|35.5
+Belfast|United Kingdom|Europe/London|54.6|-5.93
+Belgrade|Serbia|Europe/Belgrade|44.83|20.5
+Belize|Belize|America/Belize|17.5|-88.2
+Belém|Brazil|America/Belem|-1.45|-48.48
+Bengaluru|India|Asia/Kolkata|12.97|77.59
+Bergen|Norway|Europe/Oslo|60.39|5.32
+Berlin|Germany|Europe/Berlin|52.5|13.37
+Bermuda|Bermuda|Atlantic/Bermuda|32.28|-64.77
+Bern|Switzerland|Europe/Zurich|46.95|7.45
+Birmingham|United Kingdom|Europe/London|52.48|-1.9
+Bishkek|Kyrgyzstan|Asia/Bishkek|42.9|74.6
+Bissau|Guinea-Bissau|Africa/Bissau|11.85|-15.58
+Blantyre|Malawi|Africa/Blantyre|-15.78|35.0
+Boa Vista|Brazil|America/Boa_Vista|2.82|-60.67
+Bogotá|Colombia|America/Bogota|4.6|-74.08
+Boise|United States|America/Boise|43.61|-116.2
+Bologna|Italy|Europe/Rome|44.49|11.34
+Boston|United States|America/New_York|42.36|-71.06
+Bougainville|Papua New Guinea|Pacific/Bougainville|-6.22|155.57
+Brasília|Brazil|America/Sao_Paulo|-15.79|-47.88
+Bratislava|Slovakia|Europe/Bratislava|48.15|17.12
+Brazzaville|Congo|Africa/Brazzaville|-4.27|15.28
+Brisbane|Australia|Australia/Brisbane|-27.47|153.03
+Brno|Czechia|Europe/Prague|49.2|16.61
+Brunei|Brunei|Asia/Brunei|4.93|114.92
+Brussels|Belgium|Europe/Brussels|50.83|4.33
+Bucharest|Romania|Europe/Bucharest|44.43|26.1
+Budapest|Hungary|Europe/Budapest|47.5|19.08
+Buenos Aires|Argentina|America/Argentina/Buenos_Aires|-34.6|-58.45
+Bujumbura|Burundi|Africa/Bujumbura|-3.38|29.37
+Busan|South Korea|Asia/Seoul|35.18|129.08
+Cairo|Egypt|Africa/Cairo|30.05|31.25
+Calgary|Canada|America/Edmonton|51.05|-114.07
+Campo Grande|Brazil|America/Campo_Grande|-20.45|-54.62
+Canary Islands|Spain|Atlantic/Canary|28.1|-15.4
+Canberra|Australia|Australia/Sydney|-35.28|149.13
+Cancún|Mexico|America/Cancun|21.08|-86.77
+Cape Town|South Africa|Africa/Johannesburg|-33.92|18.42
+Cape Verde|Cape Verde|Atlantic/Cape_Verde|14.92|-23.52
+Caracas|Venezuela|America/Caracas|10.5|-66.93
+Cardiff|United Kingdom|Europe/London|51.48|-3.18
+Casablanca|Morocco|Africa/Casablanca|33.65|-7.58
+Catamarca|Argentina|America/Argentina/Catamarca|-28.47|-65.78
+Cayenne|French Guiana|America/Cayenne|4.93|-52.33
+Cayman|Cayman Islands|America/Cayman|19.3|-81.38
+Ceuta|Spain|Africa/Ceuta|35.88|-5.32
+Chania|Greece|Europe/Athens|35.51|24.02
+Chatham Islands|New Zealand|Pacific/Chatham|-43.95|-176.55
+Chengdu|China|Asia/Shanghai|30.57|104.07
+Chennai|India|Asia/Kolkata|13.08|80.27
+Chiang Mai|Thailand|Asia/Bangkok|18.79|98.98
+Chicago|United States|America/Chicago|41.85|-87.65
+Chihuahua|Mexico|America/Chihuahua|28.63|-106.08
+Chita|Russia|Asia/Chita|52.05|113.47
+Chișinău|Moldova|Europe/Chisinau|47.0|28.83
+Christchurch|New Zealand|Pacific/Auckland|-43.53|172.64
+Christmas|Christmas Island|Indian/Christmas|-10.42|105.72
+Chuuk|Micronesia|Pacific/Chuuk|7.42|151.78
+Cocos|Cocos (Keeling) Islands|Indian/Cocos|-12.17|96.92
+Cologne|Germany|Europe/Berlin|50.94|6.96
+Colombo|Sri Lanka|Asia/Colombo|6.93|79.85
+Comoro|Comoros|Indian/Comoro|-11.68|43.27
+Conakry|Guinea|Africa/Conakry|9.52|-13.72
+Copenhagen|Denmark|Europe/Copenhagen|55.67|12.58
+Corfu|Greece|Europe/Athens|39.62|19.92
+Cork|Ireland|Europe/Dublin|51.9|-8.47
+Costa Rica|Costa Rica|America/Costa_Rica|9.93|-84.08
+Coyhaique|Chile|America/Coyhaique|-45.57|-72.07
+Cuiabá|Brazil|America/Cuiaba|-15.58|-56.08
+Curaçao|Curaçao|America/Curacao|12.18|-69.0
+Córdoba|Argentina|America/Argentina/Cordoba|-31.4|-64.18
+Dakar|Senegal|Africa/Dakar|14.67|-17.43
+Dallas|United States|America/Chicago|32.78|-96.8
+Damascus|Syria|Asia/Damascus|33.5|36.3
+Dar es Salaam|Tanzania|Africa/Dar_es_Salaam|-6.8|39.28
+Darwin|Australia|Australia/Darwin|-12.47|130.83
+Dawson|Canada|America/Dawson|64.07|-139.42
+Delhi|India|Asia/Kolkata|28.61|77.21
+Denver|United States|America/Denver|39.74|-104.98
+Detroit|United States|America/Detroit|42.33|-83.05
+Dhaka|Bangladesh|Asia/Dhaka|23.72|90.42
+Dili|East Timor|Asia/Dili|-8.55|125.58
+Djibouti|Djibouti|Africa/Djibouti|11.6|43.15
+Dominica|Dominica|America/Dominica|15.3|-61.4
+Douala|Cameroon|Africa/Douala|4.05|9.7
+Dubai|United Arab Emirates|Asia/Dubai|25.3|55.3
+Dublin|Ireland|Europe/Dublin|53.33|-6.25
+Durban|South Africa|Africa/Johannesburg|-29.86|31.03
+Dushanbe|Tajikistan|Asia/Dushanbe|38.58|68.8
+Düsseldorf|Germany|Europe/Berlin|51.23|6.78
+Easter Island|Chile|Pacific/Easter|-27.15|-109.43
+Edinburgh|United Kingdom|Europe/London|55.95|-3.19
+Edmonton|Canada|America/Edmonton|53.55|-113.47
+Efate|Vanuatu|Pacific/Efate|-17.67|168.42
+Eindhoven|Netherlands|Europe/Amsterdam|51.44|5.47
+El Aaiun|Western Sahara|Africa/El_Aaiun|27.15|-13.2
+El Salvador|El Salvador|America/El_Salvador|13.7|-89.2
+Fakaofo|Tokelau|Pacific/Fakaofo|-9.37|-171.23
+Famagusta|Cyprus|Asia/Famagusta|35.12|33.95
+Faroe|Faroe Islands|Atlantic/Faroe|62.02|-6.77
+Fernando de Noronha|Brazil|America/Noronha|-3.85|-32.42
+Fiji|Fiji|Pacific/Fiji|-18.13|178.42
+Florence|Italy|Europe/Rome|43.77|11.26
+Fortaleza|Brazil|America/Fortaleza|-3.72|-38.5
+Frankfurt|Germany|Europe/Berlin|50.11|8.68
+Freetown|Sierra Leone|Africa/Freetown|8.5|-13.25
+Funafuti|Tuvalu|Pacific/Funafuti|-8.52|179.22
+Gaborone|Botswana|Africa/Gaborone|-24.65|25.92
+Galapagos|Ecuador|Pacific/Galapagos|-0.9|-89.6
+Gambier|French Polynesia|Pacific/Gambier|-23.13|-134.95
+Gaza|Palestine|Asia/Gaza|31.5|34.47
+Gdańsk|Poland|Europe/Warsaw|54.35|18.65
+Geneva|Switzerland|Europe/Zurich|46.2|6.14
+Gibraltar|Gibraltar|Europe/Gibraltar|36.13|-5.35
+Glasgow|United Kingdom|Europe/London|55.86|-4.25
+Gold Coast|Australia|Australia/Brisbane|-28.02|153.4
+Gothenburg|Sweden|Europe/Stockholm|57.71|11.97
+Grand Turk|Turks & Caicos Is|America/Grand_Turk|21.47|-71.13
+Graz|Austria|Europe/Vienna|47.07|15.44
+Grenada|Grenada|America/Grenada|12.05|-61.75
+Guadalajara|Mexico|America/Mexico_City|20.67|-103.35
+Guadalcanal|Solomon Islands|Pacific/Guadalcanal|-9.53|160.2
+Guadeloupe|Guadeloupe|America/Guadeloupe|16.23|-61.53
+Guam|Guam|Pacific/Guam|13.47|144.75
+Guangzhou|China|Asia/Shanghai|23.13|113.26
+Guatemala|Guatemala|America/Guatemala|14.63|-90.52
+Guayaquil|Ecuador|America/Guayaquil|-2.17|-79.83
+Guernsey|Guernsey|Europe/Guernsey|49.45|-2.54
+Guyana|Guyana|America/Guyana|6.8|-58.17
+Halifax|Canada|America/Halifax|44.65|-63.6
+Hamburg|Germany|Europe/Berlin|53.55|9.99
+Hanoi|Vietnam|Asia/Ho_Chi_Minh|21.03|105.85
+Harare|Zimbabwe|Africa/Harare|-17.83|31.05
+Havana|Cuba|America/Havana|23.13|-82.37
+Hebron|Palestine|Asia/Hebron|31.53|35.09
+Helsinki|Finland|Europe/Helsinki|60.17|24.97
+Heraklion|Greece|Europe/Athens|35.34|25.13
+Hermosillo|Mexico|America/Hermosillo|29.07|-110.97
+Ho Chi Minh City|Vietnam|Asia/Ho_Chi_Minh|10.75|106.67
+Hobart|Australia|Australia/Hobart|-42.88|147.32
+Hong Kong|Hong Kong|Asia/Hong_Kong|22.28|114.15
+Honolulu|United States|Pacific/Honolulu|21.31|-157.86
+Houston|United States|America/Chicago|29.76|-95.37
+Hovd|Mongolia|Asia/Hovd|48.02|91.65
+Hyderabad|India|Asia/Kolkata|17.39|78.49
+Ioannina|Greece|Europe/Athens|39.66|20.85
+Iqaluit|Canada|America/Iqaluit|63.73|-68.47
+Irkutsk|Russia|Asia/Irkutsk|52.27|104.33
+Islamabad|Pakistan|Asia/Karachi|33.68|73.05
+Isle of Man|Isle of Man|Europe/Isle_of_Man|54.15|-4.47
+Istanbul|Turkey|Europe/Istanbul|41.02|28.97
+Izmir|Turkey|Europe/Istanbul|38.42|27.14
+Jakarta|Indonesia|Asia/Jakarta|-6.17|106.8
+Jamaica|Jamaica|America/Jamaica|17.97|-76.79
+Jayapura|Indonesia|Asia/Jayapura|-2.53|140.7
+Jeddah|Saudi Arabia|Asia/Riyadh|21.49|39.19
+Jersey|Jersey|Europe/Jersey|49.18|-2.11
+Jerusalem|Israel|Asia/Jerusalem|31.78|35.22
+Johannesburg|South Africa|Africa/Johannesburg|-26.25|28.0
+Juba|South Sudan|Africa/Juba|4.85|31.62
+Jujuy|Argentina|America/Argentina/Jujuy|-24.18|-65.3
+Juneau|United States|America/Juneau|58.3|-134.42
+Kabul|Afghanistan|Asia/Kabul|34.52|69.2
+Kalamata|Greece|Europe/Athens|37.04|22.11
+Kaliningrad|Russia|Europe/Kaliningrad|54.72|20.5
+Kamchatka|Russia|Asia/Kamchatka|53.02|158.65
+Kampala|Uganda|Africa/Kampala|0.32|32.42
+Kanton|Kiribati|Pacific/Kanton|-2.78|-171.72
+Karachi|Pakistan|Asia/Karachi|24.87|67.05
+Kathmandu|Nepal|Asia/Kathmandu|27.72|85.32
+Kavala|Greece|Europe/Athens|40.94|24.41
+Khandyga|Russia|Asia/Khandyga|62.66|135.55
+Khartoum|Sudan|Africa/Khartoum|15.6|32.53
+Kigali|Rwanda|Africa/Kigali|-1.95|30.07
+Kinshasa|DR Congo|Africa/Kinshasa|-4.3|15.3
+Kiritimati|Kiribati|Pacific/Kiritimati|1.87|-157.33
+Kirov|Russia|Europe/Kirov|58.6|49.65
+Kolkata|India|Asia/Kolkata|22.53|88.37
+Kosrae|Micronesia|Pacific/Kosrae|5.32|162.98
+Kraków|Poland|Europe/Warsaw|50.06|19.94
+Kralendijk|Caribbean Netherlands|America/Kralendijk|12.15|-68.28
+Krasnoyarsk|Russia|Asia/Krasnoyarsk|56.02|92.83
+Kuala Lumpur|Malaysia|Asia/Kuala_Lumpur|3.17|101.7
+Kuching|Malaysia|Asia/Kuching|1.55|110.33
+Kuwait|Kuwait|Asia/Kuwait|29.33|47.98
+Kwajalein|Marshall Islands|Pacific/Kwajalein|9.08|167.33
+Kyiv|Ukraine|Europe/Kyiv|50.43|30.52
+Kyoto|Japan|Asia/Tokyo|35.01|135.77
+La Paz|Bolivia|America/La_Paz|-16.5|-68.15
+La Rioja|Argentina|America/Argentina/La_Rioja|-29.43|-66.85
+Lagos|Nigeria|Africa/Lagos|6.45|3.4
+Lahore|Pakistan|Asia/Karachi|31.55|74.34
+Larissa|Greece|Europe/Athens|39.64|22.42
+Larnaca|Cyprus|Asia/Nicosia|34.92|33.63
+Las Vegas|United States|America/Los_Angeles|36.17|-115.14
+Leipzig|Germany|Europe/Berlin|51.34|12.37
+Libreville|Gabon|Africa/Libreville|0.38|9.45
+Lima|Peru|America/Lima|-12.05|-77.05
+Limassol|Cyprus|Asia/Nicosia|34.68|33.04
+Lisbon|Portugal|Europe/Lisbon|38.72|-9.13
+Liverpool|United Kingdom|Europe/London|53.41|-2.98
+Ljubljana|Slovenia|Europe/Ljubljana|46.05|14.52
+Lome|Togo|Africa/Lome|6.13|1.22
+London|United Kingdom|Europe/London|51.51|-0.13
+Lord Howe|Australia|Australia/Lord_Howe|-31.55|159.08
+Los Angeles|United States|America/Los_Angeles|34.05|-118.24
+Lower Princes|Sint Maarten|America/Lower_Princes|18.05|-63.05
+Luanda|Angola|Africa/Luanda|-8.8|13.23
+Lubumbashi|DR Congo|Africa/Lubumbashi|-11.67|27.47
+Lusaka|Zambia|Africa/Lusaka|-15.42|28.28
+Luxembourg|Luxembourg|Europe/Luxembourg|49.6|6.15
+Lviv|Ukraine|Europe/Kyiv|49.84|24.03
+Lyon|France|Europe/Paris|45.76|4.84
+Macau|Macau|Asia/Macau|22.2|113.54
+Maceió|Brazil|America/Maceio|-9.67|-35.72
+Madeira|Portugal|Atlantic/Madeira|32.63|-16.9
+Madrid|Spain|Europe/Madrid|40.4|-3.68
+Magadan|Russia|Asia/Magadan|59.57|150.8
+Mahé|Seychelles|Indian/Mahe|-4.67|55.47
+Majuro|Marshall Islands|Pacific/Majuro|7.15|171.2
+Makassar|Indonesia|Asia/Makassar|-5.12|119.4
+Malabo|Equatorial Guinea|Africa/Malabo|3.75|8.78
+Maldives|Maldives|Indian/Maldives|4.17|73.5
+Malmö|Sweden|Europe/Stockholm|55.6|13.0
+Malta|Malta|Europe/Malta|35.9|14.52
+Managua|Nicaragua|America/Managua|12.15|-86.28
+Manaus|Brazil|America/Manaus|-3.13|-60.02
+Manchester|United Kingdom|Europe/London|53.48|-2.24
+Manila|Philippines|Asia/Manila|14.59|120.97
+Maputo|Mozambique|Africa/Maputo|-25.97|32.58
+Mariehamn|Åland Islands|Europe/Mariehamn|60.1|19.95
+Marigot|Saint Martin|America/Marigot|18.07|-63.08
+Marquesas|French Polynesia|Pacific/Marquesas|-9.0|-139.5
+Marrakesh|Morocco|Africa/Casablanca|31.63|-7.99
+Marseille|France|Europe/Paris|43.3|5.37
+Martinique|Martinique|America/Martinique|14.6|-61.08
+Maseru|Lesotho|Africa/Maseru|-29.47|27.5
+Mauritius|Mauritius|Indian/Mauritius|-20.17|57.5
+Mayotte|Mayotte|Indian/Mayotte|-12.78|45.23
+Mazatlan|Mexico|America/Mazatlan|23.22|-106.42
+Mbabane|Eswatini|Africa/Mbabane|-26.3|31.1
+Mecca|Saudi Arabia|Asia/Riyadh|21.39|39.86
+Medellín|Colombia|America/Bogota|6.24|-75.58
+Melbourne|Australia|Australia/Melbourne|-37.82|144.97
+Mendoza|Argentina|America/Argentina/Mendoza|-32.88|-68.82
+Mexico City|Mexico|America/Mexico_City|19.4|-99.15
+Miami|United States|America/New_York|25.76|-80.19
+Milan|Italy|Europe/Rome|45.46|9.19
+Minneapolis|United States|America/Chicago|44.98|-93.27
+Minsk|Belarus|Europe/Minsk|53.9|27.57
+Miquelon|St Pierre & Miquelon|America/Miquelon|47.05|-56.33
+Mogadishu|Somalia|Africa/Mogadishu|2.07|45.37
+Monaco|Monaco|Europe/Monaco|43.7|7.38
+Monrovia|Liberia|Africa/Monrovia|6.3|-10.78
+Monterrey|Mexico|America/Monterrey|25.67|-100.32
+Montevideo|Uruguay|America/Montevideo|-34.91|-56.21
+Montreal|Canada|America/Toronto|45.5|-73.57
+Montserrat|Montserrat|America/Montserrat|16.72|-62.22
+Moscow|Russia|Europe/Moscow|55.76|37.62
+Mumbai|India|Asia/Kolkata|19.08|72.88
+Munich|Germany|Europe/Berlin|48.14|11.58
+Muscat|Oman|Asia/Muscat|23.6|58.58
+Málaga|Spain|Europe/Madrid|36.72|-4.42
+Mérida|Mexico|America/Merida|20.97|-89.62
+Nairobi|Kenya|Africa/Nairobi|-1.28|36.82
+Naples|Italy|Europe/Rome|40.85|14.27
+Nassau|Bahamas|America/Nassau|25.08|-77.35
+Nauru|Nauru|Pacific/Nauru|-0.52|166.92
+Ndjamena|Chad|Africa/Ndjamena|12.12|15.05
+New Orleans|United States|America/Chicago|29.95|-90.07
+New York|United States|America/New_York|40.71|-74.01
+Niamey|Niger|Africa/Niamey|13.52|2.12
+Nice|France|Europe/Paris|43.7|7.27
+Nicosia|Cyprus|Asia/Nicosia|35.17|33.37
+Niue|Niue|Pacific/Niue|-19.02|-169.92
+Norfolk|Norfolk Island|Pacific/Norfolk|-29.05|167.97
+Nouakchott|Mauritania|Africa/Nouakchott|18.1|-15.95
+Nouméa|New Caledonia|Pacific/Noumea|-22.27|166.45
+Novokuznetsk|Russia|Asia/Novokuznetsk|53.75|87.12
+Novosibirsk|Russia|Asia/Novosibirsk|55.03|82.92
+Nuuk|Greenland|America/Nuuk|64.18|-51.73
+Odesa|Ukraine|Europe/Kyiv|46.48|30.72
+Omsk|Russia|Asia/Omsk|55.0|73.4
+Oral|Kazakhstan|Asia/Oral|51.22|51.35
+Osaka|Japan|Asia/Tokyo|34.69|135.5
+Oslo|Norway|Europe/Oslo|59.92|10.75
+Ottawa|Canada|America/Toronto|45.42|-75.7
+Ouagadougou|Burkina Faso|Africa/Ouagadougou|12.37|-1.52
+Pago Pago|American Samoa|Pacific/Pago_Pago|-14.27|-170.7
+Palau|Palau|Pacific/Palau|7.33|134.48
+Panama|Panama|America/Panama|8.97|-79.53
+Paramaribo|Suriname|America/Paramaribo|5.83|-55.17
+Paris|France|Europe/Paris|48.87|2.33
+Patras|Greece|Europe/Athens|38.25|21.73
+Perth|Australia|Australia/Perth|-31.95|115.85
+Philadelphia|United States|America/New_York|39.95|-75.17
+Phnom Penh|Cambodia|Asia/Phnom_Penh|11.55|104.92
+Phoenix|United States|America/Phoenix|33.45|-112.07
+Phuket|Thailand|Asia/Bangkok|7.88|98.39
+Pitcairn|Pitcairn|Pacific/Pitcairn|-25.07|-130.08
+Plovdiv|Bulgaria|Europe/Sofia|42.14|24.75
+Podgorica|Montenegro|Europe/Podgorica|42.43|19.27
+Pohnpei|Micronesia|Pacific/Pohnpei|6.97|158.22
+Pontianak|Indonesia|Asia/Pontianak|-0.03|109.33
+Port Moresby|Papua New Guinea|Pacific/Port_Moresby|-9.5|147.17
+Port of Spain|Trinidad & Tobago|America/Port_of_Spain|10.65|-61.52
+Port-au-Prince|Haiti|America/Port-au-Prince|18.53|-72.33
+Porto|Portugal|Europe/Lisbon|41.16|-8.63
+Porto Alegre|Brazil|America/Sao_Paulo|-30.03|-51.23
+Porto Velho|Brazil|America/Porto_Velho|-8.77|-63.9
+Porto-Novo|Benin|Africa/Porto-Novo|6.48|2.62
+Prague|Czechia|Europe/Prague|50.08|14.43
+Puerto Rico|Puerto Rico|America/Puerto_Rico|18.47|-66.11
+Punta Arenas|Chile|America/Punta_Arenas|-53.15|-70.92
+Pyongyang|North Korea|Asia/Pyongyang|39.02|125.75
+Qatar|Qatar|Asia/Qatar|25.28|51.53
+Qostanay|Kazakhstan|Asia/Qostanay|53.2|63.62
+Quebec|Canada|America/Toronto|46.81|-71.21
+Quito|Ecuador|America/Guayaquil|-0.18|-78.47
+Qyzylorda|Kazakhstan|Asia/Qyzylorda|44.8|65.47
+Rabat|Morocco|Africa/Casablanca|34.02|-6.83
+Rarotonga|Cook Islands|Pacific/Rarotonga|-21.23|-159.77
+Recife|Brazil|America/Recife|-8.05|-34.9
+Regina|Canada|America/Regina|50.4|-104.65
+Reykjavík|Iceland|Atlantic/Reykjavik|64.15|-21.85
+Rhodes|Greece|Europe/Athens|36.43|28.22
+Riga|Latvia|Europe/Riga|56.95|24.1
+Rio Branco|Brazil|America/Rio_Branco|-9.97|-67.8
+Rio Gallegos|Argentina|America/Argentina/Rio_Gallegos|-51.63|-69.22
+Rio de Janeiro|Brazil|America/Sao_Paulo|-22.91|-43.17
+Riyadh|Saudi Arabia|Asia/Riyadh|24.63|46.72
+Rome|Italy|Europe/Rome|41.9|12.48
+Rotterdam|Netherlands|Europe/Amsterdam|51.92|4.48
+Réunion|Réunion|Indian/Reunion|-20.87|55.47
+Saint Petersburg|Russia|Europe/Moscow|59.93|30.34
+Saipan|Northern Mariana Islands|Pacific/Saipan|15.2|145.75
+Sakhalin|Russia|Asia/Sakhalin|46.97|142.7
+Salt Lake City|United States|America/Denver|40.76|-111.89
+Salta|Argentina|America/Argentina/Salta|-24.78|-65.42
+Salzburg|Austria|Europe/Vienna|47.81|13.05
+Samara|Russia|Europe/Samara|53.2|50.15
+Samarkand|Uzbekistan|Asia/Samarkand|39.67|66.8
+San Diego|United States|America/Los_Angeles|32.72|-117.16
+San Francisco|United States|America/Los_Angeles|37.77|-122.42
+San Juan|Argentina|America/Argentina/San_Juan|-31.53|-68.52
+San Luis|Argentina|America/Argentina/San_Luis|-33.32|-66.35
+San Marino|San Marino|Europe/San_Marino|43.92|12.47
+Santarém|Brazil|America/Santarem|-2.43|-54.87
+Santiago|Chile|America/Santiago|-33.45|-70.67
+Santo Domingo|Dominican Republic|America/Santo_Domingo|18.47|-69.9
+Sao Tome|Sao Tome & Principe|Africa/Sao_Tome|0.33|6.73
+Sapporo|Japan|Asia/Tokyo|43.06|141.35
+Sarajevo|Bosnia & Herzegovina|Europe/Sarajevo|43.87|18.42
+Saratov|Russia|Europe/Saratov|51.57|46.03
+Seattle|United States|America/Los_Angeles|47.61|-122.33
+Seoul|South Korea|Asia/Seoul|37.55|126.97
+Seville|Spain|Europe/Madrid|37.39|-5.98
+Shanghai|China|Asia/Shanghai|31.23|121.47
+Shenzhen|China|Asia/Shanghai|22.54|114.06
+Simferopol|Ukraine|Europe/Simferopol|44.95|34.1
+Singapore|Singapore|Asia/Singapore|1.28|103.85
+Skopje|North Macedonia|Europe/Skopje|41.98|21.43
+Sofia|Bulgaria|Europe/Sofia|42.68|23.32
+South Georgia|South Georgia & the South Sandwich Islands|Atlantic/South_Georgia|-54.27|-36.53
+Srednekolymsk|Russia|Asia/Srednekolymsk|67.47|153.72
+St Barthelemy|St Barthelemy|America/St_Barthelemy|17.88|-62.85
+St Helena|St Helena|Atlantic/St_Helena|-15.92|-5.7
+St Kitts|St Kitts & Nevis|America/St_Kitts|17.3|-62.72
+St Lucia|St Lucia|America/St_Lucia|14.02|-61.0
+St Thomas|US Virgin Islands|America/St_Thomas|18.35|-64.93
+St Vincent|St Vincent|America/St_Vincent|13.15|-61.23
+St. John's|Canada|America/St_Johns|47.57|-52.72
+Stanley|Falkland Islands|Atlantic/Stanley|-51.7|-57.85
+Stockholm|Sweden|Europe/Stockholm|59.33|18.05
+Stuttgart|Germany|Europe/Berlin|48.78|9.18
+Sydney|Australia|Australia/Sydney|-33.87|151.22
+São Paulo|Brazil|America/Sao_Paulo|-23.53|-46.62
+Tahiti|French Polynesia|Pacific/Tahiti|-17.53|-149.57
+Taipei|Taiwan|Asia/Taipei|25.05|121.5
+Tallinn|Estonia|Europe/Tallinn|59.42|24.75
+Tarawa|Kiribati|Pacific/Tarawa|1.42|173.0
+Tashkent|Uzbekistan|Asia/Tashkent|41.33|69.3
+Tbilisi|Georgia|Asia/Tbilisi|41.72|44.82
+Tegucigalpa|Honduras|America/Tegucigalpa|14.1|-87.22
+Tehran|Iran|Asia/Tehran|35.67|51.43
+Tel Aviv|Israel|Asia/Jerusalem|32.09|34.78
+The Hague|Netherlands|Europe/Amsterdam|52.08|4.31
+Thessaloniki|Greece|Europe/Athens|40.64|22.94
+Thimphu|Bhutan|Asia/Thimphu|27.47|89.65
+Thule|Greenland|America/Thule|76.57|-68.78
+Tijuana|Mexico|America/Tijuana|32.53|-117.02
+Tirane|Albania|Europe/Tirane|41.33|19.83
+Tokyo|Japan|Asia/Tokyo|35.65|139.74
+Tomsk|Russia|Asia/Tomsk|56.5|84.97
+Tongatapu|Tonga|Pacific/Tongatapu|-21.13|-175.2
+Toronto|Canada|America/Toronto|43.65|-79.38
+Tortola|British Virgin Islands|America/Tortola|18.45|-64.62
+Toulouse|France|Europe/Paris|43.6|1.44
+Tripoli|Libya|Africa/Tripoli|32.9|13.18
+Tucumán|Argentina|America/Argentina/Tucuman|-26.82|-65.22
+Tunis|Tunisia|Africa/Tunis|36.8|10.18
+Turin|Italy|Europe/Rome|45.07|7.69
+Ulaanbaatar|Mongolia|Asia/Ulaanbaatar|47.92|106.88
+Ulyanovsk|Russia|Europe/Ulyanovsk|54.33|48.4
+Ushuaia|Argentina|America/Argentina/Ushuaia|-54.8|-68.3
+Ust-Nera|Russia|Asia/Ust-Nera|64.56|143.23
+Vaduz|Liechtenstein|Europe/Vaduz|47.15|9.52
+Valencia|Spain|Europe/Madrid|39.47|-0.38
+Valparaíso|Chile|America/Santiago|-33.05|-71.61
+Vancouver|Canada|America/Vancouver|49.27|-123.12
+Varna|Bulgaria|Europe/Sofia|43.21|27.91
+Vatican|Vatican City|Europe/Vatican|41.9|12.45
+Venice|Italy|Europe/Rome|45.44|12.32
+Vienna|Austria|Europe/Vienna|48.22|16.33
+Vientiane|Laos|Asia/Vientiane|17.97|102.6
+Vilnius|Lithuania|Europe/Vilnius|54.68|25.32
+Vladivostok|Russia|Asia/Vladivostok|43.17|131.93
+Volgograd|Russia|Europe/Volgograd|48.73|44.42
+Volos|Greece|Europe/Athens|39.36|22.94
+Wallis|Wallis & Futuna|Pacific/Wallis|-13.3|-176.17
+Warsaw|Poland|Europe/Warsaw|52.25|21.0
+Washington|United States|America/New_York|38.91|-77.04
+Wellington|New Zealand|Pacific/Auckland|-41.29|174.78
+Whitehorse|Canada|America/Whitehorse|60.72|-135.05
+Windhoek|Namibia|Africa/Windhoek|-22.57|17.1
+Winnipeg|Canada|America/Winnipeg|49.88|-97.15
+Yakutsk|Russia|Asia/Yakutsk|62.0|129.67
+Yangon|Myanmar|Asia/Yangon|16.78|96.17
+Yekaterinburg|Russia|Asia/Yekaterinburg|56.85|60.6
+Yerevan|Armenia|Asia/Yerevan|40.18|44.5
+Zagreb|Croatia|Europe/Zagreb|45.8|15.97
+Zurich|Switzerland|Europe/Zurich|47.38|8.53
+Ürümqi|China|Asia/Urumqi|43.8|87.58

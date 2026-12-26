@@ -15,6 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,10 +41,15 @@ fun Modifier.onlyWhile(there: () -> Boolean): Modifier {
     }
 }
 
+/** True while a sheet is open, so a bar that floats over the page can go away. */
+val LocalCovered = staticCompositionLocalOf<MutableState<Boolean>?> { null }
+
 /** A card that comes from the bottom while [sheet] says which one. */
 @Composable
 fun <T : Any> Sheets(sheet: T?, close: () -> Unit, content: @Composable ColumnScope.(T) -> Unit) {
     BackHandler(sheet != null, close)
+    val covered = LocalCovered.current
+    if (covered != null && sheet != null) DisposableEffect(Unit) { covered.value = true; onDispose { covered.value = false } }
     AnimatedVisibility(sheet != null, enter = fadeIn(tween(Motion.QUICK)), exit = fadeOut(tween(200)), label = "ground") { Box(Modifier.fillMaxSize()) { Scrim(close) } }
     val now by rememberUpdatedState(sheet)
     AnimatedContent(sheet, Modifier.fillMaxSize(), transitionSpec = { Motion.sheetIn togetherWith Motion.sheetOut using null }, contentAlignment = Alignment.BottomCenter, label = "sheet") { shown ->

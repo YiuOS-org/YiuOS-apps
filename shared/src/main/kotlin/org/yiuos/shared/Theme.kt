@@ -87,3 +87,11 @@ fun YiuTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> U
         LocalTextSelectionColors provides TextSelectionColors(colors.accentInk, colors.accentInk.copy(alpha = .3f)), content = content,
     )
 }
+
+/** Text that is large already, or has little room, grows only a little with the text size of the phone. */
+@Composable
+fun TextStyle.capped(most: Float = 1.15f): TextStyle {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val part = scale.coerceIn(.85f, most) / scale
+    return if (part == 1f) this else copy(fontSize = fontSize * part, lineHeight = lineHeight * part, letterSpacing = letterSpacing * part)
+}

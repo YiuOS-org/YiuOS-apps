@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flip">Switch</string>
+    <string name="add_cities">Add cities in Clock</string>
+    <string name="new_alarm">New alarm</string>
+    <string name="timer">Timer</string>
+    <string name="stopwatch">Stopwatch</string>
+    <string name="about_clock">The time, the day and your next alarm</string>
+    <string name="about_hands">A clock with hands</string>
+    <string name="about_alarm">An alarm or a group with its switch</string>
+    <string name="about_world">The time in your cities</string>
+    <string name="about_timer">A timer that you can pause on Home</string>
+    <style name="WidgetHuge">
+        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">46sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetBig">
+        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">34sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetMiddle">
+        <item name="android:fontVariationSettings">\'wght\' 600</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetText">
+        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetSmall">
+        <item name="android:fontVariationSettings">\'wght\' 400</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+</resources>
