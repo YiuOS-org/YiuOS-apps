@@ -30,6 +30,10 @@ sealed interface Over {
 class HomeModel(val device: Device, private val file: File, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)) {
     var layout by mutableStateOf<Layout?>(null)
         private set
+    var settings by mutableStateOf(HomeSettings())
+        private set
+    private val settingsFile = File(file.path + ".settings")
+    private var read = false
     var apps by mutableStateOf(emptyMap<String, Entry>())
         private set
     var over by mutableStateOf<Over?>(null)
@@ -42,14 +46,15 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
     internal var toPage: (Int) -> Unit = {}
     private var room: Room? = null
 
-    /** Reads the apps on the phone, and puts new ones on the last page. */
+    /** Reads the apps on the phone, and follows what was installed or removed. */
     fun refresh() = scope.launch {
         val (list, saved) = withContext(io) { device.apps() to if (layout == null && file.exists()) Layout.load(file.readText()) else null }
+        if (!read) { read = true; settings = withContext(io) { if (settingsFile.exists()) HomeSettings.load(settingsFile.readText()) else HomeSettings() } }
         val ids = list.map { it.id }
         val old = layout ?: saved ?: Layout.first(ids, withContext(io) { device.usual(list) })
         apps = list.associateBy { it.id }
         look++
-        change { old.sync(ids) }
+        change { old.sync(ids, settings.everyApp) }
         launch(io) { device.tidyIcons() }
     }
 
@@ -62,12 +67,23 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
         val new = job(layout ?: Layout()).let { changed -> room?.let(changed::settle) ?: changed }
         if (new == layout) return
         layout = new
-        val text = new.save()
-        scope.launch(io) {
-            // Written beside the old file first, so that a sudden switch-off leaves a whole file.
-            val next = File(file.path + ".new")
-            try { next.writeText(text); next.renameTo(file) } catch (_: IOException) { }
-        }
+        write(file, new.save())
+    }
+
+    /** Changes a setting. */
+    fun set(job: (HomeSettings) -> HomeSettings) {
+        val old = settings
+        val new = job(old)
+        if (new == old) return
+        settings = new
+        write(settingsFile, new.save())
+        if (new.everyApp && !old.everyApp) change { it.withEveryApp(apps.keys.toList()) }
+    }
+
+    private fun write(file: File, text: String) = scope.launch(io) {
+        // Written beside the old file first, so that a sudden switch-off leaves a whole file.
+        val next = File(file.path + ".new")
+        try { next.writeText(text); next.renameTo(file) } catch (_: IOException) { }
     }
 
     fun fit(new: Room) {

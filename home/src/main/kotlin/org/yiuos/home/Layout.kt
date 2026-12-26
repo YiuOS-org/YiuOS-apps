@@ -137,8 +137,8 @@ data class Layout(
         }).trimmed()
     }
 
-    /** Follows apps that were installed or removed. */
-    fun sync(installed: List<String>): Layout {
+    /** Follows apps that were installed or removed. New ones come to Home only with [everyApp]; the app drawer has them anyway. */
+    fun sync(installed: List<String>, everyApp: Boolean = false): Layout {
         if (installed.isEmpty()) return this
         val there = installed.toSet()
         val left = mapItems { items ->
@@ -146,10 +146,18 @@ data class Layout(
                 if (item is Folder) item.copy(apps = item.apps.filter(there::contains)) else item.takeIf { it.id in there }
             }
         }.tidy().let { it.copy(hidden = it.hidden.filter(there::contains).toSet()) }
-        val new = installed.filter { !left.holds(it) && it !in left.hidden }
-        if (new.isEmpty()) return left
-        return left.copy(pages = left.pages.dropLast(1) + left.pages.last().let { it.copy(items = it.items + new.map(::AppItem)) })
+        return if (everyApp) left.append(installed.filter { it !in left.hidden }) else left
     }
+
+    /** Puts what is not on Home yet at the end of the last page. */
+    private fun append(apps: List<String>): Layout {
+        val new = apps.filter { !holds(it) }.ifEmpty { return this }
+        return copy(pages = pages.dropLast(1) + pages.last().let { it.copy(items = it.items + new.map(::AppItem)) })
+    }
+
+    /** Puts all apps on Home, also those that were removed from it. The first page stays as it is. */
+    fun withEveryApp(installed: List<String>): Layout =
+        if (installed.all(::holds)) copy(hidden = emptySet()) else copy(pages = if (pages.size == 1) pages + Page() else pages, hidden = emptySet()).append(installed)
 
     /** Moves what does not fit to the next page, in the same order. */
     fun settle(room: Room): Layout {
@@ -209,18 +217,14 @@ data class Layout(
         private val FIRST = listOf("Gallery", "Files", "Store", "Themes", "Settings", "Calendar", "Notes")
         private val TOOLS = listOf("Calculator", "Clock", "Recorder", "Weather")
 
-        /** The layout of a new phone. [usual] says which app is the Phone app, the Camera and so on. */
+        /** The layout of a new phone. The other apps are in the app drawer. [usual] says which app is the Phone app, the Camera and so on. */
         fun first(apps: List<String>, usual: Map<String, String>): Layout {
             fun some(names: List<String>) = names.mapNotNull(usual::get).filter(apps::contains).distinct()
             val dock = some(DOCK)
             val front = some(FIRST) - dock.toSet()
             val tools = some(TOOLS) - dock.toSet() - front.toSet()
             val folder = if (tools.size > 1) listOf(Folder(1, "Tools", tools)) else tools.map(::AppItem)
-            val rest = apps - (dock + front + tools).toSet()
-            val main = Page(listOf(Widget(-1, "today", false, 2), Widget(-2, "battery", false, 2)), front.map(::AppItem) + folder)
-            // Without the usual apps the first page would be empty.
-            return if (main.items.size < 4) Layout(listOf(main.copy(items = main.items + rest.map(::AppItem))), dock.map(::AppItem), next = 2)
-            else Layout(listOfNotNull(main, Page(items = rest.map(::AppItem)).takeIf { rest.isNotEmpty() }), dock.map(::AppItem), next = 2)
+            return Layout(listOf(Page(listOf(Widget(-1, "today", false, 2), Widget(-2, "battery", false, 2)), front.map(::AppItem) + folder)), dock.map(::AppItem), next = 2)
         }
     }
 }

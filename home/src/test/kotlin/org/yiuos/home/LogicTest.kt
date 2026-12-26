@@ -60,14 +60,16 @@ class LogicTest {
         val less = home.remove("a")
         assertEquals("b c d | e f / x y", less.show())
         val all = "a b c d e f x y".split(" ")
-        assertEquals(less, less.sync(all))
+        assertEquals(less, less.sync(all, everyApp = true))
+        assertEquals("the person asks for every app again", "b c d | e f a / x y", less.withEveryApp(all).show())
         assertEquals("b c d | e f a / x y", less.place("a", Target.At(1, 9)).show())
         assertTrue(less.place("a", Target.At(1, 9)).hidden.isEmpty())
     }
 
     @Test fun followsInstalledApps() {
         val folder = home.place("a", Target.Onto("c"))
-        assertEquals("b c d | f new / x", folder.sync("b c d f x new".split(" ")).show())
+        assertEquals("b c d | f new / x", folder.sync("b c d f x new".split(" "), everyApp = true).show())
+        assertEquals("a new app stays in the app drawer", "b c d | f / x", folder.sync("b c d f x new".split(" ")).show())
         assertEquals("nothing is lost when Android gives no answer", folder, folder.sync(emptyList()))
         assertTrue(folder.remove("d").sync(listOf("a")).hidden.isEmpty())
     }
@@ -113,7 +115,7 @@ class LogicTest {
     @Test fun nothingIsEverLostOrDoubled() {
         val random = Random(7)
         val names = ('a'..'t').map { "$it" }
-        var layout = Layout.first(names, emptyMap())
+        var layout = Layout.first(names, emptyMap()).withEveryApp(names)
         val room = Room(500)
         repeat(4000) { step ->
             val items = layout.pages.flatMap { it.items } + layout.dock
@@ -136,9 +138,17 @@ class LogicTest {
     @Test fun startsLikeTheDesign() {
         val usual = mapOf("Phone" to "phone", "Camera" to "cam", "Gallery" to "gal", "Files" to "files", "Settings" to "set", "Clock" to "clock", "Calculator" to "calc", "Notes" to "gone")
         val first = Layout.first("a cam calc clock files gal phone set z".split(" "), usual)
-        assertEquals("gal files set [calc clock] | a z / phone cam", first.show())
-        assertEquals("a b / ", Layout.first(listOf("a", "b"), emptyMap()).show())
+        assertEquals("the other apps are in the app drawer", "gal files set [calc clock] / phone cam", first.show())
+        assertEquals("gal files set [calc clock] | a z / phone cam", first.withEveryApp("a cam calc clock files gal phone set z".split(" ")).show())
+        assertEquals("with few usual apps too, nothing comes to Home by itself", " / ", Layout.first(listOf("a", "b"), emptyMap()).show())
         assertEquals("one app for two jobs is there once", "p / ", Layout.first(listOf("p"), mapOf("Gallery" to "p", "Files" to "p")).show())
+    }
+
+    @Test fun settingsAreKept() {
+        assertFalse("the app drawer has the apps, unless the person wants all on Home", HomeSettings().everyApp)
+        val all = HomeSettings(everyApp = true)
+        assertEquals(all, HomeSettings.load(all.save()))
+        for (bad in listOf("", "{", "[]", """{"everyApp":"what"}""")) assertEquals(bad, HomeSettings(), HomeSettings.load(bad))
     }
 
     private val entries = listOf("Calendar", "Calculator", "Local calls", "Αριθμοί", "Cal", "Vocal").map { Entry(it, it, it) }

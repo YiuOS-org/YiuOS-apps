@@ -850,6 +850,7 @@ private fun BoxScope.HomeMenu() = Sheet("Home screen") {
     LinkRow(Symbols.Grid, "Add a widget") { model.over = Over.Widgets(null) }
     LinkRow(Symbols.Theme, "Wallpaper") { model.over = Over.Wallpapers }
     LinkRow(Symbols.Bell, if (model.device.showsBadges) "Badges are on" else "Show badges for new messages") { model.over = null; stage.outside.askForBadges() }
+    SwitchRow("Every app on Home", "Off: Home shows what you put there. The rest stay in the app drawer", model.settings.everyApp, last = true) { on -> model.set { it.copy(everyApp = on) } }
     if (!model.device.isHome) LinkRow(Symbols.Check, "Make this your home screen") { model.over = null; stage.outside.askToBeHome() }
     LinkRow(Symbols.Settings, "Phone settings") { model.over = null; model.device.openSetting(android.provider.Settings.ACTION_SETTINGS) }
 }

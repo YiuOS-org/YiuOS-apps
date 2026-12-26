@@ -87,7 +87,7 @@ class ScreensTest : Outside {
     override fun askForBadges() { asked += "badges" }
     override fun askToBeHome() { asked += "home" }
 
-    @After fun clean() { file.delete(); Badges.counts.value = emptyMap() }
+    @After fun clean() { file.delete(); File(file.path + ".settings").delete(); Badges.counts.value = emptyMap() }
 
     private fun start(dark: Boolean = false, wallpaper: Int = R.drawable.wallpaper_dunes) {
         model.refresh()
@@ -129,10 +129,34 @@ class ScreensTest : Outside {
         shoot("main")
         icon("Messages, 1 new").performClick()
         assertEquals(listOf("open Messages"), device.done)
+        assertEquals("the other apps are only in the app drawer", 1, model.layout!!.pages.size)
+        openDrawer()
+        icon("Maps").assertExists()
+    }
+
+    @Test fun everyAppComesToHomeWhenWanted() {
+        start()
+        rule.onRoot().performTouchInput { val at = Offset(center.x, 640f); down(at); advanceEventTime(700); move(); up() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Every app on Home").assertIsOff().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Every app on Home").assertIsOn()
+        shoot("every-app")
+        rule.runOnIdle { model.over = null }
+        rule.waitForIdle()
         rule.onRoot().performTouchInput { swipeLeft() }
         rule.waitForIdle()
         icon("Maps").assertIsDisplayed()
         shoot("page2")
+        device.there += "Zebra"
+        rule.runOnIdle { model.refresh() }
+        assertTrue("new apps too", model.layout!!.holds("Zebra"))
+        rule.runOnIdle { model.set { it.copy(everyApp = false) } }
+        assertTrue("off leaves everything where it is", model.layout!!.holds("Maps"))
+        device.there += "Zoo"
+        rule.runOnIdle { model.refresh() }
+        assertTrue("but new apps stay in the drawer", !model.layout!!.holds("Zoo") && "Zoo" in model.apps)
+        assertEquals(HomeSettings(), HomeSettings.load(File(file.path + ".settings").readText()))
     }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun fitsTheXa1() {
