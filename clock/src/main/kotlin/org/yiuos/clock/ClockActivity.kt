@@ -171,8 +171,11 @@ class AskActivity : Activity() {
                 else if (hour in 0..23 && minute in 0..59) {
                     // Android counts the days from Sunday = 1.
                     val days = intent.getIntegerArrayListExtra(AlarmClock.EXTRA_DAYS).orEmpty().filter { it in 1..7 }.map { DayOfWeek.of((it + 5) % 7 + 1) }.toSet()
-                    val same = model.state.alarms.find { it.hour == hour && it.minute == minute && it.days == days && it.name == name && it.dates.isEmpty() }
-                    val id = if (same != null) same.id.also { model.set(it, true) } else model.keep(Alarm(0, hour, minute, days, name = name, tone = Tone(buzz = if (intent.getBooleanExtra(AlarmClock.EXTRA_VIBRATE, true)) Buzz.Heartbeat else Buzz.Off)))
+                    // Calendar of YiuOS also tells the day.
+                    val date = intent.getStringExtra("org.yiuos.clock.DATE")?.let { try { java.time.LocalDate.parse(it) } catch (_: java.time.DateTimeException) { null } }?.takeIf { days.isEmpty() && it >= model.now().toLocalDate() }
+                    val dates = setOfNotNull(date)
+                    val same = model.state.alarms.find { it.hour == hour && it.minute == minute && it.days == days && it.name == name && it.dates == dates }
+                    val id = if (same != null) same.id.also { model.set(it, true) } else model.keep(Alarm(0, hour, minute, days, dates = dates, name = name, tone = Tone(buzz = if (intent.getBooleanExtra(AlarmClock.EXTRA_VIBRATE, true)) Buzz.Heartbeat else Buzz.Off)))
                     model.find(id)?.let(model::ringsAt)?.let { Toast.makeText(this, "Rings in ${Say.until(it, model.now())}", Toast.LENGTH_LONG).show() }
                     if (!quiet) open("Alarms")
                 }

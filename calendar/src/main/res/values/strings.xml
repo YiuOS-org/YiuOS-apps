@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_event">New event</string>
+    <string name="coming">Coming up</string>
+    <string name="empty">Nothing planned</string>
+    <string name="about_month">The month with your events</string>
+    <string name="about_soon">What comes next</string>
+    <string name="about_count">The days or hours until an event</string>
+    <string name="about_date">The day and the date</string>
+    <style name="WidgetTitle">
+        <item name="android:fontVariationSettings">\'wght\' 600</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetDay">
+        <item name="android:fontVariationSettings">\'wght\' 600</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">14dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetDots">
+        <item name="android:fontVariationSettings">\'wght\' 900</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">11dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetHuge">
+        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">46sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetText">
+        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetSmall">
+        <item name="android:fontVariationSettings">\'wght\' 500</item>
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/tap</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+</resources>

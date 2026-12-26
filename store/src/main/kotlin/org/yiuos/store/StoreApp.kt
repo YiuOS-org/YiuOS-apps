@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.yiuos.shared.PhoneSafe
 import org.yiuos.store.core.Catalog
 import org.yiuos.store.core.HttpsNet
 import org.yiuos.store.core.Sources
@@ -27,7 +28,7 @@ class StoreApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val net = HttpsNet()
     val platform by lazy { AndroidPlatform(this) }
-    val settings by lazy { Settings(this, PhoneSafe()) }
+    val settings by lazy { Settings(this, PhoneSafe("github")) }
     val store by lazy {
         Store(platform, settings, Catalog(this, platform.phone), net, File(cacheDir, "work"), Sources.all(BuildConfig.MAKER_KEY), BuildConfig.GITHUB_APP, own = Own.all)
     }

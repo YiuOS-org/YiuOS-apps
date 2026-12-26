@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/card"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="16dp" android:paddingVertical="8dp">
+    <TextView android:id="@+id/title" style="@style/WidgetSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Saturday" />
+    <TextView android:id="@+id/number" style="@style/WidgetHuge" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="26" />
+</LinearLayout>

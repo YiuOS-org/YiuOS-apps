@@ -42,7 +42,8 @@ import java.io.File
 import java.time.LocalDate
 
 class Person(val name: String, val number: String)
-class Meeting(val title: String, val start: Long, val allDay: Boolean, val id: Long)
+/** [way] is how Calendar of YiuOS finds it again. */
+class Meeting(val title: String, val start: Long, val allDay: Boolean, val id: Long, val way: String? = null)
 class Power(val percent: Int, val charging: Boolean, /** Seconds until full or empty, if Android knows. */ val left: Long?)
 class Shortcut(val name: String, val open: () -> Unit)
 
@@ -174,9 +175,15 @@ class AndroidDevice(private val context: Context) : Device {
     override fun call(number: String) = start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
     override fun write(number: String) = start(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)))
 
-    override val seesCalendar get() = may(READ_CALENDAR)
+    private val calendar = Uri.parse("content://org.yiuos.calendar.next/next")
+    /** Calendar of YiuOS tells its next event to Home. Then no permission is needed. */
+    private val ours get() = context.packageManager.resolveContentProvider("org.yiuos.calendar.next", 0) != null
+    override val seesCalendar get() = ours || may(READ_CALENDAR)
     override fun nextMeeting(now: Long): Meeting? {
-        if (!seesCalendar) return null
+        if (ours) try {
+            context.contentResolver.query(calendar, null, null, null, null)?.use { if (it.moveToFirst()) return Meeting(it.getString(0), it.getLong(1), it.getInt(2) == 1, 0, it.getString(3)) }
+        } catch (_: SecurityException) { /* a Calendar with another signature */ }
+        if (!may(READ_CALENDAR)) return null
         val until = LocalDate.now().plusDays(2).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { ContentUris.appendId(it, now); ContentUris.appendId(it, until) }.build()
         val fields = arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_ID)
@@ -187,7 +194,8 @@ class AndroidDevice(private val context: Context) : Device {
         return all.firstOrNull { !it.allDay && it.start > now - 15 * 60_000 } ?: all.firstOrNull()
     }
     override fun openCalendar(meeting: Meeting?) = start(
-        if (meeting != null) Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, meeting.id))
+        if (meeting?.way != null) Intent(Intent.ACTION_VIEW, Uri.fromParts("yiucal", meeting.way, null)).setClassName("org.yiuos.calendar", "org.yiuos.calendar.CalActivity")
+        else if (meeting != null) Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, meeting.id))
         else Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath("${System.currentTimeMillis()}").build()),
     )
 

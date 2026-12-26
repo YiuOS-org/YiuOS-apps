@@ -67,6 +67,6 @@ fun <T : Any> Sheets(sheet: T?, close: () -> Unit, content: @Composable ColumnSc
 fun SheetTitle(text: String) = Label(text, Yiu.heading, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }, lines = 2)
 
 @Composable
-fun MenuRow(symbol: Symbols, text: String, last: Boolean = false, color: Color = Yiu.colors.ink, onClick: () -> Unit) = Row(
+fun MenuRow(symbol: Symbols, text: String, last: Boolean = false, color: Color = Yiu.colors.ink, second: String = "", onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().rowLine(last).clickable(role = Role.Button, onClick = onClick).heightIn(min = 54.dp), Arrangement.spacedBy(15.dp), Alignment.CenterVertically,
-) { Symbol(symbol, color = color); Label(text, Yiu.row, color) }
+) { Symbol(symbol, color = color); if (second.isEmpty()) Label(text, Yiu.row, color) else Column(Modifier.weight(1f).padding(vertical = 5.dp)) { Label(text, Yiu.row, color); Label(second, Yiu.second, Yiu.colors.muted) } }

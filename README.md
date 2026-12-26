@@ -9,6 +9,7 @@ The apps that come with [YiuOS](https://github.com/YiuOS-org/YiuOS). They also r
 | `notes` | Notes and checklists with reminders. It has no internet permission |
 | `calculator` | Sums, units, bills and a history. It asks for no permission at all |
 | `clock` | Alarms, sleep, world clock, stopwatch and timers. It uses the internet only for the weather, and only after you say yes |
+| `calendar` | Events, to-dos and birthdays, holidays worked out on the phone. It uses the internet only for calendars on your own server or at an address, if you add one |
 | `shared` | The look all apps share |
 
 ## Build
@@ -26,4 +27,4 @@ Test pictures of the screens are in `*/build/screens/`.
 
 ## Licences
 
-The sounds of the Clock were made for it. Its map is drawn from Natural Earth (public domain). The font is Figtree (SIL Open Font License, see `shared/licenses`).
+The sounds of the Clock were made for it. Its map is drawn from Natural Earth (public domain). Dates and calendar files follow the open standards iCalendar and CalDAV. The font is Figtree (SIL Open Font License, see `shared/licenses`).

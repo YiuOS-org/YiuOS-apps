@@ -21,6 +21,8 @@
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
         </intent>
+        <!-- Calendar of YiuOS tells its next event. -->
+        <provider android:authorities="org.yiuos.calendar.next" />
     </queries>
 
     <application

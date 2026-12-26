@@ -138,6 +138,7 @@ class PhoneTest {
         assertNull(shadowOf(app).nextStartedActivity)
         Robolectric.buildActivity(AskActivity::class.java, Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, 90).putExtra(AlarmClock.EXTRA_SKIP_UI, true)).create(); assertEquals(90_000, model.state.timers.single().all)
         Robolectric.buildActivity(AskActivity::class.java, Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, 99)).create(); assertEquals("nonsense is not kept", 1, model.state.alarms.size)
+        val day = java.time.LocalDate.now().plusDays(40); Robolectric.buildActivity(AskActivity::class.java, Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, 8).putExtra("org.yiuos.clock.DATE", "$day")).create(); assertEquals(setOf(day), model.state.alarms.last().dates)
     }
 
     // Widgets

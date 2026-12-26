@@ -3,6 +3,7 @@ package org.yiuos.store
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.yiuos.shared.Safe
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

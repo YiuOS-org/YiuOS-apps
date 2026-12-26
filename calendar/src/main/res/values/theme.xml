@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Calendar" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <color name="background">#F3F3F6</color>
+    <color name="accent">#B53E0C</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="control">#E6E6EC</color>
+    <color name="ink">#17181D</color>
+    <color name="muted">#5D606B</color>
+    <color name="tap">#B53E0C</color>
+    <color name="off">#6B6E7A</color>
+    <color name="danger">#B3261E</color>
+</resources>
