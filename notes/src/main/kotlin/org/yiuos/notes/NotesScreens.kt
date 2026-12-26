@@ -126,15 +126,6 @@ fun NotesScreens(model: NotesModel, outside: Outside, asked: MutableState<String
     }
 }
 
-/** A screen or sheet that is on its way out takes no more taps. */
-@Composable
-private fun Modifier.onlyWhile(there: () -> Boolean): Modifier {
-    val now by rememberUpdatedState(there)
-    return pointerInput(Unit) {
-        awaitPointerEventScope { while (true) { val event = awaitPointerEvent(PointerEventPass.Initial); if (!now()) event.changes.forEach { it.consume() } } }
-    }
-}
-
 @Composable private fun Outside.time(note: Note, now: ZonedDateTime) = note.remind?.let { Times.say(java.time.Instant.ofEpochMilli(it).atZone(now.zone), now, ::clock) }
 
 // All notes
@@ -400,30 +391,6 @@ private fun TickBox(on: Boolean) {
 }
 
 // Sheets
-
-@Composable
-private fun Sheets(sheet: Sheet?, close: () -> Unit, content: @Composable ColumnScope.(Sheet) -> Unit) {
-    BackHandler(sheet != null, close)
-    AnimatedVisibility(sheet != null, enter = fadeIn(tween(Motion.QUICK)), exit = fadeOut(tween(200)), label = "ground") { Box(Modifier.fillMaxSize()) { Scrim(close) } }
-    val now by rememberUpdatedState(sheet)
-    AnimatedContent(sheet, Modifier.fillMaxSize(), transitionSpec = { Motion.sheetIn togetherWith Motion.sheetOut using null }, contentAlignment = Alignment.BottomCenter, label = "sheet") { shown ->
-        Box(Modifier.fillMaxSize()) {
-            if (shown != null) Column(
-                Modifier.align(Alignment.BottomCenter).onlyWhile { now == shown }.windowInsetsPadding(WindowInsets.statusBars).widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(Yiu.colors.surface).clickable(remember { MutableInteractionSource() }, null) {}.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                    .verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 20.dp),
-            ) { content(shown) }
-        }
-    }
-}
-
-@Composable
-private fun SheetTitle(text: String) = Label(text, Yiu.heading, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() }, lines = 2)
-
-@Composable
-private fun MenuRow(symbol: Symbols, text: String, last: Boolean = false, color: Color = Yiu.colors.ink, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().rowLine(last).clickable(role = Role.Button, onClick = onClick).heightIn(min = 54.dp), Arrangement.spacedBy(15.dp), Alignment.CenterVertically,
-) { Symbol(symbol, color = color); Label(text, Yiu.row, color) }
 
 @Composable
 private fun MoreSheet(model: NotesModel, outside: Outside, note: Note, open: (Sheet) -> Unit, close: () -> Unit, back: () -> Unit) {

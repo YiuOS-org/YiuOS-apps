@@ -98,6 +98,10 @@ enum class Symbols(internal vararg val parts: Part) {
     Home(Part("M4 11l8-7 8 7v8a1 1 0 01-1 1H5a1 1 0 01-1-1z")),
     Page(Part("M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-11A.5.5 0 016 20V4a.5.5 0 01.5-.5zM14 3.5V8h4")),
     Finger(Part("M7 11a5 5 0 0110 0c0 4-.5 6-1.5 8.500M10 11a2 2 0 014 0c0 4-.5 6.5-2 9M7 14.5c0 1.5-.2 2.5-.8 4")),
+    Swap(Part("M8 4v15M4.5 15.5L8 19l3.5-3.5M16 20V5M12.5 8.5L16 5l3.5 3.5")),
+    Erase(Part("M9 6h11v12H9l-5.5-6zM12 9.5l5 5M17 9.5l-5 5")),
+    Minus(Part("M5 12h14")),
+    Tag(Part("M4 4h8l8 8-8 8-8-8zM8.5 8.5v.1")),
     Offline(Part("M4 9c2-2 5-3.5 8-3.5s6 1.5 8 3.500M7.5 13c2.5-2.3 6.5-2.3 9 0M4 4l16 16M11 17.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z"));
 }
 

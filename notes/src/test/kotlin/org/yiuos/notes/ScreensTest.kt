@@ -190,6 +190,19 @@ class ScreensTest : Outside {
         assertFalse(Manifest.permission.INTERNET in asks); assertFalse(Manifest.permission.ACCESS_NETWORK_STATE in asks)
     }
 
+    @Test fun takesWordsFromOtherApps() {
+        val app = context as NotesApp
+        val send = Intent(context, NotesActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Paint\n84.5 × 3 = 253.5")
+        val screen = org.robolectric.Robolectric.buildActivity(NotesActivity::class.java, send).setup()
+        assertEquals("Paint\n84.5 × 3 = 253.5", app.model.notes.last().text)
+        screen.newIntent(Intent(send).putExtra(Intent.EXTRA_TEXT, "Again"))
+        assertEquals("Again", app.model.notes.last().text)
+        val count = app.model.notes.size
+        screen.newIntent(Intent(send).putExtra(Intent.EXTRA_TEXT, " "))
+        assertEquals("nothing to keep", count, app.model.notes.size)
+        assertEquals("Android offers Notes when something is shared", 1, context.packageManager.queryIntentActivities(Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(context.packageName), 0).size)
+    }
+
     @Test fun remindsWithAMessage() {
         val app = context as NotesApp
         val id = app.model.create(true); app.model.addItem(id, "Oil"); app.model.edit(id) { it.copy(title = "Shopping") }

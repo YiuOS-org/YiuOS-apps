@@ -14,7 +14,7 @@ enum class AppIcons(val picture: Int, vararg val packages: String) {
     Calendar(R.drawable.icon_calendar, "com.android.calendar", "org.lineageos.etar"),
     Notes(R.drawable.icon_notes, "org.yiuos.notes"),
     Music(R.drawable.icon_music, "com.android.music", "org.lineageos.eleven", "org.lineageos.twelve"),
-    Calculator(R.drawable.icon_calculator, "com.android.calculator2"),
+    Calculator(R.drawable.icon_calculator, "org.yiuos.calculator", "com.android.calculator2"),
     Clock(R.drawable.icon_clock, "com.android.deskclock"),
     Recorder(R.drawable.icon_recorder, "org.lineageos.recorder", "com.android.soundrecorder"),
     Weather(R.drawable.icon_weather, "org.yiuos.weather");

@@ -103,7 +103,7 @@ class NotesActivity : Guarded() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) asked.value = intent.getStringExtra("open")
+        if (savedInstanceState == null) asked.value = wanted(intent)
         photosFor = savedInstanceState?.getString("photosFor")
         setContent {
             YiuTheme {
@@ -115,7 +115,16 @@ class NotesActivity : Guarded() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); intent.getStringExtra("open")?.let { asked.value = it } }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); wanted(intent)?.let { asked.value = it } }
+
+    /** What to open. Words that another app shares, such as a result from the Calculator, become a new note. */
+    private fun wanted(intent: Intent): String? {
+        if (intent.action != Intent.ACTION_SEND) return intent.getStringExtra("open")
+        val words = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(100_000)?.takeIf { it.isNotBlank() } ?: return null
+        // Started again from the list of recent apps, the same words come once more.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        return model.create(false).also { id -> model.edit(id) { it.copy(text = words) } }
+    }
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putString("photosFor", photosFor) }
 
     // Photos. The person picks them in Android's own window, so Notes cannot see any others.

@@ -7,6 +7,7 @@ The apps that come with [YiuOS](https://github.com/YiuOS-org/YiuOS). They also r
 | `store` | Finds, installs and updates apps from F-Droid, IzzyOnDroid, GitHub and the maker of YiuOS |
 | `home` | The home screen |
 | `notes` | Notes and checklists with reminders. It has no internet permission |
+| `calculator` | Sums, units, bills and a history. It asks for no permission at all |
 | `shared` | The look all apps share |
 
 ## Build
