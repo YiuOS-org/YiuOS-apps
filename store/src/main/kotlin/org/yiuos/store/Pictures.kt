@@ -2,11 +2,14 @@ package org.yiuos.store
 
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -18,7 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +34,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.yiuos.shared.IconShape
 import org.yiuos.shared.Label
+import org.yiuos.shared.Motion
 import org.yiuos.shared.Yiu
 import org.yiuos.store.core.Net
 import org.yiuos.store.core.bytes
@@ -95,14 +101,19 @@ private val letters = listOf(Color(0xFF22694F), Color(0xFF0A6DA6), Color(0xFF604
 
 /** An app's icon, or its first letter until there is one. */
 @Composable
-fun AppPicture(url: String?, name: String, size: Dp = 52.dp) {
+fun AppPicture(url: String?, name: String, size: Dp = 52.dp, own: Own? = null) {
     val pictures = LocalPictures.current
     val picture by produceState(url?.let { pictures?.now(it) }, url) { if (value == null && url != null) value = pictures?.get(url, 256) }
+    val first = remember(url) { picture != null }
     Box(Modifier.size(size).clip(IconShape), contentAlignment = Alignment.Center) {
         val shown = picture
-        if (shown != null) {
+        if (own != null) Image(painterResource(own.picture), null, Modifier.matchParentSize())
+        else if (shown != null) {
             val dark = remember(shown) { pictures?.needsDark(shown) == true }
-            Image(shown, null, Modifier.matchParentSize().then(if (dark) Modifier.background(Color(0xFF201C2B)) else Modifier), contentScale = ContentScale.Crop)
+            // A picture that comes from the internet fades in. One that is already here is simply there.
+            val seen = remember { Animatable(if (first) 1f else 0f) }
+            LaunchedEffect(Unit) { seen.animateTo(1f, tween(Motion.QUICK)) }
+            Image(shown, null, Modifier.matchParentSize().graphicsLayer { alpha = seen.value }.then(if (dark) Modifier.background(Color(0xFF201C2B)) else Modifier), contentScale = ContentScale.Crop)
         }
         else Box(Modifier.matchParentSize().background(letters[Math.floorMod(name.hashCode(), letters.size)]), contentAlignment = Alignment.Center) {
             Label(name.take(1).uppercase(), Yiu.text((size.value * .42f).toInt(), (size.value * .5f).toInt(), 600), Color.White)

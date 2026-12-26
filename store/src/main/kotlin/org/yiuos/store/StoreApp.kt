@@ -29,7 +29,7 @@ class StoreApp : Application() {
     val platform by lazy { AndroidPlatform(this) }
     val settings by lazy { Settings(this, PhoneSafe()) }
     val store by lazy {
-        Store(platform, settings, Catalog(this, platform.phone), net, File(cacheDir, "work"), Sources.all(BuildConfig.MAKER_KEY), BuildConfig.GITHUB_APP)
+        Store(platform, settings, Catalog(this, platform.phone), net, File(cacheDir, "work"), Sources.all(BuildConfig.MAKER_KEY), BuildConfig.GITHUB_APP, own = Own.all)
     }
     val pictures by lazy { Pictures(net, File(cacheDir, "pictures"), scope) }
 

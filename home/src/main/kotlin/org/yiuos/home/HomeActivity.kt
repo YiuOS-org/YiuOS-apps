@@ -89,7 +89,7 @@ class HomeActivity : ComponentActivity(), Outside {
     }
 
     override fun onStart() { super.onStart(); host.startListening() }
-    override fun onStop() { super.onStop(); host.stopListening() }
+    override fun onStop() { super.onStop(); host.stopListening(); stage.left() }
 
     /** The Home button, while Home is already open. */
     override fun onNewIntent(intent: Intent) {
@@ -169,6 +169,9 @@ class HomeActivity : ComponentActivity(), Outside {
             this.permission.launch(permission)
         }
     }
+
+    override fun opening(area: androidx.compose.ui.geometry.Rect): Bundle? = android.app.ActivityOptions
+        .makeClipRevealAnimation(window.decorView, area.left.toInt(), area.top.toInt(), area.width.toInt(), area.height.toInt()).toBundle()
 
     override fun askForBadges() = startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     override fun askToBeHome() {

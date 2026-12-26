@@ -224,7 +224,7 @@ class StoreTest {
         store.look()
         assertEquals(listOf(Update("org.git", "app", "1.1", "v2", null)), shelf.updates)
         store.get(shelf.installed.single())
-        assertEquals("This update comes from someone else, so it was not installed.", (store.work.value["owner/app"] as Work.Failed).message)
+        assertEquals("This file comes from someone else, so it was not installed.", (store.work.value["owner/app"] as Work.Failed).message)
         release(3, "org.git|3|$KEY_A|")
         store.look()
         store.get(shelf.installed.single())
@@ -233,6 +233,51 @@ class StoreTest {
         settings.use("github", false)
         store.look()
         assertTrue(net.asked.none { "github" in it.url })
+    }
+
+    private val mine = Own("org.git", "Mine", "Does things", "", repo, KEY_A, 0)
+    private fun storeWithMine() = Store(platform, settings, Catalog(context, platform.phone, null), net, temp(), listOf(one, two), "", Dispatchers.Unconfined, own = listOf(mine))
+
+    @Test fun showsTheDevelopersAppsFromGitHub() = runBlocking {
+        val store = storeWithMine()
+        looked()
+        net.put("https://api.github.com/repos/owner/app/releases/latest", "{}", 404)
+        store.look()
+        assertEquals(listOf(mine), store.shelf.value.own)
+        assertTrue("nothing to download yet", "owner/app" in store.shelf.value.soon)
+        release(1, "org.git|1|$KEY_B|")
+        store.look()
+        assertFalse("owner/app" in store.shelf.value.soon)
+        store.get(repo)
+        assertEquals("only the developer's key is accepted, also the first time", null, platform.apps["org.git"])
+        release(2, "org.other|1|$KEY_A|")
+        store.look()
+        store.get(repo)
+        assertTrue("only the right app is accepted", platform.apps.isEmpty())
+        release(3, "org.git|1|$KEY_A|")
+        store.look()
+        store.get(repo)
+        assertEquals(1L, platform.apps["org.git"]!!.version)
+        settings.use("github", false)
+        store.show()
+        assertEquals("GitHub is off", emptyList<Own>(), store.shelf.value.own)
+    }
+
+    @Test fun findsTheDevelopersAppThatIsAlreadyThere() = runBlocking {
+        val store = storeWithMine()
+        looked()
+        platform.apps["org.git"] = ApkFacts("org.git", 1, setOf(KEY_A), emptySet())
+        fun named(name: String) { val inside = "org.git|2|$KEY_A|"; release(7, inside); net.pages["https://api.github.com/repos/owner/app/releases/latest"]!!.let { net.put("https://api.github.com/repos/owner/app/releases/latest", String(it.first().data).replace("\"v7\"", "\"$name\"")) } }
+        named("Android-v1.1")
+        store.look()
+        assertEquals("the same version", emptyList<Update>(), store.shelf.value.updates)
+        assertEquals("owner/app", store.shelf.value.installed.single().repo)
+        named("v1.2")
+        store.look()
+        assertEquals("v1.2", store.shelf.value.updates.single().to)
+        platform.apps["org.git"] = ApkFacts("org.git", 1, setOf(KEY_B), emptySet())
+        store.show()
+        assertEquals("someone else's app with the same name", 0, store.shelf.value.installed.size)
     }
 
     @Test fun findsApps() {

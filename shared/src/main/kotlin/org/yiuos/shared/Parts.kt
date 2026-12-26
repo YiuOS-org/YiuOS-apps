@@ -1,6 +1,8 @@
 package org.yiuos.shared
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,11 +35,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -131,9 +137,7 @@ fun BackLink(text: String, onClick: () -> Unit) = Row(
 /** The small button at the end of a row. [name] tells people who listen to the screen which app it is for. */
 @Composable
 fun PillButton(text: String, name: String = "", main: Boolean = false, onClick: () -> Unit) = Box(
-    Modifier.heightIn(min = 48.dp).widthIn(min = 76.dp).clip(CircleShape)
-        .background(if (main) Yiu.colors.accent else Yiu.colors.control)
-        .clickable(role = Role.Button, onClick = onClick)
+    Modifier.heightIn(min = 48.dp).widthIn(min = 76.dp).tapped(CircleShape, if (main) Yiu.colors.accent else Yiu.colors.control, onClick = onClick)
         .semantics { if (name.isNotEmpty()) contentDescription = "$text $name" }
         .padding(horizontal = 16.dp),
     contentAlignment = Alignment.Center,
@@ -142,18 +146,22 @@ fun PillButton(text: String, name: String = "", main: Boolean = false, onClick: 
 /** The wide button for the one main action of a screen. */
 @Composable
 fun WideButton(
-    text: String, modifier: Modifier = Modifier, main: Boolean = true, onClick: () -> Unit,
-) = Box(
-    modifier.fillMaxWidth().heightIn(min = 54.dp).clip(CircleShape)
-        .background(if (main) Yiu.colors.accent else Yiu.colors.control)
-        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-    contentAlignment = Alignment.Center,
-) { Label(text, Yiu.row, if (main) Color.White else Yiu.colors.ink, align = TextAlign.Center) }
+    text: String, modifier: Modifier = Modifier, main: Boolean = true, part: Float? = null, onClick: () -> Unit,
+) {
+    // How far a download is fills the button from the left.
+    val filled = animateFloatAsState(part ?: 0f, Motion.soft(), label = "part")
+    val fill = Yiu.colors.accent.copy(alpha = .28f)
+    Box(
+        modifier.fillMaxWidth().heightIn(min = 54.dp).tapped(CircleShape, if (main) Yiu.colors.accent else Yiu.colors.control, onClick = onClick)
+            .then(if (part != null) Modifier.drawBehind { drawRect(fill, size = Size(size.width * filled.value, size.height)) } else Modifier)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) { Label(text, Yiu.row, if (main) Color.White else Yiu.colors.ink, align = TextAlign.Center) }
+}
 
 @Composable
 fun RoundButton(symbol: Symbols, name: String, background: Color = Yiu.colors.control, ink: Color = Yiu.colors.ink, onClick: () -> Unit) = Box(
-    Modifier.size(48.dp).clip(CircleShape).background(background)
-        .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = name },
+    Modifier.size(48.dp).tapped(CircleShape, background, onClick = onClick).semantics { contentDescription = name },
     contentAlignment = Alignment.Center,
 ) { Symbol(symbol, 22.dp, ink) }
 
@@ -168,17 +176,18 @@ fun SwitchRow(title: String, second: String, on: Boolean, last: Boolean = false,
         Label(title, Yiu.row)
         Label(second, Yiu.second, Yiu.colors.muted)
     }
-    val x by animateDpAsState(if (on) 24.dp else 4.dp, label = "switch")
-    Box(Modifier.size(52.dp, 32.dp).clip(CircleShape).background(if (on) Yiu.colors.accent else Yiu.colors.track)) {
-        Box(Modifier.offset(x, 4.dp).size(24.dp).background(Color.White, CircleShape))
+    val part = animateFloatAsState(if (on) 1f else 0f, Motion.soft(), label = "switch")
+    val (accent, track) = Yiu.colors.accent to Yiu.colors.track
+    Canvas(Modifier.size(52.dp, 32.dp)) {
+        drawRoundRect(lerp(track, accent, part.value.coerceIn(0f, 1f)), cornerRadius = CornerRadius(size.height / 2))
+        drawCircle(Color.White, 12.dp.toPx(), Offset((16 + 20 * part.value).dp.toPx(), size.height / 2))
     }
 }
 
 /** A card that opens another screen. */
 @Composable
 fun LinkCard(title: String, second: String, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(CardShape).background(Yiu.colors.surface)
-        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+    Modifier.fillMaxWidth().tapped(CardShape, Yiu.colors.surface, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
@@ -237,24 +246,34 @@ fun SearchField(
 )
 
 @Composable
-fun Chip(text: String, on: Boolean, off: Color = Yiu.colors.surface, onClick: () -> Unit) = Box(
-    Modifier.heightIn(min = 48.dp).clip(CircleShape).background(if (on) Yiu.colors.accent else off)
-        .selectable(on, role = Role.Tab, onClick = onClick).padding(horizontal = 18.dp),
-    contentAlignment = Alignment.Center,
-) { Label(text, Yiu.button, if (on) Color.White else Yiu.colors.ink, lines = 1) }
+fun Chip(text: String, on: Boolean, off: Color = Yiu.colors.surface, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val color = animateColorAsState(if (on) Yiu.colors.accent else off, tween(Motion.QUICK), label = "chip")
+    Box(
+        Modifier.heightIn(min = 48.dp).bounce(touch).clip(CircleShape).drawBehind { drawRect(color.value) }
+            .selectable(on, touch, Press, role = Role.Tab, onClick = onClick).padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) { Label(text, Yiu.button, if (on) Color.White else Yiu.colors.ink, lines = 1) }
+}
 
 /** Two parts of one screen, side by side. */
 @Composable
-fun Segments(names: List<String>, selected: Int, onSelect: (Int) -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(CircleShape).background(Yiu.colors.control).padding(3.dp),
-) {
+fun Segments(names: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val at = animateFloatAsState(selected.toFloat(), Motion.soft(), label = "segment")
+    val surface = Yiu.colors.surface
+    Row(
+        Modifier.fillMaxWidth().clip(CircleShape).background(Yiu.colors.control).padding(3.dp).drawBehind {
+            val wide = size.width / names.size
+            drawRoundRect(surface, Offset(wide * at.value, 0f), Size(wide, size.height), CornerRadius(size.height / 2))
+        },
+    ) {
     names.forEachIndexed { i, name ->
         Box(
             Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape)
-                .background(if (i == selected) Yiu.colors.surface else Color.Transparent)
                 .selectable(i == selected, role = Role.Tab) { onSelect(i) },
             contentAlignment = Alignment.Center,
         ) { Label(name, Yiu.button, if (i == selected) Yiu.colors.ink else Yiu.colors.muted) }
+    }
     }
 }
 
@@ -272,7 +291,8 @@ fun BottomTabs(tabs: List<Tab>, selected: String, modifier: Modifier = Modifier,
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Symbol(tab.symbol, 23.dp, color)
+                    val size = animateFloatAsState(if (tab.name == selected) 1.12f else 1f, Motion.bouncy(), label = "tab")
+                    Symbol(tab.symbol, 23.dp, color, Modifier.graphicsLayer { scaleX = size.value; scaleY = size.value })
                     Label(tab.name, Yiu.text(12, 16, 600), color, lines = 1)
                 }
                 if (tab.badge > 0) Badge(tab.badge, Modifier.align(Alignment.TopCenter).offset(17.dp, 4.dp))
@@ -283,7 +303,7 @@ fun BottomTabs(tabs: List<Tab>, selected: String, modifier: Modifier = Modifier,
 
 @Composable
 fun Badge(count: Int, modifier: Modifier = Modifier) = Box(
-    modifier.heightIn(min = 19.dp).widthIn(min = 19.dp).background(Yiu.colors.badge, CircleShape)
+    modifier.pop().heightIn(min = 19.dp).widthIn(min = 19.dp).background(Yiu.colors.badge, CircleShape)
         .padding(horizontal = 4.dp),
     contentAlignment = Alignment.Center,
 ) { Label(if (count > 99) "99+" else "$count", Yiu.text(12, 17, 600), Color.White) }

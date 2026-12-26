@@ -62,6 +62,11 @@ class Settings(context: Context, private val safe: Safe) {
         get() = prefs.getString("github", null)?.let(safe::open)
         set(value) = prefs.edit().apply { if (value == null) remove("github") else putString("github", safe.close(value)) }.apply()
 
+    /** The developer's projects that have nothing to download yet. */
+    var soon: Set<String>
+        get() = prefs.getStringSet("soon", null)?.toSet() ?: Own.soon
+        set(value) = prefs.edit().putStringSet("soon", value).apply()
+
     var lastLook: Long
         get() = prefs.getLong("look", 0)
         set(value) = prefs.edit().putLong("look", value).apply()

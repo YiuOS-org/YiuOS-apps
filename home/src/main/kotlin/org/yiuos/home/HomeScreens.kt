@@ -1,6 +1,21 @@
 package org.yiuos.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,13 +40,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
@@ -39,8 +58,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -70,6 +94,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Things only the activity can do. */
@@ -82,13 +107,18 @@ interface Outside {
     fun ask(permission: String)
     fun askForBadges()
     fun askToBeHome()
+    /** Makes an app grow out of its icon. [area] is in the window. */
+    fun opening(area: Rect): android.os.Bundle? = null
 }
 
 /** A widget that can be added. */
 class Offer(val packageName: String, val app: String, val name: String, val kind: String, val wide: Boolean, val rows: Int, val picture: () -> ImageBitmap?)
 
 /** A thing on the screen that can be held or dropped on. Kinds: i icon on a page, d dock, f in the open folder, w widget, a in the app drawer. */
-private class Spot(val kind: Char, val id: String, val page: Int, val index: Int, val area: Rect)
+private class Spot(val kind: Char, val id: String, val page: Int, val index: Int, private val at: LayoutCoordinates) {
+    /** Worked out only when a finger needs it. Doing that for every icon in every frame made swiping slow. */
+    val area get() = if (at.isAttached) at.boundsInRoot() else Rect.Zero
+}
 
 private class Drag(val kind: Char, val id: String, at: Offset, val from: Rect) {
     var at by mutableStateOf(at)
@@ -103,6 +133,10 @@ class Stage(val model: HomeModel, val outside: Outside) {
     internal var pageArea = Rect.Zero
     internal var dockArea = Rect.Zero
     internal var folderArea = Rect.Zero
+    /** The icon of the open folder. The folder grows out of it. */
+    internal var folderFrom: Rect? = null
+    internal var whole = Size.Zero
+    internal fun origin(area: Rect?) = if (area == null || area.isEmpty || whole.isEmpty()) TransformOrigin.Center else TransformOrigin(area.center.x / whole.width, area.center.y / whole.height)
     /** Makes "today" and the battery fresh. */
     internal var moment by mutableLongStateOf(System.currentTimeMillis())
 
@@ -112,7 +146,7 @@ class Stage(val model: HomeModel, val outside: Outside) {
     internal val dragKind get() = dragged?.kind
     internal val dragFrom get() = dragged?.from
 
-    internal fun put(kind: Char, id: String, page: Int, index: Int, area: Rect) { spots["$kind$page/$id"] = Spot(kind, id, page, index, area) }
+    internal fun put(kind: Char, id: String, page: Int, index: Int, at: LayoutCoordinates) { spots["$kind$page/$id"] = Spot(kind, id, page, index, at) }
     internal fun drop(kind: Char, id: String, page: Int) { spots.remove("$kind$page/$id") }
 
     private fun spot(at: Offset, page: Int, kinds: String) = spots.values.firstOrNull { it.kind in kinds && (it.kind in "dfa" || it.page == page) && it.area.contains(at) }
@@ -146,6 +180,12 @@ class Stage(val model: HomeModel, val outside: Outside) {
     internal fun release(page: Int, cancelled: Boolean) {
         val now = dragged
         val place = now?.let { target(it.at, page) }
+        // A dropped icon glides from the finger to its place.
+        if (now != null && !cancelled && now.kind != 'w') {
+            val under = now.at - Offset(now.from.width / 2, 36 * now.from.width / 83)
+            seats["i$page/${now.id}"] = under - pageArea.topLeft
+            seats["d0/${now.id}"] = under - dockArea.topLeft
+        }
         dragged = null
         held = null
         if (now == null || cancelled) return
@@ -186,7 +226,29 @@ class Stage(val model: HomeModel, val outside: Outside) {
         }
     }
 
-    internal fun openApp(id: String) { model.over = null; model.device.open(id) }
+    /** What lies on top stays until the app covers it: closing it here would only take time from the app's start. */
+    internal fun openApp(id: String, area: Rect? = null) {
+        launched = true
+        model.device.open(id, area, area?.let(outside::opening))
+    }
+    private var launched = false
+    /** Home comes back: grows into view. Off while nobody can see it. */
+    internal var arriving by mutableStateOf(false)
+    /** Whether changes happen at once, because nobody sees them. */
+    internal var quiet by mutableStateOf(false)
+
+    /** Another app covers Home now. */
+    fun left() {
+        if (launched) { quiet = true; model.over = null }
+        launched = false
+        arriving = true
+    }
+
+    /** Where every icon was last, on its page. An icon glides from there to its new place. */
+    internal val seats = HashMap<String, Offset>()
+    internal val glides = HashMap<String, () -> Float>()
+    /** The part of the way that an icon still has to go, for tests. */
+    internal fun gliding(id: String) = glides[id]?.invoke() ?: 0f
 }
 
 internal val LocalStage = staticCompositionLocalOf<Stage> { error("No stage") }
@@ -209,8 +271,21 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
         while (side != 0) { delay(700); pager.animateScrollToPage((pager.currentPage + side).coerceIn(0, count - 1)) }
     }
 
+    val covered = model.over == Over.Drawer || model.over == Over.Searching || (model.over as? Over.Menu)?.kind == 'a'
+    val behind = animateFloatAsState(if (covered) 1f else 0f, if (stage.quiet) snap() else tween(Motion.SCREEN, easing = Motion.settle), label = "behind")
+    val here = remember { Animatable(1f) }
+    LaunchedEffect(stage.arriving) {
+        if (!stage.arriving) return@LaunchedEffect
+        here.snapTo(0f)
+        withFrameNanos { }
+        withFrameNanos { }
+        stage.quiet = false
+        stage.arriving = false
+    }
+    LaunchedEffect(stage.arriving) { if (!stage.arriving) here.animateTo(1f, tween(340, easing = Motion.settle)) }
+
     Box(
-        Modifier.fillMaxSize().pointerInput(stage) {
+        Modifier.fillMaxSize().onSizeChanged { stage.whole = Size(it.width.toFloat(), it.height.toFloat()) }.pointerInput(stage) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val moved = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -240,7 +315,16 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
             // What lies behind a menu or search is not there for a screen reader either.
             Column(Modifier.fillMaxSize().then(if (model.over != null) Modifier.clearAndSetSemantics { } else Modifier).pointerInput(Unit) {
                 var way = 0f
-                detectVerticalDragGestures(onDragStart = { way = 0f }, onDragEnd = { if (way < -40.dp.toPx()) model.over = Over.Drawer }) { _, by -> way += by }
+                detectVerticalDragGestures(onDragStart = { way = 0f }) { _, by ->
+                    val before = way
+                    way += by
+                    if (before >= -40.dp.toPx() && way < -40.dp.toPx() && model.over == null) model.over = Over.Drawer
+                }
+            }.graphicsLayer {
+                // Home steps back while the drawer or search lies on it, and forward again when it comes back.
+                val size = 1f - .07f * behind.value - .1f * (1f - here.value)
+                scaleX = size; scaleY = size
+                alpha = if (stage.arriving) 0f else (1f - behind.value) * here.value
             }.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
                 BoxWithConstraints(
                     Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { stage.pageArea = it.boundsInRoot() },
@@ -252,10 +336,16 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
                     val free = model.over == null && !WindowInsets.isImeVisible
                     LaunchedEffect(room, free) { if (free) { delay(300); model.fit(room) } }
                     HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { index ->
-                        PageView(layout.pages.getOrNull(index) ?: Page(), index, room)
+                        Box(Modifier.fillMaxSize().graphicsLayer {
+                            // Pages to the side are a little smaller and paler.
+                            val off = abs(pager.getOffsetDistanceInPages(index)).coerceAtMost(1f)
+                            scaleX = 1f - .1f * off; scaleY = scaleX
+                            alpha = 1f - .5f * off
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }) { PageView(layout.pages.getOrNull(index) ?: Page(), index, room) }
                     }
                 }
-                Dots(count, pager.currentPage)
+                Dots(count, pager.currentPage) { pager.currentPage + pager.currentPageOffsetFraction }
                 Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), Alignment.Center) { SearchPill({ model.over = Over.Drawer }) { model.over = Over.Searching } }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 8.dp).heightIn(min = 72.dp).onGloballyPositioned { stage.dockArea = it.boundsInRoot() }, Arrangement.SpaceEvenly) {
                     layout.dock.forEachIndexed { i, item -> Spotted('d', item.id, 0, i, Modifier.weight(1f)) { ItemView(item, 'd', label = false) } }
@@ -273,8 +363,29 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
 internal fun Spotted(kind: Char, id: String, page: Int, index: Int, modifier: Modifier, content: @Composable () -> Unit) {
     val stage = LocalStage.current
     DisposableEffect(kind, id, page) { onDispose { stage.drop(kind, id, page) } }
+    val scope = rememberCoroutineScope()
+    // How far the thing still is from its place. Only drawing reads it.
+    val from = remember { mutableStateOf(Offset.Zero) }
+    val left = remember { Animatable(0f) }
     Box(
-        modifier.onGloballyPositioned { stage.put(kind, id, page, index, it.boundsInRoot()) }.alpha(if (stage.dragId == id && stage.dragKind == kind) 0f else 1f),
+        modifier.onPlaced {
+            stage.put(kind, id, page, index, it)
+            if (kind !in "id") return@onPlaced
+            val base = it.findRootCoordinates()
+            // Where it lies on its page, no matter how far the pages are swiped or how small they are drawn.
+            val holder = generateSequence(it) { one -> one.parentLayoutCoordinates }.firstOrNull { one -> one == base || one.size.width >= base.size.width } ?: base
+            val seat = holder.localPositionOf(it, Offset.Zero)
+            val old = stage.seats.put("$kind$page/$id", seat)
+            if (old != null && (old - seat).getDistance() > 2f) {
+                from.value = old - seat
+                stage.glides[id] = { left.value }
+                scope.launch { left.snapTo(1f); left.animateTo(0f, Motion.soft()) }
+            }
+        }.graphicsLayer {
+            alpha = if (stage.dragId == id && stage.dragKind == kind) 0f else 1f
+            translationX = from.value.x * left.value
+            translationY = from.value.y * left.value
+        },
         Alignment.TopCenter,
     ) { content() }
 }
@@ -303,7 +414,7 @@ private fun PageView(page: Page, number: Int, room: Room) {
 @Composable
 private fun rememberIcon(id: String): ImageBitmap? {
     val model = LocalStage.current.model
-    val icon by produceState<ImageBitmap?>(null, id, model.look) { value = withContext(Dispatchers.IO) { model.device.icon(id) } }
+    val icon by produceState(model.device.ready(id), id, model.look) { value = withContext(Dispatchers.IO) { model.device.icon(id) } }
     return icon
 }
 
@@ -327,16 +438,24 @@ private fun OnWallpaper(text: String, modifier: Modifier = Modifier) {
     Label(text, Yiu.text(14, 19, 500).copy(shadow = if (ink == Color.White) Shadow(Color(0xB0000000), Offset(0f, 2f), 7f) else null), ink, modifier, 1, TextAlign.Center)
 }
 
+/** Remembers where an icon is, without drawing anything again. */
+private class Place {
+    var now: LayoutCoordinates? = null
+    fun area(): Rect? = now?.takeIf { it.isAttached }?.boundsInWindow()
+}
+
 @Composable
-internal fun ItemView(item: Item, kind: Char, label: Boolean = true, onOpen: (() -> Unit)? = null) {
+internal fun ItemView(item: Item, kind: Char, label: Boolean = true) {
     val stage = LocalStage.current
     val counts by Badges.counts.collectAsState()
     val apps = if (item is Folder) item.apps else listOf(item.id)
     val count = apps.mapNotNull { stage.model.apps[it]?.packageName }.distinct().sumOf { counts[it] ?: 0 }
     val name = if (item is Folder) item.name else stage.model.name(item.id)
-    val open = onOpen ?: { if (item is Folder) stage.model.over = Over.InFolder(item.id) else stage.openApp(item.id) }
+    val at = remember { Place() }
+    val open = { if (item is Folder) { stage.folderFrom = at.area(); stage.model.over = Over.InFolder(item.id) } else stage.openApp(item.id, at.area()) }
+    val touch = remember { MutableInteractionSource() }
     Column(
-        Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null, onClick = open).clearAndSetSemantics {
+        Modifier.fillMaxWidth().clickable(touch, null, onClick = open).clearAndSetSemantics {
             contentDescription = name + (if (item is Folder) ", folder" else "") + if (count > 0) ", $count new" else ""
             role = Role.Button
             onClick { open(); true }
@@ -345,7 +464,7 @@ internal fun ItemView(item: Item, kind: Char, label: Boolean = true, onOpen: (()
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box {
+        Box(Modifier.onPlaced { at.now = it }.bounce(touch, .86f)) {
             if (item is Folder) FolderIcon(item) else AppIcon(item.id)
             if (count > 0) Badge(count, Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp))
         }
@@ -354,17 +473,25 @@ internal fun ItemView(item: Item, kind: Char, label: Boolean = true, onOpen: (()
 }
 
 @Composable
-private fun Dots(count: Int, current: Int) = Row(
-    Modifier.fillMaxWidth().height(14.dp).clearAndSetSemantics { contentDescription = "Page ${current + 1} of $count" },
-    Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
-) {
+private fun Dots(count: Int, current: Int, exact: () -> Float) {
     val ink = LocalStage.current.ink
-    if (count > 1) repeat(count) { Box(Modifier.size(if (it == current) 18.dp else 7.dp, 7.dp).clip(CircleShape).background(ink.copy(alpha = if (it == current) 1f else .55f))) }
+    // The long dot follows the finger.
+    Canvas(Modifier.fillMaxWidth().height(14.dp).clearAndSetSemantics { contentDescription = "Page ${current + 1} of $count" }) {
+        if (count < 2) return@Canvas
+        val dot = 7.dp.toPx(); val more = 11.dp.toPx(); val gap = 6.dp.toPx()
+        var x = (size.width - count * dot - (count - 1) * gap - more) / 2
+        repeat(count) {
+            val near = (1f - abs(exact() - it)).coerceIn(0f, 1f)
+            val wide = dot + more * near
+            drawRoundRect(ink.copy(alpha = .55f + .45f * near), Offset(x, (size.height - dot) / 2), Size(wide, dot), CornerRadius(dot / 2))
+            x += wide + gap
+        }
+    }
 }
 
 @Composable
 private fun SearchPill(allApps: () -> Unit, onClick: () -> Unit) = Row(
-    Modifier.height(48.dp).clip(CircleShape).background(Color(0x99191021)).clickable(role = Role.Button, onClick = onClick)
+    Modifier.height(48.dp).tapped(CircleShape, Color(0x99191021), onClick = onClick)
         // A screen reader cannot swipe up for the app drawer.
         .semantics { customActions = listOf(CustomAccessibilityAction("All apps") { allApps(); true }) }.padding(horizontal = 20.dp),
     Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
@@ -389,6 +516,8 @@ private fun Dragged() {
     val id = stage.dragId
     if (id != null) {
         val from = stage.dragFrom!!
+        val lift = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { lift.animateTo(1f, Motion.bouncy()) }
         with(LocalDensity.current) {
             val item = stage.model.layout?.folder(id) ?: AppItem(id)
             val widget = if (stage.dragKind == 'w') stage.model.layout!!.pages.flatMap { it.widgets }.find { "${it.number}" == id } else null
@@ -396,7 +525,7 @@ private fun Dragged() {
                 Modifier.zIndex(9f).offset {
                     val at = stage.dragPoint ?: Offset.Zero
                     IntOffset((at.x - from.width / 2).roundToInt(), (at.y - if (widget != null) from.height / 2 else 36.dp.toPx()).roundToInt())
-                }.size(from.width.toDp(), from.height.toDp()),
+                }.size(from.width.toDp(), from.height.toDp()).graphicsLayer { val size = .92f + .16f * lift.value; scaleX = size; scaleY = size },
                 Alignment.TopCenter,
             ) {
                 if (widget != null) Box(Modifier.fillMaxSize().clip(CardShape).background(Color(0x99FFFFFF)))
@@ -491,35 +620,95 @@ private fun BatteryCard() {
 @Composable
 private fun Overlays(page: Int) {
     val stage = LocalStage.current
+    val model = stage.model
+    val over = model.over
+    val quiet = stage.quiet
     Box(Modifier.fillMaxSize()) {
         // The app drawer stays behind the menu of its apps.
-        val menu = (stage.model.over as? Over.Menu)?.kind == 'a'
-        if (menu || stage.model.over == Over.Drawer) DrawerView(menu)
-        when (val over = stage.model.over) {
-            null, Over.Drawer -> Unit
-            is Over.InFolder -> FolderView(over.id)
-            is Over.AddTo -> AddApps(over.folder)
-            Over.Searching -> SearchView()
-            is Over.Menu -> MenuView(over)
-            Over.HomeMenu -> HomeMenu()
-            is Over.Widgets -> WidgetSheet(over.packageName, page)
-            Over.Wallpapers -> WallpaperSheet()
+        val menu = (over as? Over.Menu)?.kind == 'a'
+        val open = menu || over == Over.Drawer
+        // Building the drawer takes longer than one frame, so that happens once, while nothing else does. Opening only moves it.
+        var built by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { delay(1200); built = true }
+        val part = animateFloatAsState(if (open) 1f else 0f, if (quiet) snap() else tween(if (open) Motion.SCREEN else 200, easing = Motion.settle), label = "drawer")
+        val seen by remember { derivedStateOf { part.value > 0f } }
+        if (built || open || seen) Box(
+            Modifier.layout { it, limits ->
+                val all = it.measure(limits)
+                layout(all.width, all.height) {
+                    // Not placed is not drawn, and no finger finds it.
+                    if (open || seen) all.placeWithLayer(0, 0) { alpha = (part.value * 1.6f).coerceAtMost(1f); translationY = (1f - part.value) * size.height / 5 }
+                }
+            },
+        ) { While({ model.over == Over.Drawer || (model.over as? Over.Menu)?.kind == 'a' }) { DrawerView(over == Over.Drawer) } }
+        // One dark ground for all, so that it does not flicker between a menu and what it opens.
+        AnimatedVisibility(over != null && over != Over.Drawer && over != Over.Searching, enter = fadeIn(tween(Motion.QUICK)), exit = if (quiet) ExitTransition.None else fadeOut(tween(Motion.QUICK)), label = "ground") {
+            Box(Modifier.fillMaxSize()) { Scrim { model.back() } }
+        }
+        AnimatedContent(
+            over.takeIf { it != Over.Drawer }, Modifier.fillMaxSize(), label = "over",
+            transitionSpec = { (into(targetState, stage) togetherWith if (quiet) ExitTransition.None else outOf(initialState, stage)) using null },
+        ) { now ->
+            While({ model.over == now }) {
+                Box(Modifier.fillMaxSize()) {
+                    when (now) {
+                        null, Over.Drawer -> Unit
+                        is Over.InFolder -> FolderView(now.id)
+                        is Over.AddTo -> AddApps(now.folder)
+                        Over.Searching -> SearchView()
+                        is Over.Menu -> MenuView(now)
+                        Over.HomeMenu -> HomeMenu()
+                        is Over.Widgets -> WidgetSheet(now.packageName, page)
+                        Over.Wallpapers -> WallpaperSheet()
+                    }
+                }
+            }
         }
     }
 }
 
+/** What is on its way out cannot be tapped again. */
 @Composable
-private fun BoxScope.Dim() { val model = LocalStage.current.model; Scrim { model.back() } }
+private fun While(there: () -> Boolean, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalThere provides rememberUpdatedState(there), content = content)
+
+private val LocalThere = staticCompositionLocalOf<State<() -> Boolean>> { mutableStateOf({ true }) }
+
+/** Goes on the parts of an overlay that can be tapped. From the moment it closes, it takes no more taps. */
+@Composable
+internal fun Modifier.untouchable(): Modifier {
+    val there = LocalThere.current
+    return pointerInput(there) {
+        awaitPointerEventScope {
+            while (true) { val event = awaitPointerEvent(PointerEventPass.Initial); if (!there.value()) event.changes.forEach { it.consume() } }
+        }
+    }
+}
+
+private fun into(over: Over?, stage: Stage): EnterTransition = when (over) {
+    null, Over.Drawer -> EnterTransition.None
+    is Over.Menu -> fadeIn(tween(90)) + scaleIn(Motion.bouncy(), .7f, stage.origin(stage.menuAt))
+    is Over.InFolder -> fadeIn(tween(120)) + scaleIn(Motion.soft(), .35f, stage.origin(stage.folderFrom))
+    Over.Searching -> fadeIn(tween(Motion.QUICK)) + slideInVertically(tween(Motion.SCREEN, easing = Motion.settle)) { it / 12 }
+    else -> Motion.sheetIn
+}
+
+private fun outOf(over: Over?, stage: Stage): ExitTransition = when (over) {
+    null, Over.Drawer -> ExitTransition.None
+    is Over.Menu -> fadeOut(tween(110)) + scaleOut(tween(130), .85f, stage.origin(stage.menuAt))
+    is Over.InFolder -> fadeOut(tween(150)) + scaleOut(tween(180), .4f, stage.origin(stage.folderFrom))
+    Over.Searching -> fadeOut(tween(130))
+    else -> Motion.sheetOut
+}
 
 @Composable
 private fun BoxScope.FolderView(id: String) {
     val stage = LocalStage.current
     val model = stage.model
     val folder = model.layout?.folder(id)
-    LaunchedEffect(folder == null) { if (folder == null) model.over = null }
+    LaunchedEffect(folder == null) { if (folder == null && model.over == Over.InFolder(id)) model.over = null }
     if (folder != null) {
-        Dim()
-        Column(Modifier.align(Alignment.Center).safeDrawingPadding().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.untouchable().align(Alignment.Center).safeDrawingPadding().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
             Label("Folder name", Yiu.second, Color.White, Modifier.padding(start = 6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 var name by remember(id) { mutableStateOf(folder.name) }
@@ -555,9 +744,8 @@ private fun BoxScope.FolderView(id: String) {
 @Composable
 private fun BoxScope.Sheet(title: String, content: @Composable ColumnScope.() -> Unit) {
     val model = LocalStage.current.model
-    Dim()
     Column(
-        Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+        Modifier.untouchable().align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
             .background(Yiu.colors.surface).clickable(remember { MutableInteractionSource() }, null) {}.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -607,13 +795,13 @@ private fun MenuRow(symbol: Symbols, text: String, danger: Boolean = false, onCl
 private fun BoxScope.MenuView(menu: Over.Menu) {
     val stage = LocalStage.current
     val model = stage.model
-    val layout = model.layout
+    // The menu keeps its words while it fades away, even if the icon it belongs to has changed.
+    val layout = remember { model.layout }
     val folder = layout?.folder(menu.id)
-    Dim()
     val density = LocalDensity.current
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     var whole by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    val at = stage.menuAt
+    val at = remember { stage.menuAt }
     Box(Modifier.matchParentSize().safeDrawingPadding().onSizeChanged { whole = it })
     val gap = with(density) { 12.dp.toPx() }
     // The held icon stays bright on top of the dark screen.
@@ -626,7 +814,7 @@ private fun BoxScope.MenuView(menu: Over.Menu) {
             val above = at.top - size.height - gap
             val y = if (above > gap * 3) above else (at.bottom + gap).coerceAtMost((whole.height - size.height).toFloat()).coerceAtLeast(gap * 3)
             IntOffset(x.roundToInt(), y.roundToInt())
-        }.onSizeChanged { size = it }.width(226.dp).clip(CardShape).background(Yiu.colors.surface).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        }.untouchable().onSizeChanged { size = it }.width(226.dp).clip(CardShape).background(Yiu.colors.surface).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
     ) {
         when {
             menu.kind == 'w' -> MenuRow(Symbols.Delete, "Remove widget", true) {
@@ -748,7 +936,7 @@ private fun BoxScope.SearchView() {
     LaunchedEffect(Unit) { focus.requestFocus() }
     fun close() { model.over = null }
 
-    Column(Modifier.matchParentSize().background(Yiu.colors.background).clickable(remember { MutableInteractionSource() }, null) {}.safeDrawingPadding().padding(horizontal = 16.dp)) {
+    Column(Modifier.untouchable().matchParentSize().background(Yiu.colors.background).clickable(remember { MutableInteractionSource() }, null) {}.safeDrawingPadding().padding(horizontal = 16.dp)) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
             if (sum != null) item("sum") { Column { SectionTitle("Answer"); YiuCard { Label("= $sum", Yiu.text(30, 38, 500), modifier = Modifier.padding(vertical = 14.dp)) } } }
             if (apps.isNotEmpty()) {
@@ -756,7 +944,7 @@ private fun BoxScope.SearchView() {
                 val shown = if (words.isBlank()) apps else apps.take(8)
                 items(shown.chunked(4), { it[0].id }) { row ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
-                        for (app in row) Box(Modifier.weight(1f)) { ItemView(AppItem(app.id), 'f') { stage.openApp(app.id) } }
+                        for (app in row) Box(Modifier.weight(1f)) { ItemView(AppItem(app.id), 'f') }
                         repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -794,7 +982,7 @@ private fun BoxScope.SearchView() {
         }
         Row(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             SearchField(words, "Search apps, people, settings", { words = it }, Modifier.weight(1f).border(2.dp, Yiu.colors.accentInk, CircleShape).focusRequester(focus)) {
-                if (sum == null) { if (apps.isNotEmpty() && words.isNotBlank()) stage.openApp(apps[0].id) else if (words.isNotBlank()) { close(); device.web(words.trim()) } }
+                if (sum == null) { if (apps.isNotEmpty() && words.isNotBlank()) { focus.freeFocus(); stage.openApp(apps[0].id) } else if (words.isNotBlank()) { close(); device.web(words.trim()) } }
             }
             RoundButton(Symbols.Close, "Close search") { close() }
         }

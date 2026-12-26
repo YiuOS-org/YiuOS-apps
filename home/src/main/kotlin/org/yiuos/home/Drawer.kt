@@ -1,8 +1,11 @@
 package org.yiuos.home
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -18,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -30,6 +35,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import org.yiuos.shared.*
 
 /** The colours that apps are sorted by. */
@@ -77,7 +83,7 @@ enum class Shade(val color: Color) {
 
 /** All apps from A to Z, with a bar that shows only one colour. */
 @Composable
-internal fun BoxScope.DrawerView(behindMenu: Boolean) {
+internal fun DrawerView(onTop: Boolean) {
     val stage = LocalStage.current
     val model = stage.model
     LaunchedEffect(model.look) { model.findShades() }
@@ -89,27 +95,38 @@ internal fun BoxScope.DrawerView(behindMenu: Boolean) {
     val apps = remember(model.apps, shades, shade) { model.apps.values.sortedBy { Search.plain(it.name) }.filter { shade == null || shades[it.id] == shade } }
     val grid = rememberLazyGridState()
     LaunchedEffect(shade) { grid.scrollToItem(0) }
+    // Every opening starts with all apps, at the top.
+    LaunchedEffect(model.over == null) { if (model.over == null) { delay(250); picked = null; grid.scrollToItem(0) } }
 
     // Pulling down at the top closes the drawer.
+    var way by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(model.over == Over.Drawer) { if (model.over == Over.Drawer) way = 0f }
     val far = with(LocalDensity.current) { 70.dp.toPx() }
     val pull = remember(model) {
         object : NestedScrollConnection {
-            var way = 0f
+            // The drawer follows the finger down, and up again.
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || way <= 0f || available.y >= 0f) return Offset.Zero
+                val take = available.y.coerceAtLeast(-way)
+                way += take
+                return Offset(0f, take)
+            }
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput) way = if (consumed.y != 0f) 0f else way + available.y
+                if (source == NestedScrollSource.UserInput && consumed.y == 0f && available.y > 0f) { way += available.y; return available }
                 return Offset.Zero
             }
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (way > far && model.over == Over.Drawer) model.over = null
-                way = 0f
-                return Velocity.Zero
+                if (way <= 0f) return Velocity.Zero
+                if ((way > far || available.y > 1500f) && model.over == Over.Drawer) model.over = null
+                else animate(way, 0f, animationSpec = Motion.soft()) { value, _ -> way = value.coerceAtLeast(0f) }
+                return available
             }
         }
     }
     val gap = if (LocalConfiguration.current.screenHeightDp < 700) 14.dp else 22.dp
 
     Column(
-        Modifier.matchParentSize().then(if (behindMenu) Modifier.clearAndSetSemantics { } else Modifier).background(Yiu.colors.background)
+        Modifier.untouchable().fillMaxSize().graphicsLayer { translationY = way * .7f }.then(if (onTop) Modifier else Modifier.clearAndSetSemantics { }).background(Yiu.colors.background)
             .clickable(remember { MutableInteractionSource() }, null) {}.safeDrawingPadding(),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -124,7 +141,7 @@ internal fun BoxScope.DrawerView(behindMenu: Boolean) {
             GridCells.Fixed(4), Modifier.weight(1f).fillMaxWidth().nestedScroll(pull), grid,
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(gap),
         ) {
-            items(apps, { it.id }) { app -> Spotted('a', app.id, 0, 0, Modifier) { ItemView(AppItem(app.id), 'a') } }
+            items(apps, { it.id }) { app -> Spotted('a', app.id, 0, 0, Modifier.animateItem(tween(Motion.QUICK), Motion.soft(), tween(90))) { ItemView(AppItem(app.id), 'a') } }
         }
         if (there.isNotEmpty()) Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp).height(60.dp).clip(CircleShape).background(Yiu.colors.surface).padding(horizontal = 4.dp),
@@ -135,8 +152,15 @@ internal fun BoxScope.DrawerView(behindMenu: Boolean) {
                     .semantics { contentDescription = "${one.name} apps" },
                 Alignment.Center,
             ) {
-                if (one == shade) Box(Modifier.size(38.dp).border(3.dp, Yiu.colors.ink, CircleShape).padding(6.dp).clip(CircleShape).background(one.color))
-                else Box(Modifier.size(30.dp).clip(CircleShape).background(one.color).border(1.dp, Color(0x2E000000), CircleShape))
+                // The chosen dot shrinks into a ring.
+                val part = animateFloatAsState(if (one == shade) 1f else 0f, Motion.bouncy(), label = "dot")
+                val ink = Yiu.colors.ink
+                Canvas(Modifier.size(38.dp)) {
+                    val now = part.value
+                    drawCircle(one.color, (15 - 2 * now).dp.toPx())
+                    if (now < .5f) drawCircle(Color(0x2E000000), 14.5.dp.toPx(), style = Stroke(1.dp.toPx()))
+                    if (now > .02f) drawCircle(ink, (13 + 4.5f * now).dp.toPx(), alpha = now.coerceIn(0f, 1f), style = Stroke(3.dp.toPx()))
+                }
             }
         }
     }

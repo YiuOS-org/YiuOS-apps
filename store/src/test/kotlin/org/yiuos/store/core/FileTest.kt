@@ -83,7 +83,7 @@ class FileTest {
         assertEquals("A newer version of Maps is already installed.", problem(facts(), now = facts(version = 9)))
         val github = ApkCheck.Expected("org.a", null, KEY_A)
         assertNull(problem(facts(version = 8), expected = github))
-        assertEquals("This update comes from someone else, so it was not installed.", problem(facts(signer = KEY_B), expected = github))
+        assertEquals("This file comes from someone else, so it was not installed.", problem(facts(signer = KEY_B), expected = github))
     }
 
     private class FakeConnection(url: URL, val code: Int, val to: String?) : HttpURLConnection(url) {

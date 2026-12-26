@@ -50,7 +50,10 @@ interface Device {
     fun apps(): List<Entry>
     fun usual(apps: List<Entry>): Map<String, String>
     fun icon(id: String): ImageBitmap?
-    fun open(id: String)
+    /** The icon, if it was read before. Without this, icons would be empty for a moment. */
+    fun ready(id: String): ImageBitmap? = null
+    /** Opens an app. [area] is its icon, and [how] the animation. */
+    fun open(id: String, area: androidx.compose.ui.geometry.Rect? = null, how: android.os.Bundle? = null)
     fun details(id: String)
     fun shortcuts(id: String): List<Shortcut>
     val seesPeople: Boolean
@@ -105,6 +108,7 @@ class AndroidDevice(private val context: Context) : Device {
         }.toMap()
     }
 
+    override fun ready(id: String): ImageBitmap? = icons[id]
     override fun icon(id: String): ImageBitmap? {
         val app = seen[id] ?: return null
         val own = AppIcons.forPackage(app.componentName.packageName)?.takeIf { app.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 || it.packages.any { name -> name.startsWith("org.yiuos.") && name == app.componentName.packageName } }
@@ -126,7 +130,9 @@ class AndroidDevice(private val context: Context) : Device {
         val app = seen[id] ?: return
         safely { job(app) }
     }
-    override fun open(id: String) = app(id) { launcher.startMainActivity(it.componentName, it.user, null, null) }
+    override fun open(id: String, area: androidx.compose.ui.geometry.Rect?, how: android.os.Bundle?) = app(id) {
+        launcher.startMainActivity(it.componentName, it.user, area?.let { a -> android.graphics.Rect(a.left.toInt(), a.top.toInt(), a.right.toInt(), a.bottom.toInt()) }, how)
+    }
     override fun details(id: String) = app(id) { launcher.startAppDetailsActivity(it.componentName, it.user, null, null) }
 
     override fun shortcuts(id: String): List<Shortcut> {

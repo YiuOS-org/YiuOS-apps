@@ -46,7 +46,7 @@ class ScreensTest : Outside {
     private val platform = FakePlatform()
     private val source = Source("fdroid", "F-Droid", "https://one.example", Signer.key("right"))
     private val settings = Settings(context, FakeSafe())
-    private val store = Store(platform, settings, Catalog(context, platform.phone, null), net, temp(), listOf(source), "client", Dispatchers.Unconfined)
+    private var store = Store(platform, settings, Catalog(context, platform.phone, null), net, temp(), listOf(source), "client", Dispatchers.Unconfined)
     private val done = ArrayList<String>()
 
     override fun open(id: String) { done += "open $id" }
@@ -139,6 +139,23 @@ class ScreensTest : Outside {
         shoot("project")
         button("Download and Install").performClick()
         rule.waitUntil(5000) { "org.git" in platform.apps }
+    }
+
+    @Test fun showsTheDevelopersApps() {
+        val repo = Own.all[1].repo
+        val inside = "${Own.all[1].id}|8|${Own.all[1].signer}|"
+        net.put("https://api.github.com/repos/${repo.path}/releases/latest", """{"id":1,"tag_name":"Android-v0.2.0","assets":[{"name":"a.apk","browser_download_url":"${repo.link}/a.apk","size":${inside.length}}]}""")
+        net.put("${repo.link}/a.apk", inside)
+        store = Store(platform, settings, Catalog(context, platform.phone, null), net, temp(), listOf(source), "client", Dispatchers.Unconfined, own = Own.all)
+        start(apps = arrayOf(maps))
+        rule.onNodeWithText("By the developer of YiuOS").assertIsDisplayed()
+        rule.onNodeWithText("Yoinker").assertIsDisplayed()
+        shoot("own")
+        button("What-A-Browser").performClick()
+        rule.waitUntil(5000) { runCatching { button("Download and Install").assertExists() }.isSuccess }
+        shoot("own-app")
+        button("Download and Install").performClick()
+        assertTrue(Own.all[1].id in platform.apps)
     }
 
     @Test fun signsInToGitHub() {

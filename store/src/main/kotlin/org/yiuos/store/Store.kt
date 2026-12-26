@@ -48,6 +48,9 @@ data class Shelf(
     val ready: Boolean = false,
     val rows: List<AppRow> = emptyList(),
     val recommended: List<AppRow> = emptyList(),
+    /** The developer's apps that come from GitHub, and those of them with nothing to download yet. */
+    val own: List<Own> = emptyList(),
+    val soon: Set<String> = emptySet(),
     val installed: List<Record> = emptyList(),
     val updates: List<Update> = emptyList(),
     /** A sentence about the lists, for example that there is no connection. */
@@ -63,6 +66,7 @@ class Store(
     val platform: Platform, val settings: Settings, private val catalog: Catalog, net: Net, folder: File,
     val sources: List<Source>, clientId: String, private val io: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = System::currentTimeMillis,
+    private val own: List<Own> = emptyList(),
 ) {
     private val updater = ListUpdater(catalog, net, folder.apply { mkdirs() })
     private val files = File(folder, "apps")
@@ -90,19 +94,24 @@ class Store(
         val chosen = catalog.extra(Sources.MAKER)?.optJSONArray("recommended").objects()
             .mapNotNull { app -> app.text("id")?.let { it to app.text("summary") } }.ifEmpty { RECOMMENDED }
         val recommended = chosen.mapNotNull { (id, summary) -> byId[id]?.let { it.copy(summary = summary ?: it.summary) } }
-        val records = known(byId)
-        state.update { it.copy(ready = true, rows = rows, recommended = recommended, installed = records, updates = updates(records)) }
+        val fromGitHub = if (settings.uses(Sources.GITHUB)) own.filter { byId[it.id]?.source != Sources.MAKER } else emptyList()
+        val records = known(byId, fromGitHub)
+        state.update { it.copy(ready = true, rows = rows, recommended = recommended, own = fromGitHub, soon = settings.soon, installed = records, updates = updates(records)) }
     }
 
     /** Apps on the phone that the Store looks after: those it installed, and the maker's own. */
-    private fun known(rows: Map<String, AppRow>): List<Record> {
-        val own = catalog.records().filter { record -> (platform.installed(record.id) != null).also { if (!it) catalog.forget(record.id) } }
-        val maker = rows.values.filter { it.source == Sources.MAKER && own.none { r -> r.id == it.id } }.mapNotNull { row ->
+    private fun known(rows: Map<String, AppRow>, fromGitHub: List<Own>): List<Record> {
+        val mine = catalog.records().filter { record -> (platform.installed(record.id) != null).also { if (!it) catalog.forget(record.id) } }
+        val maker = rows.values.filter { it.source == Sources.MAKER && mine.none { r -> r.id == it.id } }.mapNotNull { row ->
             val here = platform.installed(row.id) ?: return@mapNotNull null
             val signer = here.signers.singleOrNull() ?: return@mapNotNull null
             if (catalog.app(row.source, row.id)?.versions.orEmpty().none { signer in it.signers }) null else Record(row.id, row.source, signer)
         }
-        return own + maker
+        val gitHub = fromGitHub.filter { app -> mine.none { it.id == app.id } }.mapNotNull { app ->
+            val signer = platform.installed(app.id)?.signers?.singleOrNull() ?: return@mapNotNull null
+            if (app.signer != null && app.signer != signer) null else Record(app.id, Sources.GITHUB, signer, app.repo.path)
+        }
+        return mine + maker + gitHub
     }
 
     private fun updates(records: List<Record>): List<Update> = records.mapNotNull { record ->
@@ -112,7 +121,9 @@ class Store(
         if (record.source == Sources.GITHUB) {
             val repo = Repo.parse(record.repo.orEmpty()) ?: return@mapNotNull null
             val release = releases[repo.path]?.takeIf { it.id != record.release } ?: return@mapNotNull null
-            Update(record.id, repo.name, from, release.name, null)
+            // The Store did not install this copy, so only the version's name tells whether it is the same one.
+            if (record.release == 0L && Regex("(^|\\D)" + Regex.escape(from) + "$").containsMatchIn(release.name)) return@mapNotNull null
+            Update(record.id, own.find { it.id == record.id }?.name ?: repo.name, from, release.name, null)
         } else {
             val app = catalog.app(record.source, record.id) ?: return@mapNotNull null
             val best = Chooser.best(app, platform.phone, record.signer)?.takeIf { it.code > here.version } ?: return@mapNotNull null
@@ -133,7 +144,7 @@ class Store(
         try {
             // F-Droid's list is by far the largest, so it comes last. The others can be used meanwhile.
             for (source in used().sortedBy { it.id == Sources.FDROID }) {
-                val name = if (source.id == Sources.MAKER) "The maker's list" else source.name
+                val name = if (source.id == Sources.MAKER) "The developer's list" else source.name
                 try {
                     updater.update(source) { part ->
                         val percent = (part * 100).toInt()
@@ -147,9 +158,13 @@ class Store(
                 }
                 show()
             }
-            if (settings.uses(Sources.GITHUB)) for (record in catalog.records()) {
-                val repo = record.repo?.let(Repo::parse) ?: continue
-                try { releases[repo.path] = gitHub.release(repo) } catch (_: StoreError) { } catch (_: IOException) { }
+            if (settings.uses(Sources.GITHUB)) for (path in (state.value.own.map { it.repo.path } + catalog.records().mapNotNull { it.repo }).distinct()) {
+                try {
+                    releases[path] = gitHub.release(Repo.parse(path) ?: continue)
+                    settings.soon -= path
+                } catch (e: StoreError) {
+                    if (e.message == GitHub.NO_APP && own.any { it.repo.path == path }) settings.soon += path
+                } catch (_: IOException) { }
             }
             // After a failure, the next opening tries again.
             settings.lastLook = if (problems.isEmpty()) now() else 0
@@ -204,8 +219,9 @@ class Store(
     suspend fun get(repo: Repo) = run(repo.path) {
         val release = releases[repo.path] ?: gitHub.release(repo).also { releases[repo.path] = it }
         val record = catalog.records().find { it.repo.equals(repo.path, true) }
-        val file = downloader.get(repo.name, release.asset.url, release.asset.size, release.asset.sha256) { progress(repo.path, it) }
-        finish(repo.path, repo.name, file, ApkCheck.Expected(record?.id, null, record?.signer)) {
+        val mine = own.find { it.repo.path.equals(repo.path, true) }
+        val file = downloader.get(mine?.name ?: repo.name, release.asset.url, release.asset.size, release.asset.sha256) { progress(repo.path, it) }
+        finish(repo.path, mine?.name ?: repo.name, file, ApkCheck.Expected(record?.id ?: mine?.id, null, record?.signer ?: mine?.signer)) {
             Record(it.id, Sources.GITHUB, it.signers.first(), repo.path, release.id)
         }
     }

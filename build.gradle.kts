@@ -31,6 +31,12 @@ subprojects {
                 isShrinkResources = true
                 proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             }
+            // The same as a release, but anyone can build it: for trying on a phone. Debug builds are far slower.
+            buildTypes.create("preview") {
+                initWith(buildTypes.getByName("release"))
+                signingConfig = signingConfigs.getByName("debug")
+                matchingFallbacks += "release"
+            }
             // Google's encrypted list of libraries. Nobody else can read it, so leave it out.
             dependenciesInfo.includeInApk = false
             dependenciesInfo.includeInBundle = false

@@ -48,7 +48,7 @@ class FakeDevice(private val context: Context) : Device {
     override fun icon(id: String): ImageBitmap = (AppIcons.entries.find { it.name == id }?.let {
         if (it == AppIcons.Calendar) AndroidDevice.calendar(context, 7) else BitmapFactory.decodeResource(context.resources, it.picture)
     } ?: Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF6047DC.toInt()) }).asImageBitmap()
-    override fun open(id: String) { done += "open $id" }
+    override fun open(id: String, area: androidx.compose.ui.geometry.Rect?, how: android.os.Bundle?) { done += "open $id" }
     override fun details(id: String) { done += "details $id" }
     override fun shortcuts(id: String) = if (id == "Notes") listOf(Shortcut("New note") { done += "new note" }, Shortcut("New checklist") {}) else emptyList()
     override val seesPeople get() = people
@@ -167,6 +167,8 @@ class ScreensTest : Outside {
         shoot("folder")
         icon("Files").performClick()
         assertEquals(listOf("open Files"), device.done)
+        rule.runOnIdle { stage.left() }
+        rule.waitForIdle()
         assertEquals("Things", model.layout!!.pages[0].items.filterIsInstance<Folder>()[0].name)
         icon("Things, folder").performClick()
         rule.waitForIdle()
@@ -224,7 +226,10 @@ class ScreensTest : Outside {
         rule.onNodeWithContentDescription("Show all apps").performClick()
         icon("Notes").performClick()
         assertEquals(listOf("open Notes"), device.done)
-        assertEquals("the drawer closes", null, model.over)
+        assertEquals("the drawer stays until the app covers it", Over.Drawer, model.over)
+        rule.runOnIdle { stage.left() }
+        rule.waitForIdle()
+        assertEquals("then it closes", null, model.over)
     }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun theDrawerOnTheXa1() { start(dark = true); openDrawer(); shoot("drawer-xa1") }
@@ -276,6 +281,45 @@ class ScreensTest : Outside {
         rule.onRoot().performTouchInput { swipeDown(startY = height * .3f, endY = height * .7f) }
         rule.waitForIdle()
         assertEquals(null, model.over)
+    }
+
+    @Test fun aMenuCannotBeTappedTwice() {
+        start()
+        hold("Notes")
+        val at = rule.onNodeWithText("New note").fetchSemanticsNode().boundsInRoot.center
+        rule.mainClock.autoAdvance = false
+        repeat(3) { rule.onRoot().performTouchInput { click(at) }; rule.mainClock.advanceTimeBy(32) }
+        assertEquals(listOf("new note"), device.done)
+        rule.mainClock.autoAdvance = true
+    }
+
+    @Test fun iconsGlideToTheirPlace() {
+        start()
+        val before = icon("Settings").fetchSemanticsNode().boundsInRoot.left
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { model.change { it.remove("Gallery") }; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+        val steps = (1..6).map {
+            rule.mainClock.advanceTimeBy(32)
+            if (it == 4) shoot("glide")
+            // Icons are drawn on the way, while their place for a finger is already the new one.
+            stage.gliding("Settings")
+        }
+        assertTrue("on the way: $steps", steps.count { it > 0f && it < 1f } >= 3)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(0f, stage.gliding("Settings"))
+        assertTrue("one place to the left, or a row up", icon("Settings").fetchSemanticsNode().boundsInRoot.left != before)
+    }
+
+    @Test fun homeComesBackWhole() {
+        start()
+        openDrawer()
+        icon("Notes").performClick()
+        rule.runOnIdle { stage.left() }
+        rule.waitForIdle()
+        assertTrue("nothing stays half visible", !stage.arriving && !stage.quiet)
+        icon("Settings").assertIsDisplayed()
+        shoot("back-home")
     }
 
     @Test fun searches() {

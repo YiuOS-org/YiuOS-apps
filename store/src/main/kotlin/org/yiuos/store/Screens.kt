@@ -1,12 +1,28 @@
 package org.yiuos.store
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,6 +73,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.Dp
@@ -70,6 +87,7 @@ import kotlinx.coroutines.Dispatchers
 import org.yiuos.shared.*
 import org.yiuos.store.core.App
 import org.yiuos.store.core.AppRow
+import org.yiuos.store.core.GitHub
 import org.yiuos.store.core.Release
 import org.yiuos.store.core.Repo
 import org.yiuos.store.core.SignIn
@@ -91,9 +109,12 @@ interface Outside {
 class Desk(val store: Store, val scope: CoroutineScope, val outside: Outside, private val way: MutableList<String>) {
     val screen get() = way.last()
     val deep get() = way.size > 1
-    fun go(to: String) { if (way.last() != to) way += to }
-    fun tab(to: String) { way.clear(); way += "Home"; if (to != "Home") way += to }
-    fun back() { if (deep) way.removeAt(way.lastIndex) }
+    /** Which way the last change of screens went, for the animation. Null between tabs. */
+    var forward: Boolean? = null
+        private set
+    fun go(to: String) { if (way.last() != to) { forward = true; way += to } }
+    fun tab(to: String) { forward = null; way.clear(); way += "Home"; if (to != "Home") way += to }
+    fun back() { if (deep) { forward = if (screen in Tabs) null else false; way.removeAt(way.lastIndex) } }
     /** The name of the screen that Back leads to. */
     val before: String get() = way.getOrNull(way.lastIndex - 1).orEmpty().let { if (it == "Home" || it.isEmpty()) "Store" else if (it.startsWith("App ") || it.startsWith("Project ")) "Back" else it }
 
@@ -114,11 +135,21 @@ fun StoreScreens(store: Store, scope: CoroutineScope, outside: Outside, asked: M
     LaunchedEffect(asked.value) { asked.value?.let { desk.tab(it); asked.value = null } }
     BackHandler(desk.deep, desk::back)
 
-    val tab = desk.screen in Tabs
-    Column(Modifier.fillMaxSize().background(Yiu.colors.background)) {
-        Box(Modifier.weight(1f)) {
-            val screen = desk.screen
-            kept.SaveableStateProvider(screen) {
+    val bar = desk.screen in Tabs && !WindowInsets.isImeVisible
+    val below = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(Modifier.fillMaxSize().background(Yiu.colors.background)) {
+        AnimatedContent(
+            desk.screen, Modifier.fillMaxSize(), label = "screen",
+            transitionSpec = {
+                when (val forward = desk.forward) {
+                    null -> Motion.tabIn togetherWith Motion.tabOut
+                    // The screen that lies on top is the one that slides over the other.
+                    else -> (Motion.screenIn(forward) togetherWith Motion.screenOut(forward)).apply { targetContentZIndex = if (forward) 1f else -1f }
+                } using null
+            },
+        ) { screen ->
+            // The tabs lie over the screen, so that they can slide away without moving anything else.
+            Box(Modifier.fillMaxSize().background(Yiu.colors.background).padding(bottom = below + if (screen in Tabs && !WindowInsets.isImeVisible) 63.dp else 0.dp)) { kept.SaveableStateProvider(screen) {
                 when {
                     screen == "Home" -> HomeScreen(desk, shelf)
                     screen == "Browse" -> BrowseScreen(desk, shelf)
@@ -129,15 +160,20 @@ fun StoreScreens(store: Store, scope: CoroutineScope, outside: Outside, asked: M
                     screen.startsWith("App ") -> AppScreen(desk, shelf, screen.removePrefix("App "))
                     screen.startsWith("Project ") -> ProjectScreen(desk, shelf, Repo.parse(screen.removePrefix("Project "))!!)
                 }
+            } }
+        }
+        var last by remember { mutableStateOf("Home") }
+        if (desk.screen in Tabs) last = desk.screen
+        AnimatedVisibility(bar, Modifier.align(Alignment.BottomCenter), Motion.sheetIn, if (desk.screen in Tabs) ExitTransition.None else Motion.sheetOut, label = "tabs") {
+            Column {
+                BottomTabs(
+                    listOf(Tab("Home", Symbols.Store), Tab("Browse", Symbols.Browser), Tab("Installed", Symbols.Check, shelf.updates.size)),
+                    if (last == "GitHub") "Browse" else last,
+                    onSelect = desk::tab,
+                )
+                Spacer(Modifier.fillMaxWidth().height(below).background(Yiu.colors.surface))
             }
         }
-        if (tab && !WindowInsets.isImeVisible) BottomTabs(
-            listOf(Tab("Home", Symbols.Store), Tab("Browse", Symbols.Browser), Tab("Installed", Symbols.Check, shelf.updates.size)),
-            if (desk.screen == "GitHub") "Browse" else desk.screen,
-            onSelect = desk::tab,
-        )
-        if (tab) Spacer(Modifier.fillMaxWidth().background(Yiu.colors.surface).windowInsetsPadding(WindowInsets.navigationBars))
-        else Spacer(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars))
     }
 }
 
@@ -167,6 +203,20 @@ private fun Notes(desk: Desk, shelf: Shelf) {
 
 // Rows and buttons
 
+/** How far a download is. Turns while Android installs the file. */
+@Composable
+private fun Ring(part: Float?) {
+    val done = animateFloatAsState(part ?: .3f, Motion.soft(), label = "ring")
+    val turn = if (part == null) rememberInfiniteTransition(label = "turn").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "turn") else null
+    val (track, ink) = Yiu.colors.control to Yiu.colors.accentInk
+    val words = if (part == null) "Installing" else "Downloading ${(part * 100).roundToInt()}%"
+    Canvas(Modifier.padding(horizontal = 23.dp, vertical = 9.dp).size(30.dp).pop().semantics { contentDescription = words }) {
+        val line = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round)
+        drawCircle(track, style = line)
+        drawArc(ink, -90f + (turn?.value ?: 0f), 360 * done.value.coerceIn(.02f, 1f), false, style = line)
+    }
+}
+
 /** Get, Update or Open, or how far the download is. */
 @Composable
 private fun RowButton(desk: Desk, shelf: Shelf, row: AppRow) {
@@ -176,8 +226,7 @@ private fun RowButton(desk: Desk, shelf: Shelf, row: AppRow) {
     val here = remember(shelf, row.id) { desk.store.platform.installed(row.id) != null }
     val opens = remember(shelf, row.id) { here && desk.store.platform.canOpen(row.id) }
     when {
-        now is Work.Downloading -> Label("${(now.part * 100).roundToInt()}%", Yiu.button, Yiu.colors.muted, Modifier.padding(horizontal = 16.dp))
-        now is Work.Installing -> Label("Installing", Yiu.button, Yiu.colors.muted)
+        now is Work.Downloading || now is Work.Installing -> Ring((now as? Work.Downloading)?.part)
         update -> PillButton("Update", row.name, main = true) { desk.get(row) }
         here -> if (opens) PillButton("Open", row.name) { desk.outside.open(row.id) }
         row.works -> PillButton("Get", row.name) { desk.get(row) }
@@ -214,10 +263,14 @@ private fun AppLine(desk: Desk, shelf: Shelf, row: AppRow, last: Boolean, from: 
 ) {
     Label(row.name, Yiu.row, lines = 1)
     if (second.isNotEmpty()) Label(second, Yiu.second, Yiu.colors.muted, lines = 1)
-    if (from) desk.store.sources.find { it.id == row.source }?.let { Label(if (it.id == Sources.MAKER) "By the maker of YiuOS" else it.name, Yiu.text(13, 18, 600), Yiu.colors.muted, lines = 1) }
+    if (from) desk.store.sources.find { it.id == row.source }?.let { Label(if (it.id == Sources.MAKER) OWN else it.name, Yiu.text(13, 18, 600), Yiu.colors.muted, lines = 1) }
     if (!row.works) Label("Does not work on this phone", Yiu.second, Yiu.colors.muted)
     Failure(desk, row.id)
 }
+
+/** Keeps its words while the screen slides away. */
+@Composable
+private fun Back(desk: Desk) { val name = remember { desk.before }; BackLink(name, desk::back) }
 
 // Home
 
@@ -229,34 +282,63 @@ private fun HomeScreen(desk: Desk, shelf: Shelf) = Page {
     }
     Notes(desk, shelf)
     val own = shelf.rows.filter { it.source == Sources.MAKER }
-    own.firstOrNull { it.id == "com.scansfer.app" }?.let { Feature(desk, it) }
-    if (own.isNotEmpty()) {
-        SectionTitle("By the maker of YiuOS")
-        val rest = own.filter { it.id != "com.scansfer.app" }.ifEmpty { own }
-        YiuCard { rest.forEachIndexed { i, row -> AppLine(desk, shelf, row, i == rest.lastIndex) } }
+    own.firstOrNull { it.id == FEATURED }?.let { Feature(desk, it) }
+    shelf.own.firstOrNull { it.id == FEATURED }?.let { Feature(it) { desk.go("Project ${it.repo.path}") } }
+    if (own.isNotEmpty() || shelf.own.isNotEmpty()) {
+        SectionTitle(OWN)
+        val listed = own.filter { it.id != FEATURED }
+        val fromGitHub = shelf.own.filter { it.id != FEATURED }
+        if (listed.isNotEmpty() || fromGitHub.isNotEmpty()) YiuCard(Modifier.appear(1)) {
+            listed.forEachIndexed { i, row -> AppLine(desk, shelf, row, i == listed.lastIndex && fromGitHub.isEmpty()) }
+            fromGitHub.forEachIndexed { i, app -> OwnLine(desk, shelf, app, i == fromGitHub.lastIndex) }
+        }
     }
     if (shelf.recommended.isNotEmpty()) {
         SectionTitle("Recommended apps")
-        YiuCard { shelf.recommended.forEachIndexed { i, row -> AppLine(desk, shelf, row, i == shelf.recommended.lastIndex) } }
+        YiuCard(Modifier.appear(2)) { shelf.recommended.forEachIndexed { i, row -> AppLine(desk, shelf, row, i == shelf.recommended.lastIndex) } }
     }
+}
+
+private const val OWN = "By the developer of YiuOS"
+private const val FEATURED = "com.scansfer.app"
+
+@Composable
+private fun OwnLine(desk: Desk, shelf: Shelf, app: Own, last: Boolean, second: String = app.summary) = RowFrame(
+    last, { desk.go("Project ${app.repo.path}") }, { AppPicture(null, app.name, own = app) }, { ProjectButton(desk, shelf, app.repo) },
+) {
+    Label(app.name, Yiu.row, lines = 1)
+    Label(second, Yiu.second, Yiu.colors.muted, lines = 1)
+    Failure(desk, app.repo.path)
 }
 
 @Composable
 private fun Feature(desk: Desk, row: AppRow) {
     val app by produceState<App?>(null, row) { value = desk.store.app(row.source, row.id) }
-    Box(Modifier.fillMaxWidth().height(186.dp).clip(CardShape).background(Color(0xFF123C6B))) {
+    Feature(row.name, { desk.go("App ${row.id}") }) {
         app?.screens?.getOrNull(1)?.let { desk.link(it, row) }?.let { url ->
             rememberPicture(url, 400)?.let {
                 Image(it, null, Modifier.align(Alignment.TopEnd).padding(end = 18.dp, top = 20.dp).width(122.dp).fillMaxSize().clip(RoundedCornerShape(16.dp, 16.dp)), Alignment.TopCenter, ContentScale.FillWidth)
             }
         }
+    }
+}
+
+@Composable
+private fun Feature(app: Own, onOpen: () -> Unit) = Feature(app.name, onOpen) {
+    Image(painterResource(app.picture), null, Modifier.align(Alignment.CenterEnd).padding(end = 24.dp).size(112.dp).clip(IconShape))
+}
+
+@Composable
+private fun Feature(name: String, onOpen: () -> Unit, picture: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.appear().fillMaxWidth().height(186.dp).clip(CardShape).background(Color(0xFF123C6B))) {
+        picture()
         Column(Modifier.padding(18.dp).width(158.dp).fillMaxSize(), Arrangement.SpaceBetween) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Label(row.name, Yiu.text(23, 28, 600), Color.White)
+                Label(name, Yiu.text(23, 28, 600), Color.White)
                 Label("Send files by camera. No Wi-Fi, no cable.", Yiu.text(15, 20), Color.White)
             }
             Box(
-                Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(Color.White).clickable(role = Role.Button) { desk.go("App ${row.id}") }.padding(horizontal = 22.dp),
+                Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(Color.White).clickable(role = Role.Button, onClick = onOpen).padding(horizontal = 22.dp),
                 Alignment.Center,
             ) { Label("Read more", Yiu.button, Color(0xFF123C6B)) }
         }
@@ -282,7 +364,7 @@ private fun <T> LazyListScope.cardRows(items: List<T>, key: (T) -> Any, row: @Co
     val top = if (i == 0) 24.dp else 0.dp
     val bottom = if (i == items.lastIndex) 24.dp else 0.dp
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Yiu.colors.surface)
+        Modifier.animateItem(tween(Motion.QUICK), Motion.soft(), tween(90)).fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Yiu.colors.surface)
             .padding(start = 16.dp, end = 16.dp, top = if (i == 0) 4.dp else 0.dp, bottom = if (i == items.lastIndex) 4.dp else 0.dp),
     ) { row(item, i == items.lastIndex) }
 }
@@ -338,6 +420,10 @@ private fun GitHubScreen(desk: Desk, shelf: Shelf) {
                     if (repo != null) desk.go("Project ${repo.path}") else { ask = words.trim(); tries++ }
                 }
                 Label("Apps straight from their makers. Nobody checks them first.", Yiu.text(15, 21), Yiu.colors.muted, Modifier.padding(horizontal = 6.dp, vertical = 14.dp))
+                if (desk.store.signIn.available && !signedIn) {
+                    LinkCard("Sign in to GitHub", "Optional. Shows apps you starred.") { desk.go("SignIn") }
+                    Spacer(Modifier.height(14.dp))
+                }
                 if (found == null) Label("Searching", Yiu.text(15, 21), Yiu.colors.muted, Modifier.padding(horizontal = 6.dp))
                 problem?.let { Label(it, color = Yiu.colors.danger, modifier = Modifier.padding(6.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
                 if (found?.isEmpty() == true && problem == null) Label("Nothing found. Try another word, or paste a link.", modifier = Modifier.padding(6.dp))
@@ -350,9 +436,6 @@ private fun GitHubScreen(desk: Desk, shelf: Shelf) {
                 Failure(desk, repo.path)
             }
         }
-        if (desk.store.signIn.available && !signedIn) item("sign in") {
-            Column { Spacer(Modifier.height(12.dp)); LinkCard("Sign in to GitHub", "Optional. Shows apps you starred.") { desk.go("SignIn") } }
-        }
     }
 }
 
@@ -360,13 +443,15 @@ private fun GitHubScreen(desk: Desk, shelf: Shelf) {
 private fun ProjectButton(desk: Desk, shelf: Shelf, repo: Repo) {
     val work by desk.store.work.collectAsState()
     val record = shelf.installed.find { it.repo.equals(repo.path, true) }
+    val name = shelf.own.find { it.repo == repo }?.name ?: repo.name
     when (val now = work[repo.path]) {
-        is Work.Downloading -> Label("${(now.part * 100).roundToInt()}%", Yiu.button, Yiu.colors.muted, Modifier.padding(horizontal = 16.dp))
-        is Work.Installing -> Label("Installing", Yiu.button, Yiu.colors.muted)
+        is Work.Downloading, is Work.Installing -> Ring((now as? Work.Downloading)?.part)
         else -> when {
-            record == null -> PillButton("Get", repo.name) { desk.get(repo) }
-            shelf.updates.any { it.id == record.id } -> PillButton("Update", repo.name, main = true) { desk.get(repo) }
-            else -> PillButton("Open", repo.name) { desk.outside.open(record.id) }
+            record == null && repo.path in shelf.soon -> Label("Coming soon", Yiu.second, Yiu.colors.muted)
+            record == null -> PillButton("Get", name) { desk.get(repo) }
+            shelf.updates.any { it.id == record.id } -> PillButton("Update", name, main = true) { desk.get(repo) }
+            // A keyboard has no screen of its own to open.
+            else -> if (remember(shelf, record.id) { desk.store.platform.canOpen(record.id) }) PillButton("Open", name) { desk.outside.open(record.id) }
         }
     }
 }
@@ -374,10 +459,10 @@ private fun ProjectButton(desk: Desk, shelf: Shelf, repo: Repo) {
 // One app
 
 @Composable
-private fun AppHead(icon: String?, name: String, second: String) = Row(
+private fun AppHead(icon: String?, name: String, second: String, own: Own? = null) = Row(
     Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 18.dp), Arrangement.spacedBy(15.dp), Alignment.CenterVertically,
 ) {
-    AppPicture(icon, name, 80.dp)
+    AppPicture(icon, name, 80.dp, own)
     Column {
         Label(name, Yiu.text(28, 33, 600, (-0.5).sp))
         Label(second, Yiu.text(15, 20), Yiu.colors.muted)
@@ -390,8 +475,8 @@ private fun MainButton(desk: Desk, shelf: Shelf, key: String, id: String?, updat
     val work by desk.store.work.collectAsState()
     val here = remember(shelf, id) { id != null && desk.store.platform.installed(id) != null }
     when (val now = work[key]) {
-        is Work.Downloading -> WideButton("Downloading ${(now.part * 100).roundToInt()}%", main = false) {}
-        is Work.Installing -> WideButton("Installing", main = false) {}
+        is Work.Downloading -> WideButton("Downloading ${(now.part * 100).roundToInt()}%", main = false, part = now.part) {}
+        is Work.Installing -> WideButton("Installing", main = false, part = 1f) {}
         else -> when {
             here && update -> WideButton("Update", onClick = onGet)
             here -> if (desk.store.platform.canOpen(id!!)) WideButton("Open") { desk.outside.open(id) }
@@ -417,7 +502,7 @@ private fun WhoSees(name: String, second: String, last: Boolean = true) = FactRo
 
 @Composable
 private fun AppScreen(desk: Desk, shelf: Shelf, id: String) = Page {
-    BackLink(desk.before, desk::back)
+    Back(desk)
     val row = shelf.rows.find { it.id == id }
     if (row == null) Label("This app is no longer in the lists.", modifier = Modifier.padding(6.dp)) else AppDetails(desk, shelf, row)
 }
@@ -486,25 +571,32 @@ private fun LongText(text: String) {
 
 @Composable
 private fun ProjectScreen(desk: Desk, shelf: Shelf, repo: Repo) = Page {
-    BackLink(desk.before, desk::back)
+    Back(desk)
     var problem by remember { mutableStateOf<String?>(null) }
     val about by produceState(repo, repo) { try { value = withContext(Dispatchers.IO) { desk.store.gitHub.repo(repo) } } catch (e: StoreError) { problem = e.message } catch (_: IOException) { problem = "No connection. Try again when you are online." } }
     val release by produceState<Release?>(null, repo) { try { value = desk.store.release(repo) } catch (e: StoreError) { problem = e.message } catch (_: IOException) { problem = "No connection. Try again when you are online." } }
-    AppHead(null, about.name, "by ${about.owner}, from GitHub")
-    WarningCard("Nobody checked this app. Install it only if you trust its maker.")
-    Spacer(Modifier.height(14.dp))
+    val own = shelf.own.find { it.repo == repo }
+    if (own != null) AppHead(null, own.name, OWN, own)
+    else {
+        AppHead(null, about.name, "by ${about.owner}, from GitHub")
+        WarningCard("Nobody checked this app. Install it only if you trust its maker.")
+        Spacer(Modifier.height(14.dp))
+    }
     val record = shelf.installed.find { it.repo.equals(repo.path, true) }
     when {
         release != null || record != null -> MainButton(desk, shelf, repo.path, record?.id, shelf.updates.any { it.id == record?.id }, true) { desk.get(repo) }
+        own != null && problem == GitHub.NO_APP -> Label("Coming soon. The developer has not published it yet.", Yiu.body, Yiu.colors.muted, Modifier.padding(6.dp))
         problem != null -> Label(problem!!, color = Yiu.colors.danger, modifier = Modifier.padding(6.dp).semantics { liveRegion = LiveRegionMode.Polite })
         else -> Label("Looking for the newest version", color = Yiu.colors.muted, modifier = Modifier.padding(6.dp))
     }
-    if (about.description.isNotEmpty()) Label(about.description, modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 16.dp))
-    release?.let { Label("Version ${it.name.removePrefix("v")}, ${(it.asset.size + 500_000) / 1_000_000} MB", Yiu.second, Yiu.colors.muted, Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp)) }
+    val text = own?.about ?: about.description
+    if (text.isNotEmpty()) Label(text, modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 16.dp))
+    release?.let { Label("Version ${it.name.substringAfterLast("-v").removePrefix("v")}, ${(it.asset.size + 500_000) / 1_000_000} MB", Yiu.second, Yiu.colors.muted, Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp)) }
     SectionTitle("Before it installs")
     YiuCard {
         FactRow(Symbols.Check, "The file is checked", "It must match the file GitHub lists")
-        FactRow(Symbols.Lock, "Its key is remembered", "An update from someone else will not install")
+        if (own?.signer != null) FactRow(Symbols.Lock, "Only from the developer", "A file signed by anyone else will not install")
+        else FactRow(Symbols.Lock, "Its key is remembered", "An update from someone else will not install")
         WhoSees("Who sees the download", "GitHub sees your internet address, and your account if you signed in")
     }
     SectionTitle("More")
@@ -542,7 +634,9 @@ private fun InstalledScreen(desk: Desk, shelf: Shelf) = Page {
 private fun InstalledLine(desk: Desk, shelf: Shelf, record: org.yiuos.store.core.Record, second: String, last: Boolean) {
     val row = shelf.rows.find { it.id == record.id }
     val repo = record.repo?.let(Repo::parse)
+    val own = shelf.own.find { it.repo == repo }
     when {
+        own != null -> OwnLine(desk, shelf, own, last, second)
         repo != null -> RowFrame(last, { desk.go("Project ${repo.path}") }, { AppPicture(null, repo.name) }, { ProjectButton(desk, shelf, repo) }) {
             Label(repo.name, Yiu.row, lines = 1)
             Label(second, Yiu.second, Yiu.colors.muted)
@@ -567,14 +661,14 @@ private fun AutomaticRow(desk: Desk) {
 @Composable
 private fun SettingsScreen(desk: Desk, shelf: Shelf) = Page {
     val settings = desk.store.settings
-    BackLink(desk.before, desk::back)
+    Back(desk)
     ScreenTitle("Store settings")
     YiuCard { AutomaticRow(desk) }
     SectionTitle("Where apps come from")
     YiuCard {
         val words = mapOf(Sources.MAKER to "Scansfer, Yoinker and more", Sources.FDROID to "Open-source apps", Sources.IZZY to "More open-source apps")
         for (source in desk.store.sources) SourceRow(desk, source.id, source.name, words[source.id].orEmpty())
-        SourceRow(desk, Sources.GITHUB, "GitHub", "Used only when you use its apps", last = true)
+        SourceRow(desk, Sources.GITHUB, "GitHub", if (desk.store.shelf.value.own.isEmpty()) "Used only when you use its apps" else "The developer's apps, and others you look for", last = true)
     }
     if (desk.store.signIn.available) {
         SectionTitle("GitHub account")
@@ -601,7 +695,7 @@ private fun SourceRow(desk: Desk, id: String, name: String, second: String, last
 
 @Composable
 private fun SignInScreen(desk: Desk) = Page {
-    BackLink(desk.before, desk::back)
+    Back(desk)
     ScreenTitle("Sign in to GitHub")
     Label("You do not need this to get apps. It adds your starred apps and lets you search more often.", modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 16.dp))
     var code by remember { mutableStateOf<SignIn.Code?>(null) }

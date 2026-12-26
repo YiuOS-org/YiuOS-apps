@@ -18,9 +18,9 @@ object Sources {
         "3bf0d6abfeae2f401707b6d966be743bf0eee49c2561b9ba39073711f628937a",
     )
 
-    /** The maker's list, once its key exists. In order: the first source that has an app wins. */
+    /** The developer's list, once its key exists. In order: the first source that has an app wins. */
     fun all(makerFingerprint: String): List<Source> = listOfNotNull(
-        Source(MAKER, "The maker of YiuOS", "https://yiuos-org.github.io/YiuOS-Store/fdroid/repo", makerFingerprint)
+        Source(MAKER, "The developer of YiuOS", "https://yiuos-org.github.io/YiuOS-Store/fdroid/repo", makerFingerprint)
             .takeIf { Regex("[0-9a-f]{64}").matches(makerFingerprint) },
         fdroid, izzy,
     )

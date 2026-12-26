@@ -19,5 +19,5 @@ object ApkCheck {
     /** What is known before the download. Everything, for a signed list. Only the key of the last version, for GitHub. */
     class Expected(val id: String?, val version: Long?, val signer: String?)
 
-    const val CHANGED_KEY = "This update comes from someone else, so it was not installed."
+    const val CHANGED_KEY = "This file comes from someone else, so it was not installed."
 }
