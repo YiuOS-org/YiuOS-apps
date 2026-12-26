@@ -173,14 +173,6 @@ fun WordsSheet(title: String, value: String, hint: String, lines: Int = 1, kind:
     WideButton(button, Modifier.padding(top = 12.dp)) { done(text.trim()) }
 }
 
-/** A field in a quiet box. */
-@Composable
-fun Field(name: String, value: String, hint: String, lines: Int = 1, kind: KeyboardType = KeyboardType.Text, modifier: Modifier = Modifier, secret: Boolean = false, change: (String) -> Unit) = BasicTextField(
-    value, change, modifier.fillMaxWidth().semantics { contentDescription = name }, textStyle = Yiu.text(17, 24).copy(color = Yiu.colors.ink), singleLine = lines == 1, minLines = lines, cursorBrush = SolidColor(Yiu.colors.accentInk),
-    keyboardOptions = KeyboardOptions(if (kind == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, kind == KeyboardType.Text, kind), visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-    decorationBox = { field -> Box(Modifier.clip(RoundedCornerShape(18.dp)).background(Yiu.colors.control).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 13.dp), Alignment.CenterStart) { if (value.isEmpty()) Label(hint, Yiu.text(17, 24), Yiu.colors.muted, Modifier.clearAndSetSemantics { }); field() } },
-)
-
 private val STICKERS = listOf("🎂", "🎉", "🎁", "❤️", "⭐", "🔥", "☀️", "🌧️", "❄️", "🌙", "🎄", "🐣", "✈️", "🚗", "🚌", "🚢", "🏖️", "⛰️", "🏠", "🔑", "🍽️", "☕", "🍕", "🍻", "🛒", "💊", "🦷", "🏥", "💪", "⚽", "🏀", "🏊", "🚴", "🎬", "🎵", "🎮", "📚", "🎓", "💼", "💻", "📞", "💶", "🧾", "🧹", "🪴", "🐶", "🐱", "👶")
 
 // Writing an event

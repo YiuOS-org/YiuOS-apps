@@ -10,8 +10,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.font.Font
+import android.content.Context
+import android.graphics.Typeface
+import androidx.compose.ui.text.font.AndroidFont
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontLoadingStrategy
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -51,11 +55,22 @@ val DarkColors = YiuColors(
     accent = Color(0xFFB53E0C), accentInk = Color(0xFFFF9A66), danger = Color(0xFFFF9D92),
 )
 
+/** Figtree in one thickness. Letters it does not have, like Greek, come from Android in the same thickness. */
 @OptIn(ExperimentalTextApi::class)
-private fun weight(weight: Int) = Font(
-    R.font.figtree, FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
+private class Cut(override val weight: FontWeight) : AndroidFont(FontLoadingStrategy.Blocking, Cutter, FontVariation.Settings()) {
+    override val style = FontStyle.Normal
+    override fun equals(other: Any?) = other is Cut && other.weight == weight
+    override fun hashCode() = weight.hashCode()
+}
+private object Cutter : AndroidFont.TypefaceLoader {
+    override fun loadBlocking(context: Context, font: AndroidFont): Typeface {
+        val thick = font.weight.weight
+        val file = android.graphics.fonts.Font.Builder(context.resources, R.font.figtree).setWeight(thick).setFontVariationSettings("'wght' $thick").build()
+        return Typeface.CustomFallbackBuilder(android.graphics.fonts.FontFamily.Builder(file).build()).setStyle(android.graphics.fonts.FontStyle(thick, android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT)).setSystemFallback("sans-serif").build()
+    }
+    override suspend fun awaitLoad(context: Context, font: AndroidFont) = loadBlocking(context, font)
+}
+private fun weight(weight: Int) = Cut(FontWeight(weight))
 
 val Figtree = FontFamily(weight(400), weight(500), weight(600), weight(700))
 
