@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import org.yiuos.shared.AppIcons
 import org.yiuos.shared.R as Look
+import java.io.File
 import java.time.LocalDate
 
 class Person(val name: String, val number: String)
@@ -50,6 +51,8 @@ interface Device {
     fun apps(): List<Entry>
     fun usual(apps: List<Entry>): Map<String, String>
     fun icon(id: String): ImageBitmap?
+    /** Deletes the kept icons of apps that were removed long ago. */
+    fun tidyIcons() {}
     /** The icon, if it was read before. Without this, icons would be empty for a moment. */
     fun ready(id: String): ImageBitmap? = null
     /** Opens an app. [area] is its icon, and [how] the animation. */
@@ -117,12 +120,21 @@ class AndroidDevice(private val context: Context) : Device {
         val picture = when {
             own == AppIcons.Calendar -> calendar(context, LocalDate.now().dayOfMonth)
             own != null -> BitmapFactory.decodeResource(context.resources, own.picture)
-            else -> shaped(app.getIcon(0) ?: return null)
+            else -> {
+                val version = version(app)
+                shelf.get(id, version) ?: IconMaker.make(app.getIcon(0) ?: return null).also { shelf.put(id, version, it) }
+            }
         }
         val marked = if (app.user == Process.myUserHandle()) picture
         else packages.getUserBadgedIcon(BitmapDrawable(context.resources, picture), app.user).let { icon -> draw { icon.setBounds(0, 0, SIZE, SIZE); icon.draw(it) } }
         return marked.asImageBitmap().also { icons.put(key, it) }
     }
+
+    private val shelf = IconShelf(File(context.filesDir, "icons"))
+    private fun version(app: LauncherActivityInfo): Long =
+        try { packages.getPackageInfo(app.componentName.packageName, 0).longVersionCode } catch (_: PackageManager.NameNotFoundException) { 0 } // only in the work profile
+
+    override fun tidyIcons() { if (seen.isNotEmpty()) shelf.tidy(launcher.profiles.flatMap { user -> launcher.getActivityList(null, user) }.map { it.id() }.toSet()) }
 
     fun forgetIcons() = icons.evictAll()
 
@@ -231,20 +243,6 @@ class AndroidDevice(private val context: Context) : Device {
         const val SIZE = 192
 
         private fun draw(job: (Canvas) -> Unit) = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888).also { job(Canvas(it)) }
-
-        /** Gives every icon the same size. The screen rounds the corners. */
-        fun shaped(icon: Drawable): Bitmap = draw { canvas ->
-            if (icon is AdaptiveIconDrawable) {
-                // The outer part of these icons is only for movement.
-                val edge = SIZE / 4
-                for (layer in listOfNotNull(icon.background, icon.foreground)) { layer.setBounds(-edge, -edge, SIZE + edge, SIZE + edge); layer.draw(canvas) }
-            } else {
-                canvas.drawColor(android.graphics.Color.WHITE)
-                val edge = SIZE / 7
-                icon.setBounds(edge, edge, SIZE - edge, SIZE - edge)
-                icon.draw(canvas)
-            }
-        }
 
         /** The Calendar icon with today's date. */
         fun calendar(context: Context, day: Int): Bitmap {

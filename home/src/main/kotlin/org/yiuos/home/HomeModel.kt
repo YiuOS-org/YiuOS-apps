@@ -48,7 +48,10 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
         apps = list.associateBy { it.id }
         look++
         change { old.sync(ids) }
+        launch(io) { device.tidyIcons() }
     }
+
+    fun tidy() = scope.launch(io) { device.tidyIcons() }
 
     fun change(job: (Layout) -> Layout) {
         val new = job(layout ?: Layout()).let { changed -> room?.let(changed::settle) ?: changed }

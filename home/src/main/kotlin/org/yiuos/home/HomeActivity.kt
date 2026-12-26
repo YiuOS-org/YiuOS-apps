@@ -88,7 +88,14 @@ class HomeActivity : ComponentActivity(), Outside {
         }
     }
 
-    override fun onStart() { super.onStart(); host.startListening() }
+    private var day = 0L
+    override fun onStart() {
+        super.onStart()
+        host.startListening()
+        // Home can run for weeks, so old icons are looked for once a day.
+        val today = System.currentTimeMillis() / 86_400_000
+        if (today != day) { day = today; model.tidy() }
+    }
     override fun onStop() { super.onStop(); host.stopListening(); stage.left() }
 
     /** The Home button, while Home is already open. */
