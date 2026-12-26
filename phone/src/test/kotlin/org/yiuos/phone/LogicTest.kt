@@ -1,5 +1,7 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Keys
+import org.yiuos.shared.Numbers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

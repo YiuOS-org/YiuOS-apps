@@ -1,5 +1,7 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.plain
+import org.yiuos.shared.Numbers
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -15,8 +17,8 @@ data class Person(
 ) {
     val shown get() = name.ifBlank { numbers.firstOrNull()?.text ?: mails.firstOrNull()?.text ?: "No name" }
     val letter get() = shown.trim().first().let { if (it.isLetter()) plain("$it").uppercase() else "#" }
-    val color get() = colors[Math.floorMod(shown.hashCode(), colors.size)]
-    companion object { val colors = listOf(0xFFB53E0C, 0xFF2F6FD6, 0xFF8A5BD1, 0xFF23895A, 0xFFD0394A, 0xFF8F660A, 0xFF46386F).map { it.toInt() } }
+    val color get() = org.yiuos.shared.Faces.color(shown)
+    companion object { val colors = org.yiuos.shared.Faces.colors }
 }
 
 enum class Way { In, Out, Missed, Declined, Stopped }

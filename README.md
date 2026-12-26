@@ -11,6 +11,7 @@ The apps that come with [YiuOS](https://github.com/YiuOS-org/YiuOS). They also r
 | `clock` | Alarms, sleep, world clock, stopwatch and timers. It uses the internet only for the weather, and only after you say yes |
 | `calendar` | Events, to-dos and birthdays, holidays worked out on the phone. It uses the internet only for calendars on your own server or at an address, if you add one |
 | `phone` | Calls, contacts and blocked callers. It has no internet permission |
+| `messages` | Texts and picture messages, codes, and a warning about links that are not what they say. It has no internet permission |
 | `shared` | The look all apps share |
 
 ## Build

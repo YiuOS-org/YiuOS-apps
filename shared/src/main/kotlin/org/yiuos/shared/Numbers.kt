@@ -1,4 +1,4 @@
-package org.yiuos.phone
+package org.yiuos.shared
 
 import java.text.Normalizer
 
