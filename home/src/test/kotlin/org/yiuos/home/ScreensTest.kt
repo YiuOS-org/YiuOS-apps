@@ -202,6 +202,82 @@ class ScreensTest : Outside {
         assertTrue("there is no menu in search", model.over !is Over.Menu)
     }
 
+    private fun openDrawer() { rule.onRoot().performTouchInput { swipeUp(startY = height * .7f, endY = height * .3f) }; rule.waitForIdle() }
+    private fun shows(vararg names: String) = names.forEach { icon(it).assertIsDisplayed() }
+
+    @Test fun theDrawerSortsByColour() {
+        start()
+        openDrawer()
+        rule.onNodeWithText("Apps").assertIsDisplayed()
+        shows("Aurora", "Browser", "Calculator", "Weather")
+        shoot("drawer")
+        rule.onNodeWithContentDescription("Blue apps").performClick()
+        shoot("drawer-blue")
+        rule.onNodeWithText("3 apps").assertIsDisplayed()
+        shows("Browser", "Messages", "Weather")
+        icon("Notes").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Orange apps").performClick()
+        rule.onNodeWithText("1 app").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Orange apps").performClick() // again: all apps
+        shows("Notes")
+        rule.onNodeWithContentDescription("Red apps").performClick()
+        rule.onNodeWithContentDescription("Show all apps").performClick()
+        icon("Notes").performClick()
+        assertEquals(listOf("open Notes"), device.done)
+        assertEquals("the drawer closes", null, model.over)
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun theDrawerOnTheXa1() { start(dark = true); openDrawer(); shoot("drawer-xa1") }
+
+    @Test @Config(fontScale = 1.6f) fun theDrawerWithLargeText() { start(); openDrawer(); shoot("drawer-large"); rule.onNodeWithContentDescription("Purple apps").performClick(); shoot("drawer-large-purple") }
+
+    @Test fun onlyColoursThatAreThere() {
+        device.there = listOf("Phone", "Store")
+        start()
+        openDrawer()
+        rule.onAllNodes(hasContentDescription(" apps", substring = true)).assertCountEquals(2)
+        rule.onNodeWithContentDescription("Green apps").performClick()
+        device.there = listOf("Store")
+        rule.runOnIdle { model.refresh() }
+        rule.waitForIdle()
+        shows("Store") // the last green app is gone, so all apps are shown
+    }
+
+    @Test fun drawerAppsHaveAMenu() {
+        start()
+        openDrawer()
+        hold("Notes")
+        shoot("drawer-menu")
+        rule.onNodeWithText("New note").assertIsDisplayed()
+        rule.onNodeWithText("Remove from Home").performClick()
+        rule.waitForIdle()
+        assertTrue(!model.layout!!.holds("Notes"))
+        assertEquals("back in the drawer", Over.Drawer, model.over)
+        hold("Notes")
+        rule.onNodeWithText("Add to Home").performClick()
+        rule.waitForIdle()
+        assertTrue(model.layout!!.holds("Notes"))
+    }
+
+    @Test fun dragsAnAppOutOfTheDrawer() {
+        start()
+        rule.runOnIdle { model.change { it.remove("Notes") } }
+        val to = center("Settings") - Offset(70f, 0f)
+        openDrawer()
+        drag("Notes", to, "drawer-drag")
+        assertEquals(null, model.over)
+        assertEquals(1, model.layout!!.pages.sumOf { page -> page.items.count { it.id == "Notes" } })
+        assertTrue("on the first page: ${first()}", "Notes" in first())
+    }
+
+    @Test fun theDrawerClosesDownwards() {
+        start()
+        openDrawer()
+        rule.onRoot().performTouchInput { swipeDown(startY = height * .3f, endY = height * .7f) }
+        rule.waitForIdle()
+        assertEquals(null, model.over)
+    }
+
     @Test fun searches() {
         start()
         rule.onNodeWithText("Search").performClick()

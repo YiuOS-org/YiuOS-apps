@@ -3,6 +3,7 @@ package org.yiuos.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,7 @@ sealed interface Over {
     data class InFolder(val id: String) : Over
     data class AddTo(val folder: String) : Over
     data object Searching : Over
+    data object Drawer : Over
     data class Menu(val kind: Char, val id: String) : Over
     data object HomeMenu : Over
     data class Widgets(val packageName: String?) : Over
@@ -31,6 +33,9 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
     var over by mutableStateOf<Over?>(null)
     /** Grows when icons may have changed. */
     var look by mutableStateOf(0)
+        private set
+    /** The colour of every icon, once the app drawer was opened. */
+    var shades by mutableStateOf(emptyMap<String, Shade>())
         private set
     internal var toFirstPage: () -> Unit = {}
     private var room: Room? = null
@@ -62,6 +67,15 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
         room = new
         if (layout != null) change { it }
     }
+
+    /** Looks at the icons. They are read in the background, because there may be hundreds. */
+    suspend fun findShades() {
+        val ids = apps.keys
+        shades = withContext(io) { ids.mapNotNull { id -> device.icon(id)?.let { id to Shade.of(it.asAndroidBitmap()) } }.toMap() }
+    }
+
+    /** Closes what lies on top. A menu in the app drawer goes back to the drawer. */
+    fun back() { over = if ((over as? Over.Menu)?.kind == 'a') Over.Drawer else null }
 
     fun name(id: String) = apps[id]?.name.orEmpty()
 }

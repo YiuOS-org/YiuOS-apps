@@ -147,4 +147,20 @@ class LogicTest {
         )) assertEquals(sum, answer, Sums.answer(sum))
         for (not in listOf("", "5", "-5", "notes", "2+", "(2+3", "2+3)", "1/0", "1..2+3", "a+b", "2310-555-123", "+30-210", "9^99999", "2^0.5", "*", "25-12-2026", "()+1", "1 2+3")) assertNull(not, Sums.answer(not))
     }
+
+    @Test fun sortsTheIconsLikeTheDesign() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val groups = org.yiuos.shared.AppIcons.entries.groupBy({ Shade.of(android.graphics.BitmapFactory.decodeResource(context.resources, it.picture)) }, { it.name })
+        assertEquals(mapOf(
+            Shade.Red to listOf("Calendar", "Music", "Recorder"), Shade.Orange to listOf("Store"), Shade.Yellow to listOf("Files", "Notes"),
+            Shade.Green to listOf("Phone", "Gallery"), Shade.Blue to listOf("Messages", "Browser", "Weather"), Shade.Purple to listOf("Themes"),
+            Shade.Grey to listOf("Camera", "Settings", "Calculator", "Clock"),
+        ), groups)
+    }
+
+    @Test fun everyIconHasAShade() {
+        fun plain(color: Long) = Shade.of(android.graphics.Bitmap.createBitmap(9, 40, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(color.toInt()) })
+        assertEquals(listOf(Shade.Grey, Shade.Grey, Shade.Grey, Shade.Red, Shade.Red, Shade.Blue),
+            listOf(plain(0), plain(0xFFFFFFFF), plain(0xFF000000), plain(0xFFFF0000), plain(0xFFFF0040), plain(0xFF0000FF)))
+    }
 }

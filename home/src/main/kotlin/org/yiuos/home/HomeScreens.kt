@@ -46,7 +46,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
@@ -85,7 +87,7 @@ interface Outside {
 /** A widget that can be added. */
 class Offer(val packageName: String, val app: String, val name: String, val kind: String, val wide: Boolean, val rows: Int, val picture: () -> ImageBitmap?)
 
-/** A thing on the screen that can be held or dropped on. Kinds: i icon on a page, d dock, f in the open folder, w widget. */
+/** A thing on the screen that can be held or dropped on. Kinds: i icon on a page, d dock, f in the open folder, w widget, a in the app drawer. */
 private class Spot(val kind: Char, val id: String, val page: Int, val index: Int, val area: Rect)
 
 private class Drag(val kind: Char, val id: String, at: Offset, val from: Rect) {
@@ -113,15 +115,16 @@ class Stage(val model: HomeModel, val outside: Outside) {
     internal fun put(kind: Char, id: String, page: Int, index: Int, area: Rect) { spots["$kind$page/$id"] = Spot(kind, id, page, index, area) }
     internal fun drop(kind: Char, id: String, page: Int) { spots.remove("$kind$page/$id") }
 
-    private fun spot(at: Offset, page: Int, kinds: String) = spots.values.firstOrNull { it.kind in kinds && (it.kind in "df" || it.page == page) && it.area.contains(at) }
+    private fun spot(at: Offset, page: Int, kinds: String) = spots.values.firstOrNull { it.kind in kinds && (it.kind in "dfa" || it.page == page) && it.area.contains(at) }
 
     /** The person held a finger at a place. Says whether that means something here. */
     internal fun hold(at: Offset, page: Int): Boolean {
         val inFolder = model.over is Over.InFolder
-        if (!inFolder && model.over != null) return false
-        val spot = spot(at, page, if (inFolder) "f" else "idw")
+        val inDrawer = model.over == Over.Drawer
+        if (!inFolder && !inDrawer && model.over != null) return false
+        val spot = spot(at, page, if (inFolder) "f" else if (inDrawer) "a" else "idw")
         if (spot == null) {
-            if (inFolder) return false
+            if (inFolder || inDrawer) return false
             model.over = Over.HomeMenu
         } else {
             menuAt = spot.area
@@ -186,7 +189,7 @@ class Stage(val model: HomeModel, val outside: Outside) {
     internal fun openApp(id: String) { model.over = null; model.device.open(id) }
 }
 
-private val LocalStage = staticCompositionLocalOf<Stage> { error("No stage") }
+internal val LocalStage = staticCompositionLocalOf<Stage> { error("No stage") }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -197,7 +200,7 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
     val haptics = LocalHapticFeedback.current
     val count by rememberUpdatedState((layout?.pages?.size ?: 1) + if (stage.dragging) 1 else 0)
     val pager = rememberPagerState { count }
-    BackHandler { if (model.over != null) model.over = null else scope.launch { pager.animateScrollToPage(0) } }
+    BackHandler { if (model.over != null) model.back() else scope.launch { pager.animateScrollToPage(0) } }
     LaunchedEffect(model) { model.toFirstPage = { scope.launch { pager.animateScrollToPage(0) } } }
 
     // Holding a dragged thing at the side turns the page.
@@ -235,12 +238,12 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
     ) {
         if (layout != null) {
             // What lies behind a menu or search is not there for a screen reader either.
-            Column(Modifier.fillMaxSize().then(if (model.over != null) Modifier.clearAndSetSemantics { } else Modifier).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
+            Column(Modifier.fillMaxSize().then(if (model.over != null) Modifier.clearAndSetSemantics { } else Modifier).pointerInput(Unit) {
+                var way = 0f
+                detectVerticalDragGestures(onDragStart = { way = 0f }, onDragEnd = { if (way < -40.dp.toPx()) model.over = Over.Drawer }) { _, by -> way += by }
+            }.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
                 BoxWithConstraints(
-                    Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { stage.pageArea = it.boundsInRoot() }.pointerInput(Unit) {
-                        var way = 0f
-                        detectVerticalDragGestures(onDragStart = { way = 0f }, onDragEnd = { if (way < -40.dp.toPx()) model.over = Over.Searching }) { _, by -> way += by }
-                    },
+                    Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { stage.pageArea = it.boundsInRoot() },
                 ) {
                     // Larger text needs higher rows.
                     val row = 78 + with(LocalDensity.current) { Yiu.second.lineHeight.toDp().value }.roundToInt()
@@ -253,7 +256,7 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
                     }
                 }
                 Dots(count, pager.currentPage)
-                Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), Alignment.Center) { SearchPill { model.over = Over.Searching } }
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), Alignment.Center) { SearchPill({ model.over = Over.Drawer }) { model.over = Over.Searching } }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 8.dp).heightIn(min = 72.dp).onGloballyPositioned { stage.dockArea = it.boundsInRoot() }, Arrangement.SpaceEvenly) {
                     layout.dock.forEachIndexed { i, item -> Spotted('d', item.id, 0, i, Modifier.weight(1f)) { ItemView(item, 'd', label = false) } }
                 }
@@ -267,7 +270,7 @@ fun HomeScreens(stage: Stage) = CompositionLocalProvider(LocalStage provides sta
 
 /** Tells the stage where a thing is, for as long as it is shown. */
 @Composable
-private fun Spotted(kind: Char, id: String, page: Int, index: Int, modifier: Modifier, content: @Composable () -> Unit) {
+internal fun Spotted(kind: Char, id: String, page: Int, index: Int, modifier: Modifier, content: @Composable () -> Unit) {
     val stage = LocalStage.current
     DisposableEffect(kind, id, page) { onDispose { stage.drop(kind, id, page) } }
     Box(
@@ -325,7 +328,7 @@ private fun OnWallpaper(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ItemView(item: Item, kind: Char, label: Boolean = true, onOpen: (() -> Unit)? = null) {
+internal fun ItemView(item: Item, kind: Char, label: Boolean = true, onOpen: (() -> Unit)? = null) {
     val stage = LocalStage.current
     val counts by Badges.counts.collectAsState()
     val apps = if (item is Folder) item.apps else listOf(item.id)
@@ -346,7 +349,7 @@ private fun ItemView(item: Item, kind: Char, label: Boolean = true, onOpen: (() 
             if (item is Folder) FolderIcon(item) else AppIcon(item.id)
             if (count > 0) Badge(count, Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp))
         }
-        if (label) { Spacer(Modifier.height(5.dp)); if (kind == 'f') Label(name, Yiu.text(14, 19, 500), lines = 1, align = TextAlign.Center) else OnWallpaper(name) }
+        if (label) { Spacer(Modifier.height(5.dp)); if (kind in "fa") Label(name, Yiu.text(14, 19, 500), lines = 1, align = TextAlign.Center) else OnWallpaper(name) }
     }
 }
 
@@ -360,8 +363,10 @@ private fun Dots(count: Int, current: Int) = Row(
 }
 
 @Composable
-private fun SearchPill(onClick: () -> Unit) = Row(
-    Modifier.height(48.dp).clip(CircleShape).background(Color(0x99191021)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
+private fun SearchPill(allApps: () -> Unit, onClick: () -> Unit) = Row(
+    Modifier.height(48.dp).clip(CircleShape).background(Color(0x99191021)).clickable(role = Role.Button, onClick = onClick)
+        // A screen reader cannot swipe up for the app drawer.
+        .semantics { customActions = listOf(CustomAccessibilityAction("All apps") { allApps(); true }) }.padding(horizontal = 20.dp),
     Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
 ) { Symbol(Symbols.Search, 18.dp, Color.White); Label("Search", Yiu.button, Color.White) }
 
@@ -487,8 +492,11 @@ private fun BatteryCard() {
 private fun Overlays(page: Int) {
     val stage = LocalStage.current
     Box(Modifier.fillMaxSize()) {
+        // The app drawer stays behind the menu of its apps.
+        val menu = (stage.model.over as? Over.Menu)?.kind == 'a'
+        if (menu || stage.model.over == Over.Drawer) DrawerView(menu)
         when (val over = stage.model.over) {
-            null -> Unit
+            null, Over.Drawer -> Unit
             is Over.InFolder -> FolderView(over.id)
             is Over.AddTo -> AddApps(over.folder)
             Over.Searching -> SearchView()
@@ -501,7 +509,7 @@ private fun Overlays(page: Int) {
 }
 
 @Composable
-private fun BoxScope.Dim() { val model = LocalStage.current.model; Scrim { model.over = null } }
+private fun BoxScope.Dim() { val model = LocalStage.current.model; Scrim { model.back() } }
 
 @Composable
 private fun BoxScope.FolderView(id: String) {
@@ -638,7 +646,8 @@ private fun BoxScope.MenuView(menu: Over.Menu) {
                 if (shortcuts.isNotEmpty()) Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).height(1.dp).background(Yiu.colors.line))
                 if (remember(packageName) { stage.outside.offers().any { it.packageName == packageName } }) MenuRow(Symbols.Grid, "Add widget") { model.over = Over.Widgets(packageName) }
                 MenuRow(Symbols.Info, "App details") { model.over = null; model.device.details(menu.id) }
-                MenuRow(Symbols.Delete, "Remove from Home", true) { model.over = null; model.change { it.remove(menu.id) } }
+                if (layout?.holds(menu.id) == true) MenuRow(Symbols.Delete, "Remove from Home", true) { model.back(); model.change { it.remove(menu.id) } }
+                else MenuRow(Symbols.Plus, "Add to Home") { model.back(); model.change { it.place(menu.id, Target.At(it.pages.lastIndex, Int.MAX_VALUE)) } }
             }
         }
     }

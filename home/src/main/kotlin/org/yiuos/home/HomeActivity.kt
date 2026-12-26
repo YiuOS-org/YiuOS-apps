@@ -63,9 +63,9 @@ class HomeActivity : ComponentActivity(), Outside {
         setContent {
             YiuTheme {
                 HomeScreens(stage)
-                // The clock is dark on light things: a pale wallpaper, or search.
+                // The clock is dark on light things: a pale wallpaper, search, or the app drawer.
                 val dark = org.yiuos.shared.Yiu.colors.dark
-                val pale = when (model.over) { null -> stage.ink != Color.White; Over.Searching -> !dark; else -> false }
+                val pale = when (model.over) { null -> stage.ink != Color.White; Over.Searching, Over.Drawer -> !dark; else -> false }
                 LaunchedEffect(pale) {
                     androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = pale; isAppearanceLightNavigationBars = pale }
                 }
