@@ -3,6 +3,7 @@ package org.yiuos.calculator
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
@@ -186,6 +187,16 @@ class ScreensTest : Outside {
         shoot("vat")
         key("History").performClick()
         assertEquals("€86.40 without 24% VAT", model.history[0].sum)
+    }
+
+    @Test fun theTipFollowsTheFinger() {
+        start()
+        rule.onNodeWithText("Bill").performClick()
+        val tip = rule.onNode(hasContentDescription("Tip"))
+        tip.performTouchInput { swipe(Offset(24f, centerY), Offset(width - 24f, centerY), 500) }
+        assertEquals(30, model.money.tip)
+        tip.performTouchInput { click(center) }
+        assertEquals(15, model.money.tip)
     }
 
     @Test fun historyIsUseful() {

@@ -5,7 +5,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.runtime.Composable
@@ -35,7 +35,7 @@ fun Slider(value: Int, range: IntRange, name: String, modifier: Modifier = Modif
         if (new != now) change(new)
     }
     Canvas(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).pointerInput(range, step) {
+        modifier.fillMaxWidth().height(48.dp).pointerInput(range, step) {
             val edge = 12.dp.toPx()
             fun part(x: Float) = (x - edge) / (size.width - 2 * edge)
             // Moving up or down still scrolls the screen behind it.
