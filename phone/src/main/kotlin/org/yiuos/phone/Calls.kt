@@ -55,7 +55,7 @@ class Doorman : CallScreeningService() {
     override fun onScreenCall(details: Line.Details) {
         val app = application as PhoneApp
         if (details.callDirection != Line.Details.DIRECTION_INCOMING) { respondToCall(details, CallResponse.Builder().build()); return }
-        app.scope.launch { respondToCall(details, answer(app.verdict(numberOf(details)))) }
+        app.scope.launch { val verdict = app.verdict(numberOf(details)); if (verdict == Verdict.Quiet) app.hush(numberOf(details)); respondToCall(details, answer(verdict)) }
     }
     companion object { fun answer(verdict: Verdict): CallResponse = CallResponse.Builder().run { when (verdict) { Verdict.Ring -> this; Verdict.Quiet -> setSilenceCall(true); Verdict.Stop -> setDisallowCall(true).setRejectCall(true).setSkipNotification(true) } }.build() }
 }
@@ -91,6 +91,7 @@ class Talks(private val app: PhoneApp) : Exchange {
             override fun onParentChanged(call: Line, parent: Line?) = look()
             override fun onChildrenChanged(call: Line, children: List<Line>) = look()
         }
+        if (line.state == Line.STATE_RINGING || line.state == Line.STATE_SIMULATED_RINGING) app.cover(numberOf(line.details))
         watchers[line] = watcher; line.registerCallback(watcher); from.callAudioState?.let(::heard); look()
         val live = calls.find { it.id == id } ?: return
         if (live.talk == Talk.Rings) ring = Ring(app, live).also { it.start() } else if (live.out) show()

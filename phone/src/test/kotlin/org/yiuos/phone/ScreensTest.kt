@@ -162,7 +162,7 @@ class ScreensTest : Outside, Exchange {
 
     @Test fun talks() {
         calls = listOf(Live("a", "6955550146", Talk.Rings, sim = 1)); talk(); go(100); fun push(name: String) { button(name).performSemanticsAction(SemanticsActions.OnClick); go(600) }
-        push("Answer"); text("01:12").assertIsDisplayed(); fun tile(name: String) = push(name)
+        go(700); push("Answer"); text("01:12").assertIsDisplayed(); fun tile(name: String) = push(name)
         tile("Speaker"); assertEquals(Sound.Speaker, sound); shot("12-talk"); tile("Mute"); assertTrue(muted); tile("Record"); text("Recording. Tell Eleni").assertExists(); tile("Keypad"); push("5 JKL"); assertEquals("tone 5", done.last()); shot("12-pad"); push("Hide the keypad"); tile("Hold"); text("On hold").assertExists(); tile("Add a call"); assertEquals("another", done.last())
         push("Write a note"); field("Note").performTextInput("Milk"); go(100); push("Save"); assertEquals("Milk", model.notes("6955550146")[0].third); push("End"); text("Call ended, 01:35").assertExists(); shot("12-over"); push("Call again"); assertEquals("again 6955550146", done.last())
     }
@@ -176,6 +176,8 @@ class ScreensTest : Outside, Exchange {
     @Test @Config(qualifiers = "w360dp-h640dp-night-xhdpi") fun fitsTheXperia() {
         start(true); tap("3 DEF"); tap("5 JKL"); named("Call Eleni").assertIsDisplayed(); named("Call with Work").assertIsDisplayed(); shoot("20-keypad"); tap("Recents"); shoot("20-recents"); tap("Contacts"); shoot("20-contacts")
     }
+    /** Whoever types when a call jumps up does not answer or decline by accident. */
+    @Test fun ignoresTheFirstMomentOfACall() { calls = listOf(Live("a", "6955550146", Talk.Rings, sim = 1)); rule.mainClock.autoAdvance = false; talk(); rule.mainClock.advanceTimeBy(100); named("Decline").performClick(); rule.mainClock.advanceTimeBy(100); assertTrue(done.isEmpty()); rule.mainClock.advanceTimeBy(700); named("Answer").performClick(); rule.mainClock.advanceTimeBy(300); assertEquals(Talk.Live, calls.first().talk) }
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun answersOnTheXperia() { calls = listOf(Live("a", "6955550146", Talk.Rings, sim = 1)); talk(); named("Answer").assertIsDisplayed(); shoot("20-incoming"); answer("a"); go(300); text("End").assertIsDisplayed(); shot("20-talk") }
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun growsWithTheText() { big(1.5f); start(); tap("3 DEF"); tap("5 JKL"); shoot("21-keypad"); tap("Recents"); shoot("21-recents"); asked.value = "person k2"; rule.waitForIdle(); shoot("21-person"); tap("Contacts"); }
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun answersWithLargeText() { big(1.5f); calls = listOf(Live("a", "6955550146", Talk.Rings, sim = 1)); talk(); named("Answer").assertIsDisplayed(); shoot("21-incoming") }

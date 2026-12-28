@@ -100,5 +100,15 @@ class PhoneTest {
         assertTrue(shadowOf(app.getSystemService(TelecomManager::class.java)).allOutgoingCalls.isEmpty())
     }
 
+    @Test @Config(sdk = [29, 36]) fun aCallCoversEveryApp() {
+        app.cover("6955550146"); val screen = next()!!
+        assertEquals(CallActivity::class.java.name, screen.component!!.className); assertTrue(screen.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertTrue(app.coming); idle(2); assertFalse(app.coming)
+    }
+    @Test fun aSilencedCallDoesNotJumpUp() { app.hush("6955550146"); app.cover("6955550146"); assertNull(next()); assertFalse(app.coming); app.cover("6955550199"); assertEquals(CallActivity::class.java.name, next()!!.component!!.className) }
+    @Test fun aSleepingPhoneStaysDarkWhenNobodyMayDisturb() {
+        assertTrue(covers(false, false, false)); assertTrue(covers(false, false, true)); assertTrue(covers(false, true, true))
+        assertFalse(covers(false, true, false)); assertFalse(covers(true, false, true))
+    }
     @Test fun closesTheCallWindowWithoutACall() { val window = Robolectric.buildActivity(CallActivity::class.java).setup(); idle(); assertTrue(window.get().isFinishing) }
 }

@@ -145,13 +145,24 @@ class PhoneApp : Application() {
 
     /** The person looks at the call already. */ var watching = false
         set(on) { field = on; tellCalls() }
+    /** The call screen is on its way, so no message comes first. */ var coming = false; private set
+    private val hushed = HashSet<String>(); private var late: kotlinx.coroutines.Job? = null
+    /** This call may ring only in silence. */
+    fun hush(number: String) { hushed += number }
+    /** Puts the call screen over whatever is open, also over the lock. If Android refuses, the message still comes. */
+    fun cover(number: String) {
+        val open = getSystemService(android.os.PowerManager::class.java).isInteractive && !getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+        if (!covers(hushed.remove(number), messages.currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }, open)) return
+        coming = true; try { talks.show() } catch (_: RuntimeException) { coming = false; return }
+        late?.cancel(); late = scope.launch { kotlinx.coroutines.delay(1500); coming = false; tellCalls() }
+    }
     /** One message for all calls that are on now. */
     fun tellCalls() {
         val live = talks.calls.filter { it.talk != Talk.Over }; val rings = live.find { it.talk == Talk.Rings }; val one = rings ?: live.find { it.talk == Talk.Live || it.talk == Talk.Dials } ?: live.firstOrNull()
         if (one == null) { messages.cancel(CALL); return }
         val name = if (one.group > 0) "Group call" else model.name(one.number); val screen = quick(1, Intent(this, CallActivity::class.java))
-        val message = words(if (rings != null && !watching) RINGS else NOW, name, when (one.talk) { Talk.Rings -> "is calling"; Talk.Dials -> "Calling"; Talk.Held -> "On hold"; else -> "Now talking" }).setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentIntent(screen).setVisibility(Notification.VISIBILITY_PUBLIC)
-        if (rings != null) message.apply { if (!watching) setFullScreenIntent(screen, true) }.setShowWhen(false).addAction(button("Decline", send(DECLINE, one.id))).addAction(button("Answer", send(ANSWER, one.id)))
+        val message = words(if (rings != null && !watching && !coming) RINGS else NOW, name, when (one.talk) { Talk.Rings -> "is calling"; Talk.Dials -> "Calling"; Talk.Held -> "On hold"; else -> "Now talking" }).setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentIntent(screen).setVisibility(Notification.VISIBILITY_PUBLIC)
+        if (rings != null) message.apply { if (!watching && !coming) setFullScreenIntent(screen, true) }.setShowWhen(false).addAction(button("Decline", send(DECLINE, one.id))).addAction(button("Answer", send(ANSWER, one.id)))
         else { if (one.talk == Talk.Live && one.since > 0) message.setUsesChronometer(true).setShowWhen(true).setWhen(one.since) else message.setShowWhen(false); message.addAction(button("End", send(END, one.id))); if (one.talk == Talk.Live) message.addAction(button(if (talks.muted) "Unmute" else "Mute", send(MUTE))) }
         messages.notify(CALL, message.build())
     }
@@ -219,3 +230,6 @@ class MissedCalls : BroadcastReceiver() {
         app.scope.launch { app.ready(); app.tellMissed(intent.getIntExtra(TelecomManager.EXTRA_NOTIFICATION_COUNT, 0), intent.getStringExtra(TelecomManager.EXTRA_NOTIFICATION_PHONE_NUMBER).orEmpty()); wait?.finish() }
     }
 }
+
+/** Does a new call take the whole screen? With "Do not disturb" on a sleeping phone, Android decides. */
+fun covers(hushed: Boolean, disturb: Boolean, open: Boolean) = !hushed && (!disturb || open)

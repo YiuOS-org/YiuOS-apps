@@ -93,6 +93,8 @@ private fun simName(call: Live, model: PhoneModel, outside: Outside) = if (outsi
 @Composable
 private fun IncomingScreen(call: Live, busy: Boolean, exchange: Exchange) {
     val stage = LocalStage.current; val model = stage.model; val options = model.state.options; val person = model.who(call.number); val name = model.name(call.number); var say by remember { mutableStateOf(false) }; var own by remember { mutableStateOf(false) }; var quiet by remember(call.id) { mutableStateOf(false) }
+    // The screen may have jumped over something the person was tapping on.
+    var ready by remember(call.id) { mutableStateOf(false) }; LaunchedEffect(call.id) { delay(600); ready = true }
     val photo by produceState<ImageBitmap?>(null, person?.photo) { value = person?.photo?.takeIf { it.isNotEmpty() && options.photo }?.let { stage.outside.picture(it) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val big = maxHeight > 700.dp; val picture = when (options.scene) { "Dunes" -> R.drawable.scene_dunes; "Night" -> R.drawable.scene_night; "None" -> null; else -> R.drawable.scene_sea }
@@ -116,7 +118,7 @@ private fun IncomingScreen(call: Live, busy: Boolean, exchange: Exchange) {
             }
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = if (big) 30.dp else 18.dp), Arrangement.SpaceBetween) {
                 @Composable fun round(symbol: Symbols, text: String, color: Color, onClick: () -> Unit) = Column(Modifier.widthIn(min = 96.dp), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) { Box(Modifier.size(78.dp).tapped(CircleShape, color, onClick = onClick).semantics { contentDescription = text }, Alignment.Center) { Symbol(symbol, 34.dp, Color.White) }; Label(text, Yiu.text(16, 21, 600).shaded().capped(), Color.White, Modifier.clearAndSetSemantics { }) }
-                round(Symbols.Close, "Decline", Red) { exchange.decline(call.id) }; round(Symbols.Phone, "Answer", Green) { exchange.answer(call.id) }
+                round(Symbols.Close, "Decline", Red) { if (ready) exchange.decline(call.id) }; round(Symbols.Phone, "Answer", Green) { if (ready) exchange.answer(call.id) }
             }
         }
         YiuTheme(false) { Sheets(if (say) Unit else null, { say = false; own = false }) {
