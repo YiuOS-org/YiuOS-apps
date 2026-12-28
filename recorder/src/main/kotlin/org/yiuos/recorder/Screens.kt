@@ -60,7 +60,7 @@ val LocalStage = staticCompositionLocalOf<Stage> { error("no stage") }
 /** [asked] is what to open from outside: "record", "play ID", or "say" with a text in the next lines. [front] is the screen that is open. */
 @Composable
 fun RecorderScreens(model: RecorderModel, outside: Outside, asked: MutableState<String?> = remember { mutableStateOf(null) }, front: (String) -> Unit = {}) {
-    var way by rememberSaveable { mutableStateOf(listOf("main")) }; var forward by remember { mutableStateOf(true) }
+    var way by rememberSaveable { mutableStateOf(listOf("main")) }; val kept = rememberPlaces(way); var forward by remember { mutableStateOf(true) }
     fun back() { if (way.size > 1) { forward = false; way = way.dropLast(1) } }
     val stage = remember(model, outside) { Stage(model, outside, { forward = true; way = way + it }, ::back) }
     LaunchedEffect(asked.value) { val ask = asked.value ?: return@LaunchedEffect; asked.value = null; if (way.last() != ask) { forward = true; way = if (ask == "main") listOf("main") else listOf("main", ask) } }
@@ -71,7 +71,7 @@ fun RecorderScreens(model: RecorderModel, outside: Outside, asked: MutableState<
         Box(Modifier.fillMaxSize().background(Yiu.colors.background)) {
             BackHandler(way.size > 1) { back() }
             AnimatedContent(way.last(), Modifier.fillMaxSize(), transitionSpec = { Motion.screenIn(forward) togetherWith Motion.screenOut(forward) using null }, label = "screen") { place ->
-                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) {
+                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) {
                     val rest = place.substringAfter(' ', "")
                     when (place.substringBefore(' ').substringBefore('\n')) {
                         "main" -> MainScreen()
@@ -82,7 +82,7 @@ fun RecorderScreens(model: RecorderModel, outside: Outside, asked: MutableState<
                         "bin" -> BinScreen()
                         "settings" -> SettingsScreen()
                     }
-                }
+                } }
             }
         }
     }

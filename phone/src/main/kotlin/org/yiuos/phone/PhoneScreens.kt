@@ -107,7 +107,7 @@ fun FaceOf(person: Person?, size: Dp, picture: ImageBitmap?, unknown: String = "
 /** [asked] is what to open from outside: "Recents", "Contacts", "dial 123", "person KEY", or "new 123", then in new lines a name and an email. */
 @Composable
 fun PhoneScreens(model: PhoneModel, outside: Outside, asked: MutableState<String?> = remember { mutableStateOf(null) }) {
-    var way by rememberSaveable { mutableStateOf(listOf("main")) }
+    var way by rememberSaveable { mutableStateOf(listOf("main")) }; val kept = rememberPlaces(way)
     var tab by rememberSaveable { mutableStateOf("Keypad") }
     var typed by rememberSaveable { mutableStateOf("") }
     var forward by remember { mutableStateOf(true) }
@@ -125,7 +125,7 @@ fun PhoneScreens(model: PhoneModel, outside: Outside, asked: MutableState<String
             BackHandler(way.size > 1) { back() }
             BackHandler(way.size == 1 && tab == "Keypad" && typed.isNotEmpty()) { typed = "" }
             AnimatedContent(way.last(), Modifier.fillMaxSize(), transitionSpec = { Motion.screenIn(forward) togetherWith Motion.screenOut(forward) using null }, label = "screen") { place ->
-                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) {
+                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) {
                     when {
                         place == "main" -> MainScreen(tab, { tab = it }, typed) { typed = it }
                         place == "search" -> SearchScreen()
@@ -143,7 +143,7 @@ fun PhoneScreens(model: PhoneModel, outside: Outside, asked: MutableState<String
                         place == "sims" -> SimsScreen()
                         place == "bin" -> BinScreen()
                     }
-                }
+                } }
             }
             Sheets(asks, { asks = null }) { number ->
                 SheetTitle("Call ${model.name(number)} with")

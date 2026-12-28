@@ -140,6 +140,7 @@ class FilesActivity : ComponentActivity(), Outside {
     override suspend fun peek(kept: Kept): String? = withContext(Dispatchers.IO) { val file = File(peeked, kept.name); try { peeked.mkdirs(); model.locker.read(kept).use { from -> file.outputStream().use { from.copyTo(it) } }; file.path } catch (_: IOException) { file.delete(); null } }
     override fun endPeek() { peeked.deleteRecursively() }
 
+    override fun helpLook() = app.helper.look()
     override fun helpNow() { when (help) { Help.Missing -> { val store = packageManager.getLaunchIntentForPackage("org.yiuos.store"); if (store != null) go(store) else go(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/"))) }; Help.Ask -> if (!app.helper.ask()) openShizuku(); else -> openShizuku() } }
     private fun openShizuku() { packageManager.getLaunchIntentForPackage(Helper.PACKAGE)?.let { go(it) } }
     override fun clearCaches() { val hand = app.helper.hand ?: return app.say("Shizuku is not ready"); app.say("Clearing"); app.scope.launch { val before = app.places().first().free; val good = withContext(Dispatchers.IO) { try { hand.clearCaches() } catch (_: android.os.RemoteException) { false } }; val more = app.places().first().free - before; app.say(if (!good) "Android did not allow that" else if (more > 1_000_000) "${megabytes(more)} are free again" else "The caches are clear"); model.look() } }

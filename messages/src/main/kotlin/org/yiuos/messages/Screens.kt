@@ -116,7 +116,7 @@ fun Face(numbers: List<String>, size: Dp) {
 /** [asked] is what to open from outside: "chat 5", "new", or "to NUMBERS" with a text in the next lines. */
 @Composable
 fun MessagesScreens(model: MessagesModel, outside: Outside, asked: MutableState<String?> = remember { mutableStateOf(null) }, given: MutableState<List<Piece>> = remember { mutableStateOf(emptyList()) }, only: Long = -1) {
-    var way by rememberSaveable { mutableStateOf(listOf(if (only >= 0) "chat $only" else "main")) }
+    var way by rememberSaveable { mutableStateOf(listOf(if (only >= 0) "chat $only" else "main")) }; val kept = rememberPlaces(way)
     var forward by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     fun back() { if (way.size > 1) { forward = false; way = way.dropLast(1) } }
@@ -133,7 +133,7 @@ fun MessagesScreens(model: MessagesModel, outside: Outside, asked: MutableState<
         Box(Modifier.fillMaxSize().background(Yiu.colors.background)) {
             BackHandler(way.size > 1) { back() }
             AnimatedContent(way.last(), Modifier.fillMaxSize(), transitionSpec = { Motion.screenIn(forward) togetherWith Motion.screenOut(forward) using null }, label = "screen") { place ->
-                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) {
+                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) {
                     val rest = place.substringAfter(' ', ""); val thread = rest.substringBefore(' ').toLongOrNull() ?: -1
                     when (place.substringBefore(' ')) {
                         "main" -> MainScreen()
@@ -156,7 +156,7 @@ fun MessagesScreens(model: MessagesModel, outside: Outside, asked: MutableState<
                         "swipe" -> SwipeScreen()
                         "backup" -> BackupScreen()
                     }
-                }
+                } }
             }
         }
     }

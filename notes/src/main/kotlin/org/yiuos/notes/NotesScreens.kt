@@ -91,7 +91,7 @@ interface Outside {
 @Composable
 fun NotesScreens(model: NotesModel, outside: Outside, asked: MutableState<String?>) {
     // The way to the screen: main, then for example settings and bin. Notes are "note" and their id.
-    var way by rememberSaveable { mutableStateOf(listOf("main")) }
+    var way by rememberSaveable { mutableStateOf(listOf("main")) }; val kept = rememberPlaces(way)
     var forward by remember { mutableStateOf(true) }
     fun go(place: String) { forward = true; way = way + place }
     fun back() {
@@ -113,14 +113,14 @@ fun NotesScreens(model: NotesModel, outside: Outside, asked: MutableState<String
         else {
             BackHandler(way.size > 1) { back() }
             AnimatedContent(way.last(), Modifier.fillMaxSize(), transitionSpec = { Motion.screenIn(forward) togetherWith Motion.screenOut(forward) using null }, label = "screen") { place ->
-                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) {
+                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) {
                     when {
                         place == "main" -> MainScreen(model, outside) { go(it) }
                         place == "settings" -> SettingsScreen(model, outside, ::back) { go("bin") }
                         place == "bin" -> BinScreen(model, ::back)
                         else -> NoteScreen(model, outside, place.drop(5), ::back)
                     }
-                }
+                } }
             }
         }
     }

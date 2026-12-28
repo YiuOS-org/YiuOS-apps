@@ -62,7 +62,7 @@ private val DraftSaver = Saver<Alarm?, String>({ if (it == null) "" else State(l
 /** [asked] is what to open from outside: a part of the app, "new", "sleep" or "alarm 3". */
 @Composable
 fun ClockScreens(model: ClockModel, cities: Cities, outside: Outside, asked: MutableState<String?> = remember { mutableStateOf(null) }) {
-    var way by rememberSaveable { mutableStateOf(listOf("main")) }
+    var way by rememberSaveable { mutableStateOf(listOf("main")) }; val kept = rememberPlaces(way)
     var tab by rememberSaveable { mutableStateOf("Alarms") }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<Alarm?>(null) }
     var forward by remember { mutableStateOf(true) }
@@ -90,7 +90,7 @@ fun ClockScreens(model: ClockModel, cities: Cities, outside: Outside, asked: Mut
         Box(Modifier.fillMaxSize().background(Yiu.colors.background)) {
             BackHandler(way.size > 1) { back() }
             AnimatedContent(way.last(), Modifier.fillMaxSize(), transitionSpec = { Motion.screenIn(forward) togetherWith Motion.screenOut(forward) using null }, label = "screen") { place ->
-                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) {
+                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) {
                     when {
                         place == "main" -> MainScreen(tab) { tab = it }
                         place.startsWith("edit") -> draft?.let { alarm -> EditScreen(alarm) { draft = it } }
@@ -102,7 +102,7 @@ fun ClockScreens(model: ClockModel, cities: Cities, outside: Outside, asked: Mut
                         place == "settings" -> SettingsScreen()
                         place.startsWith("group ") -> GroupScreen(place.drop(6).toLong())
                     }
-                }
+                } }
             }
         }
     }

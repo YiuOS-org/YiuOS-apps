@@ -55,6 +55,8 @@ interface Outside {
     fun endPeek()
     fun notices()
     val help: Help
+    /** Looks again if Shizuku is there. */
+    fun helpLook()
     fun helpNow()
     fun clearCaches()
     val opened: Set<String>
@@ -70,17 +72,17 @@ private val tabs = listOf(Tab("Files", Symbols.Folder), Tab("Browse", Symbols.Li
 fun FilesScreens(model: FilesModel, outside: Outside, asked: MutableState<String?> = remember { mutableStateOf(null) }, incoming: MutableState<Incoming?> = remember { mutableStateOf(null) }) {
     var way by rememberSaveable { mutableStateOf(listOf("main")) }; var forward by remember { mutableStateOf(true) }
     fun back() { if (way.size > 1) { forward = false; way = way.dropLast(1) } }
-    val stage = remember(model, outside) { Stage(model, outside, { forward = true; way = way + it }, ::back) }
+    val kept = rememberPlaces(way); val stage = remember(model, outside) { Stage(model, outside, { forward = true; way = way + it }, ::back) }
     LaunchedEffect(asked.value) { val ask = asked.value ?: return@LaunchedEffect; asked.value = null; forward = true; way = if (ask in keys) listOf(ask) else listOf("main", ask) }
     LaunchedEffect(outside.allowed) { if (outside.allowed) model.look(false) }
     CompositionLocalProvider(LocalStage provides stage) {
         Box(Modifier.fillMaxSize().background(Yiu.colors.background)) {
             BackHandler(way.size > 1 || way.last() != "main") { if (way.size > 1) back() else { forward = false; way = listOf("main") } }
             if (!outside.allowed) Welcome() else AnimatedContent(way.last(), Modifier.fillMaxSize(), transitionSpec = { Motion.screenIn(forward) togetherWith Motion.screenOut(forward) using null }, label = "screen") { place ->
-                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) {
+                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) {
                     val rest = place.substringAfter(' ', "")
                     when (place.substringBefore(' ')) { "main" -> MainScreen(); "browse" -> FolderScreen(model.main, null, true); "folder" -> FolderScreen(rest, null); "kind" -> FolderScreen(null, rest); "clean" -> CleanScreen(); "search" -> SearchScreen(); "open" -> OpenScreen(rest); "peek" -> PeekScreen(rest); "zip" -> ZipScreen(rest); "locked" -> LockedScreen(); "pin" -> PinScreen(); "bin" -> BinScreen(); "settings" -> SettingsScreen() }
-                }
+                } }
             }
             if (outside.allowed && way.size == 1 && way.last() != "clean") Below(120.dp) { }
             if (outside.allowed && way.size == 1 && !choosing.value) FloatingTabs(tabs, tabs[keys.indexOf(way.last()).coerceAtLeast(0)].name, Modifier.align(Alignment.BottomCenter)) { name -> val to = tabs.indexOfFirst { it.name == name }; forward = to > keys.indexOf(way.last()); way = listOf(keys[to]) }

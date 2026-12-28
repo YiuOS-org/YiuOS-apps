@@ -39,7 +39,7 @@ class ScreensTest {
         override fun share(paths: List<String>) { calls += "share ${paths.size}" }; override fun open(path: String) { calls += "open ${path.substringAfterLast('/')}" }; override fun install(path: String) { calls += "install" }; override fun print(path: String) { calls += "print" }
         override suspend fun sign(path: String, page: Int, spot: Pair<Float, Float>, lines: List<List<Pair<Float, Float>>>): String? { calls += "sign $page ${lines.size}"; return null }
         override fun card() { calls += "card" }; override fun writes(place: Place) = place.main; override fun gallery() { calls += "gallery" }; override fun copy(text: String) = Unit; override suspend fun peek(kept: Kept) = File(phone.home, kept.name).also { file -> model.locker.read(kept).use { from -> file.outputStream().use { from.copyTo(it) } } }.path; override fun endPeek() { calls += "end" }; override fun notices() = Unit
-        override var help by mutableStateOf(Help.Missing); override fun helpNow() { calls += "help"; help = Help.Ready }; override fun clearCaches() { calls += "caches" }; override val opened = emptySet<String>()
+        override var help by mutableStateOf(Help.Missing); var real = Help.Missing; override fun helpLook() { calls += "look"; help = real }; override fun helpNow() { calls += "help"; help = Help.Ready }; override fun clearCaches() { calls += "caches" }; override val opened = emptySet<String>()
     }
     private val model by lazy { val now = System.currentTimeMillis()
         for (i in 1..12) phone.put("Download/Course papers/$i.txt", "x", now - 9 * day); for (i in 1..3) phone.put("Download/Receipts/$i.jpg", "x", now - 9 * day)
@@ -66,8 +66,12 @@ class ScreensTest {
     }
     @Test fun findsInAText() { show(open = "open ${phone.root}/Download/Shopping.txt"); sees("printer paper"); tap("Find in the document"); type("paper"); sees("1 of 2"); tap("Next"); sees("2 of 2"); shot("text") }
     @Test fun searches() { show(open = "search"); type("paper"); sees("3 found"); sees("“"); shot("search"); tap("Folders"); sees("1 found"); type("zebra"); sees("Nothing with this name or word") }
+    @Test fun theSecretSwitchLeavesYouHere() {
+        show(open = "search"); type("i love yiufiles"); tap("More abilities with Shizuku"); assertEquals("look", calls.last()); sees("Get Shizuku"); tap("Get Shizuku"); assertEquals("help", calls.last())
+    }
+    @Test fun keepsTheSearchWhenYouComeBack() { show(open = "search"); type("course"); sees("2 found"); tap("Course papers"); tap("Files"); sees("2 found") }
     @Test fun findsTheSecret() {
-        show(open = "settings"); rule.onAllNodesWithText("More abilities with Shizuku").assertCountEquals(0); shot("settings"); tap("Files"); tap("Search"); type("i love yiufiles"); sees("You found it"); shot("secret"); tap("More abilities with Shizuku"); assertEquals("help", calls.last()); assertTrue(model.options.more); sees("The whole phone"); shot("secret-on"); tap("Clear the caches of all apps"); assertEquals("caches", calls.last())
+        show(open = "settings"); rule.onAllNodesWithText("More abilities with Shizuku").assertCountEquals(0); shot("settings"); tap("Files"); tap("Search"); type("i love yiufiles"); sees("You found it"); shot("secret"); outside.real = Help.Ask; tap("More abilities with Shizuku"); assertEquals(listOf("look", "help"), calls.takeLast(2)); assertTrue(model.options.more); sees("The whole phone"); shot("secret-on"); tap("Clear the caches of all apps"); assertEquals("caches", calls.last())
         type(""); tap("Files"); tap("Settings"); rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Hide this again")); tap("Hide this again"); assertFalse(model.options.more); rule.onAllNodesWithText("More abilities with Shizuku").assertCountEquals(0)
     }
     @Test fun locks() {

@@ -59,7 +59,7 @@ internal fun SearchScreen() {
 @Composable
 internal fun MoreCard() { val stage = LocalStage.current; val model = stage.model; val outside = stage.outside; val help = outside.help
     YiuCard {
-        SwitchRow("More abilities with Shizuku", when { !model.options.more -> "See what Android hides, and clear caches"; help == Help.Missing -> "Shizuku is not on this phone"; help == Help.Asleep -> "Shizuku is not started"; help == Help.Ask -> "Shizuku has not said yes"; else -> "On" }, model.options.more, last = !model.options.more) { on -> model.set { copy(more = on) }; if (on && help != Help.Ready) outside.helpNow() }
+        SwitchRow("More abilities with Shizuku", when { !model.options.more -> "See what Android hides, and clear caches"; help == Help.Missing -> "Shizuku is not on this phone"; help == Help.Asleep -> "Shizuku is not started"; help == Help.Ask -> "Shizuku has not said yes"; else -> "On" }, model.options.more, last = !model.options.more) { on -> model.set { copy(more = on) }; if (on) { outside.helpLook(); if (outside.help == Help.Ask) outside.helpNow() } }
         if (model.options.more && help != Help.Ready) LinkRow(when (help) { Help.Missing -> "Get Shizuku"; Help.Asleep -> "Open Shizuku and start it"; else -> "Ask Shizuku" }, when (help) { Help.Missing -> "It is in the YiuOS Store. It lends apps the rights of the Android shell"; Help.Asleep -> "It has to be started again after each restart of the phone"; else -> "It asks you if Files may use it" }, last = true) { outside.helpNow() }
         if (model.options.more && help == Help.Ready) {
             LinkRow("Files of apps", "Android/data, which Android hides since version 11", symbol = Symbols.Box) { stage.go("folder ${model.main}/Android/data") }

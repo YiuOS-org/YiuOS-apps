@@ -114,7 +114,7 @@ val Night = Color(0xFF46386F)
 /** [asked] is what to open from outside: "day 2026-12-26", "event 3 2026-12-26T20:30", "new", "new 2026-12-26" or "draft" with an event as its text. */
 @Composable
 fun CalScreens(model: CalModel, outside: Outside, asked: MutableState<String?> = remember { mutableStateOf(null) }) {
-    var way by rememberSaveable { mutableStateOf(listOf("main")) }
+    var way by rememberSaveable { mutableStateOf(listOf("main")) }; val kept = rememberPlaces(way)
     var view by rememberSaveable { mutableStateOf(model.state.options.open) }
     var at by rememberSaveable { mutableStateOf("${model.today}") }
     var forward by remember { mutableStateOf(true) }
@@ -135,7 +135,7 @@ fun CalScreens(model: CalModel, outside: Outside, asked: MutableState<String?> =
         Box(Modifier.fillMaxSize().background(Yiu.colors.background)) {
             BackHandler(way.size > 1) { back() }
             AnimatedContent(way.last(), Modifier.fillMaxSize(), transitionSpec = { Motion.screenIn(forward) togetherWith Motion.screenOut(forward) using null }, label = "screen") { place ->
-                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) {
+                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) {
                     when {
                         place == "main" -> MainScreen(view, { view = it }, LocalDate.parse(at)) { at = "$it" }
                         place.startsWith("event ") || place.startsWith("made ") -> EventScreen(place)
@@ -148,7 +148,7 @@ fun CalScreens(model: CalModel, outside: Outside, asked: MutableState<String?> =
                         place == "file" -> FileScreen()
                         place == "bin" -> BinScreen()
                     }
-                }
+                } }
             }
             UndoBar(model.undoable, { model.undo() }, 24.dp) { model.undoable = null }
         }

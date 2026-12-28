@@ -60,4 +60,5 @@ class TapeTest {
     @Test fun ideasForNames() {
         assertEquals("Physics lecture 10", nextName("Physics lecture 9")); assertEquals("Guitar 2", nextName("Guitar")); assertEquals("Take 100", nextName("Take 99"))
     }
+    @Test fun yourOwnVoiceComesFirst() = assertEquals(listOf("en-US", "en-JM", "en-GB", "el-GR"), listOf("el-GR", "en-JM", "en-GB", "en-US").map(java.util.Locale::forLanguageTag).sortedWith(nearest(java.util.Locale.US) { it }).map { it.toLanguageTag() })
 }

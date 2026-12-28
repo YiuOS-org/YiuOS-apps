@@ -43,7 +43,7 @@ class PhoneSpeaker(private val context: Context) : Speaker {
     }
     override suspend fun voices(): List<Speech> = try {
         open()?.voices.orEmpty().filter { !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
-            .sortedWith(compareBy({ it.locale.language != Locale.getDefault().language }, { it.locale.getDisplayName(Locale.ENGLISH) }, { -it.quality })).groupBy { it.locale }.flatMap { (locale, all) -> all.mapIndexed { i, voice -> Speech(voice.name, locale.getDisplayName(Locale.ENGLISH) + if (all.size > 1) ", ${i + 1}" else "", locale.language) } }
+            .sortedWith(nearest<android.speech.tts.Voice>(Locale.getDefault()) { it.locale }.thenBy { -it.quality }).groupBy { it.locale }.flatMap { (locale, all) -> all.mapIndexed { i, voice -> Speech(voice.name, locale.getDisplayName(Locale.ENGLISH) + if (all.size > 1) ", ${i + 1}" else "", locale.language) } }
     } catch (_: RuntimeException) { emptyList() }
 
     private fun TextToSpeech.with(voice: String?, speed: Float) { voices?.find { it.name == voice }?.let { this.voice = it }; setSpeechRate(speed) }
@@ -67,3 +67,6 @@ class PhoneSpeaker(private val context: Context) : Speaker {
         }
     }
 }
+
+/** The person's own language and country first, then the same language, then the rest by name. */
+internal fun <T> nearest(own: Locale, locale: (T) -> Locale): Comparator<T> = compareBy({ locale(it).language != own.language }, { locale(it).language != own.language || locale(it).country != own.country }, { locale(it).getDisplayName(Locale.ENGLISH) })
