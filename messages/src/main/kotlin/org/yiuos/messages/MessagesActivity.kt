@@ -33,7 +33,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import org.yiuos.shared.wholeScreen
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
@@ -194,7 +194,7 @@ abstract class Window : ComponentActivity(), Outside {
 
 class MessagesActivity : Window() {
     private val asked = mutableStateOf<String?>(null)
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); look(); if (savedInstanceState == null) handle(intent); setContent { YiuTheme { MessagesScreens(model, this, asked, given) } } }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); wholeScreen(); look(); if (savedInstanceState == null) handle(intent); setContent { YiuTheme { MessagesScreens(model, this, asked, given) } } }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
     private fun handle(intent: Intent) {
@@ -246,5 +246,5 @@ class MessagesActivity : Window() {
 
 /** One conversation in a small bubble. */
 class BubbleActivity : Window() {
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); look(); val thread = intent.data?.schemeSpecificPart?.substringAfter(' ')?.toLongOrNull(); if (thread == null || thread in model.state.hidden) { finish(); return }; setContent { YiuTheme { MessagesScreens(model, this, given = given, only = thread) } } }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); wholeScreen(); look(); val thread = intent.data?.schemeSpecificPart?.substringAfter(' ')?.toLongOrNull(); if (thread == null || thread in model.state.hidden) { finish(); return }; setContent { YiuTheme { MessagesScreens(model, this, given = given, only = thread) } } }
 }

@@ -31,6 +31,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import org.yiuos.shared.wholeScreen
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -121,7 +122,7 @@ abstract class Window : ComponentActivity(), Outside {
 class PhoneActivity : Window() {
     private val asked = mutableStateOf<String?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState); enableEdgeToEdge(); look()
+        super.onCreate(savedInstanceState); wholeScreen(); look()
         if (savedInstanceState == null) handle(intent)
         setContent { YiuTheme { PhoneScreens(model, this, asked) } }
     }
@@ -233,7 +234,7 @@ class HelpActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); val app = application as PhoneApp; val card = app.model.state.card
         if (!card.shown && getSystemService(KeyguardManager::class.java).isKeyguardLocked) { finish(); return }
-        setShowWhenLocked(true); enableEdgeToEdge()
+        setShowWhenLocked(true); wholeScreen()
         setContent { YiuTheme { HelpScreen(card, app.model::nice, { app.call(card.helperNumber, app.model.sim(card.helperNumber).coerceAtLeast(1)) }) { finish() } } }
     }
 }
@@ -241,7 +242,7 @@ class HelpActivity : ComponentActivity() {
 /** Another app wants one contact, number or email. It gets only that one. */
 class PickActivity : Window() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState); enableEdgeToEdge(); look()
+        super.onCreate(savedInstanceState); wholeScreen(); look()
         val type = intent.type ?: intent.data?.let(contentResolver::getType).orEmpty(); val mail = type.endsWith("/email_v2"); val number = type.endsWith("/phone_v2") || type.endsWith("/phone")
         setContent { YiuTheme { CompositionLocalProvider(LocalStage provides Stage(model, this, {}, ::finish, {})) { PickScreen(if (mail) "Choose an address" else if (number) "Choose a number" else "Choose a person", mail, number) { person, text -> give(person, text, mail) } } } }
     }

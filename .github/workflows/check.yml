@@ -18,6 +18,10 @@ jobs:
             recorder/build/model
             recorder/build/whisper-packed
           key: speech-${{ hashFiles('recorder/build.gradle.kts') }}
+      - uses: actions/cache@v4
+        with:
+          path: gallery/build/models
+          key: faces-${{ hashFiles('gallery/build.gradle.kts') }}
       - run: ./gradlew testDebugUnitTest assemblePreview --console=plain
       - uses: actions/upload-artifact@v5
         with:

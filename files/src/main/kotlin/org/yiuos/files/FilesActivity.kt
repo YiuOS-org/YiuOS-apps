@@ -1,5 +1,6 @@
 package org.yiuos.files
 
+import org.yiuos.shared.disk.*
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -29,7 +30,7 @@ import android.view.WindowManager
 import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import org.yiuos.shared.wholeScreen
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +60,7 @@ class FilesActivity : ComponentActivity(), Outside {
     override val help get() = app.helper.help
 
     override fun onCreate(state: Bundle?) {
-        enableEdgeToEdge(); super.onCreate(state); allowed = app.allowed(); if (state == null) take(intent)
+        wholeScreen(); super.onCreate(state); allowed = app.allowed(); if (state == null) take(intent)
         setContent { YiuTheme {
             FilesScreens(model, this, asked, incoming)
             // What is locked does not show in the list of recent apps or in screenshots.

@@ -1,4 +1,4 @@
-package org.yiuos.files
+package org.yiuos.shared.disk
 
 import java.io.IOException
 

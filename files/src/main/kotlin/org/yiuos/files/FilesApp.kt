@@ -1,5 +1,6 @@
 package org.yiuos.files
 
+import org.yiuos.shared.disk.*
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,7 +11,6 @@ import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
 import android.app.job.JobService
-import android.app.usage.StorageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -22,8 +22,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.IBinder
-import android.os.StatFs
-import android.os.storage.StorageManager
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,12 +64,7 @@ class FilesApp : Application(), Phone {
 
     fun allowed() = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
     override fun places(): List<Place> {
-        val stats = getSystemService(StorageStatsManager::class.java); val storage = getSystemService(StorageManager::class.java)
-        val all = storage.storageVolumes.mapNotNull { volume ->
-            if (volume.state != Environment.MEDIA_MOUNTED && volume.state != Environment.MEDIA_MOUNTED_READ_ONLY) return@mapNotNull null
-            if (volume.isPrimary) Place("This phone", main, try { stats.getFreeBytes(StorageManager.UUID_DEFAULT) } catch (_: IOException) { StatFs(main).availableBytes }, try { stats.getTotalBytes(StorageManager.UUID_DEFAULT) } catch (_: IOException) { StatFs(main).totalBytes }, true)
-            else { val root = "/storage/${volume.uuid ?: return@mapNotNull null}"; val size = try { StatFs(root) } catch (_: IllegalArgumentException) { null }; Place(if (volume.getDescription(this).contains("USB", true)) "USB stick" else "Memory card", root, size?.availableBytes ?: 0, size?.totalBytes ?: 0, false) }
-        }.sortedByDescending { it.main }
+        val all = phonePlaces(this)
         // Sticks that Android shows only through its own window.
         return all + built?.options?.trees.orEmpty().filter { (root, _, _) -> all.none { it.root == root } && trees()[root]?.look(root) != null }.map { (root, name, _) -> Place(name, root, 0, 0, false) }
     }

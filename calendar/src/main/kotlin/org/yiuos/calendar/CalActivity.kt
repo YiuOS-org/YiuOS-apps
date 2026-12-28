@@ -22,7 +22,7 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import org.yiuos.shared.wholeScreen
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +45,7 @@ class CalActivity : ComponentActivity(), Outside {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        wholeScreen()
         if (savedInstanceState == null) handle(intent)
         look()
         setContent { YiuTheme { CalScreens(model, this, asked) } }
@@ -197,7 +197,7 @@ class CalActivity : ComponentActivity(), Outside {
 class WidgetChoice : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        wholeScreen()
         val app = application as CalApp; val widget = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
         val answer = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widget)
         setResult(Activity.RESULT_CANCELED, answer)

@@ -11,7 +11,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import org.yiuos.shared.wholeScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import org.yiuos.shared.YiuTheme
@@ -29,7 +29,7 @@ class CalculatorActivity : ComponentActivity(), Outside {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        wholeScreen()
         used = savedInstanceState?.getLong("used") ?: 0
         setContent { YiuTheme { CalculatorScreens(model, this) } }
     }

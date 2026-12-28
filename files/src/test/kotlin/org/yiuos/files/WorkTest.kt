@@ -1,5 +1,6 @@
 package org.yiuos.files
 
+import org.yiuos.shared.disk.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File

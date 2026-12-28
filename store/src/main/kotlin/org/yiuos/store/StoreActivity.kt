@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import org.yiuos.shared.wholeScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.launch
@@ -20,7 +20,7 @@ class StoreActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        wholeScreen()
         if (savedInstanceState == null) asked.value = intent.getStringExtra("screen")
         val app = application as StoreApp
         val outside = object : Outside {

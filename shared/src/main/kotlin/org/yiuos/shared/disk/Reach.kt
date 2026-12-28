@@ -1,4 +1,4 @@
-package org.yiuos.files
+package org.yiuos.shared.disk
 
 import android.content.ContentResolver
 import android.net.Uri

@@ -1,5 +1,6 @@
 package org.yiuos.files
 
+import org.yiuos.shared.disk.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
@@ -86,7 +87,7 @@ fun FilesScreens(model: FilesModel, outside: Outside, asked: MutableState<String
             }
             if (outside.allowed && way.size == 1 && way.last() != "clean") Below(120.dp) { }
             if (outside.allowed && way.size == 1 && !choosing.value) FloatingTabs(tabs, tabs[keys.indexOf(way.last()).coerceAtLeast(0)].name, Modifier.align(Alignment.BottomCenter)) { name -> val to = tabs.indexOfFirst { it.name == name }; forward = to > keys.indexOf(way.last()); way = listOf(keys[to]) }
-            model.task?.let { task -> TaskBar(task, model::stop) }
+            model.task?.let { task -> TaskBar(task.title, task.part, model::stop) }
             Sheets(incoming.value, { incoming.value = null }) { all -> PlaceSheet("Save ${files(all.names.size)}", all.names.first() + if (all.names.size > 1) " and more" else "", emptyList(), "${model.main}/Download", false) { to, _ -> incoming.value = null; all.save(to) } }
         }
     }
@@ -94,14 +95,6 @@ fun FilesScreens(model: FilesModel, outside: Outside, asked: MutableState<String
 /** Files that another app gives. */ class Incoming(val names: List<String>, val save: (String) -> Unit)
 /** The bar with what to do with the chosen files is in the place of the tabs. */ internal val choosing = mutableStateOf(false)
 
-@Composable
-private fun BoxScope.TaskBar(task: Task, stop: () -> Unit) = Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 104.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Yiu.colors.ink).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) {
-        Label(task.title, Yiu.text(15, 20, 600), Yiu.colors.background, lines = 1)
-        Box(Modifier.padding(top = 5.dp, end = 12.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(Yiu.colors.background.copy(alpha = .25f)).semantics { progressBarRangeInfo = if (task.part > 0) ProgressBarRangeInfo(task.part, 0f..1f) else ProgressBarRangeInfo.Indeterminate }) { Box(Modifier.fillMaxWidth(task.part.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(Color(0xFFE8642C))) }
-    }
-    TextButton("Stop", Yiu.colors.background, onClick = stop)
-}
 
 @Composable
 private fun BoxScope.Welcome() = Column(Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -140,15 +133,6 @@ fun FileRow(entry: Entry, last: Boolean = false, second: String? = null, onClick
 /** Opens what was tapped, in the way that fits it. */
 fun Stage.show(entry: Entry) = when { entry.folder -> go("folder ${entry.path}"); entry.kind == Kind.Pdf || entry.kind == Kind.Picture && entry.ending !in setOf("svg", "dng", "bmp") || entry.ending in Entry.texts -> go("open ${entry.path}"); entry.ending == "zip" || entry.ending == "jar" -> go("zip ${entry.path}"); entry.ending == "apk" -> outside.install(entry.path); else -> outside.open(entry.path) }
 
-@Composable
-fun Modifier.inCard(first: Boolean, last: Boolean) = this.clip(RoundedCornerShape(if (first) 24.dp else 0.dp, if (first) 24.dp else 0.dp, if (last) 24.dp else 0.dp, if (last) 24.dp else 0.dp)).background(Yiu.colors.surface)
-@Composable
-fun Page(modifier: Modifier = Modifier, bottom: Dp = 120.dp, content: LazyListScope.() -> Unit) = LazyColumn(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()), content = content)
-@Composable
-fun BoxScope.Below(high: Dp, content: @Composable BoxScope.() -> Unit) = Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Yiu.colors.background.copy(alpha = 0f), .55f to Yiu.colors.background)).navigationBarsPadding().height(high), Alignment.BottomCenter, content = content)
-@Composable fun Small(text: String, modifier: Modifier = Modifier) = Label(text, Yiu.text(14, 20), Yiu.colors.muted, modifier.padding(horizontal = 6.dp))
-@Composable fun Nothing(text: String) = Label(text, color = Yiu.colors.muted, modifier = Modifier.fillMaxWidth().padding(vertical = 70.dp, horizontal = 20.dp), align = TextAlign.Center)
-@Composable fun Act(symbol: Symbols, name: String, scope: RowScope, color: Color = Yiu.colors.ink, onClick: () -> Unit) = with(scope) { Column(Modifier.weight(1f).height(54.dp).tapped(RoundedCornerShape(27.dp), Color.Transparent, onClick = onClick), Arrangement.Center, Alignment.CenterHorizontally) { Symbol(symbol, 23.dp, color); Label(name, Yiu.text(12, 16, 600).capped(), color, lines = 1) } }
 
 private val pictures = Color(0xFF2A7FC0); private val videos = Color(0xFF7B5CC9); private val music = Color(0xFFC23B74); private val rest = Color(0xFFB53E0C)
 
@@ -232,10 +216,7 @@ private fun FolderScreen(path: String?, kind: String?, tab: Boolean = false) {
         }
     }
 }
-@Composable fun Tick() = Box(Modifier.size(26.dp).pop().clip(CircleShape).background(Color(0xFFB53E0C)), Alignment.Center) { Symbol(Symbols.Check, 16.dp, Color.White) }
 
-@Composable
-fun ColumnScope.NameSheet(title: String, old: String, button: String, done: (String) -> Unit) { var typed by rememberSaveable { mutableStateOf(old) }; SheetTitle(title); Field("Name", typed, "Name") { typed = it }; Spacer(Modifier.height(14.dp)); WideButton(button, Modifier.fillMaxWidth()) { if (typed.isNotBlank()) done(typed) } }
 
 /** Where to: goes through the folders of all places. */
 @Composable

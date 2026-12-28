@@ -15,7 +15,7 @@ import android.provider.Settings
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import org.yiuos.shared.wholeScreen
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +36,7 @@ class RecorderActivity : ComponentActivity(), Outside {
     override var better by mutableStateOf(false); private set
 
     override fun onCreate(state: Bundle?) {
-        enableEdgeToEdge(); super.onCreate(state); better = app.better.exists(); if (state == null) take(intent)
+        wholeScreen(); super.onCreate(state); better = app.better.exists(); if (state == null) take(intent)
         setContent { YiuTheme { RecorderScreens(model, this, asked) { front = it } } }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }

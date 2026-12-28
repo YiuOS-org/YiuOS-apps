@@ -1,9 +1,8 @@
-package org.yiuos.files
+package org.yiuos.shared.disk
 
 import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.Charset
-import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
@@ -90,5 +89,3 @@ class Work(private val disk: Disk, private val room: (String) -> Long = { Long.M
     }
     private companion object { val packed = setOf(Kind.Picture, Kind.Video, Kind.Music, Kind.Archive, Kind.App) }
 }
-
-fun checksum(from: InputStream): Long = from.use { val sum = CRC32(); val part = ByteArray(1 shl 16); while (true) { val count = it.read(part); if (count < 0) break; sum.update(part, 0, count) }; sum.value }

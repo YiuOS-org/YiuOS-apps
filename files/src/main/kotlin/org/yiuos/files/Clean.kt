@@ -1,5 +1,6 @@
 package org.yiuos.files
 
+import org.yiuos.shared.disk.*
 import java.io.IOException
 
 enum class Mess { Twice, Installers, Left, Old, Big }
