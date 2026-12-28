@@ -7,6 +7,7 @@ robolectric = "4.18.1"
 okhttp = "5.5.1"
 media3 = "1.11.2"
 camera = "1.7.0"
+gecko = "162.0.20261218144139"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose" }
@@ -31,6 +32,8 @@ camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "cam
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
 camera-video = { module = "androidx.camera:camera-video", version.ref = "camera" }
 camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camera" }
+gecko-arm64 = { module = "org.mozilla.geckoview:geckoview-arm64-v8a", version.ref = "gecko" }
+gecko-x64 = { module = "org.mozilla.geckoview:geckoview-x86_64", version.ref = "gecko" }
 zxing = { module = "com.google.zxing:core", version = "3.6.0" }
 
 [plugins]

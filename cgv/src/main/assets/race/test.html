@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Working</title>
+<style>body{font:18px sans-serif;margin:16px}i{display:inline-block;padding:2px 6px;margin:2px;background:#ddd}</style><p>Testing this engine. It takes a few seconds.</p><div id="b"></div>
+<script>
+// Three kinds of work that pages do: counting, words and lists, and drawing many boxes. Smaller is better.
+function time(f){var t=performance.now();f();return Math.round(performance.now()-t)}
+function count(){var s=0;for(var n=2;n<60000;n++){var p=1;for(var d=2;d*d<=n;d++)if(n%d===0){p=0;break}s+=p}var a=new Float64Array(200000);for(var k=0;k<12;k++)for(var i=0;i<a.length;i++)a[i]=Math.sqrt(a[i]+i*k);return s+a[9]}
+function words(){var m=new Map(),l=[];for(var i=0;i<60000;i++){var w='w'+(i*7919%10007);m.set(w,(m.get(w)||0)+1);l.push({w:w,n:i*31%997})}l.sort(function(a,b){return a.n-b.n||(a.w<b.w?-1:1)});var t=JSON.stringify(l);return JSON.parse(t).filter(function(x){return /9/.test(x.w)}).length+m.size}
+function boxes(){var b=document.getElementById('b');for(var r=0;r<2;r++){b.textContent='';for(var i=0;i<800;i++){var e=document.createElement('i');e.textContent=i;b.appendChild(e)}for(var k=0;k<5;k++){b.style.width=(60+k*4)+'%';b.offsetHeight}}b.textContent=''}
+setTimeout(function(){count();words();boxes();var f=[count,words,boxes],o=[];for(var i=0;i<3;i++){var t=[time(f[i]),time(f[i]),time(f[i])].sort(function(a,b){return a-b});o.push(t[1])}document.title='cgv:'+o.join(',');console.log(document.title)},300)
+</script></html>
