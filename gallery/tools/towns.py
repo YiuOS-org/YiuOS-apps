@@ -1,5 +1,5 @@
-"""Makes src/main/assets/towns.bin from https://download.geonames.org/export/dump/cities1000.zip (GeoNames, CC BY 4.0).
-Use: python3 towns.py cities1000.zip ../src/main/assets/towns.bin"""
+"""Makes shared/towns/towns.bin from https://download.geonames.org/export/dump/cities1000.zip (GeoNames, CC BY 4.0).
+Use: python3 towns.py cities1000.zip ../../shared/towns/towns.bin"""
 import gzip, math, struct, sys, zipfile
 
 rows = [line.split('\t') for line in zipfile.ZipFile(sys.argv[1]).read('cities1000.txt').decode().splitlines()]

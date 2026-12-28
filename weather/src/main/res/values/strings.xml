@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="line">Take an umbrella. Rain at 17:00</string>
+    <string name="short_line">Rain at 17:00</string>
+    <string name="take">Take it</string>
+    <string name="when">From 17 to 21</string>
+    <string name="strip">Rain in 7 hours</string>
+    <string name="about_hours">The hours that matter, and what to take with you</string>
+    <string name="about_degrees">How warm it is, and one line</string>
+    <string name="about_umbrella">Do you need an umbrella today?</string>
+    <string name="about_strip">What comes next, in one line</string>
+    <style name="WidgetText">
+        <item name="android:fontFamily">@font/figtree</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+</resources>

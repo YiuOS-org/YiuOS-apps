@@ -1,4 +1,4 @@
-package org.yiuos.gallery
+package org.yiuos.shared
 
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
@@ -9,7 +9,7 @@ import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** The names of 160,000 places from GeoNames, kept on the phone, so that no map service learns where photos were taken. Made by tools/towns.py. */
+/** The names of 160,000 places from GeoNames, kept on the phone, so that no service learns where a photo was taken or where you are. Made by gallery/tools/towns.py. An app that uses it adds the folder shared/towns to its assets. */
 class Towns(private val open: () -> InputStream) {
     private class All(val lat: ShortArray, val lon: ShortArray, val size: ByteArray, val names: ByteArray, val starts: IntArray)
     private val all by lazy { val bytes = GZIPInputStream(open()).use { it.readBytes() }; val from = DataInputStream(ByteArrayInputStream(bytes)); val count = from.readInt(); val lat = ShortArray(count); val lon = ShortArray(count); val size = ByteArray(count); for (i in 0 until count) { lat[i] = from.readShort(); lon[i] = from.readShort(); size[i] = from.readByte() }; val names = bytes.copyOfRange(4 + count * 5, bytes.size); val starts = IntArray(count + 1); var at = 1; names.forEachIndexed { i, b -> if (b == '\n'.code.toByte()) starts[at++] = i + 1 }; starts[count] = names.size + 1; All(lat, lon, size, names, starts) }

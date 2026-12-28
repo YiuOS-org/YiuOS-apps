@@ -39,6 +39,7 @@ android {
         // Phones have ARM. A simulated phone needs -Pyiu.x86.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (providers.gradleProperty("yiu.x86").isPresent) listOf("x86_64") else emptyList() }
     }
+    sourceSets["main"].assets.directories += "../shared/towns" // the names of places
     androidResources { noCompress += "onnx" }
     packaging { jniLibs { useLegacyPackaging = true } } // a much smaller download
     buildTypes.configureEach { if (isMinifyEnabled) proguardFiles("rules.pro") }

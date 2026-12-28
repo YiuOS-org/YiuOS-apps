@@ -8,6 +8,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.yiuos.shared.Towns
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
@@ -83,7 +84,7 @@ class LogicTest {
     }
 
     @Test fun knowsPlaces() {
-        val towns = Towns { File("src/main/assets/towns.bin").inputStream() }; assertEquals("Naxos", towns.near(37.103, 25.377)); assertEquals("Athens", towns.near(37.976, 23.726)); assertEquals("Paris", towns.near(48.858, 2.295)); assertEquals("nothing is near in the sea", "", towns.near(34.0, 19.0)); assertEquals("", towns.near(0.0, 0.0))
+        val towns = Towns { File("../shared/towns/towns.bin").inputStream() }; assertEquals("Naxos", towns.near(37.103, 25.377)); assertEquals("Athens", towns.near(37.976, 23.726)); assertEquals("Paris", towns.near(48.858, 2.295)); assertEquals("nothing is near in the sea", "", towns.near(34.0, 19.0)); assertEquals("", towns.near(0.0, 0.0))
     }
 
     @Test fun givesOnlyWhatIsAskedFor() {
