@@ -83,7 +83,7 @@ class LogicTest {
     }
 
     @Test fun knowsPlaces() {
-        val towns = Towns { File("src/main/assets/towns.gz").inputStream() }; assertEquals("Naxos", towns.near(37.103, 25.377)); assertEquals("Athens", towns.near(37.976, 23.726)); assertEquals("Paris", towns.near(48.858, 2.295)); assertEquals("nothing is near in the sea", "", towns.near(34.0, 19.0)); assertEquals("", towns.near(0.0, 0.0))
+        val towns = Towns { File("src/main/assets/towns.bin").inputStream() }; assertEquals("Naxos", towns.near(37.103, 25.377)); assertEquals("Athens", towns.near(37.976, 23.726)); assertEquals("Paris", towns.near(48.858, 2.295)); assertEquals("nothing is near in the sea", "", towns.near(34.0, 19.0)); assertEquals("", towns.near(0.0, 0.0))
     }
 
     private fun picture(w: Int, h: Int, color: (Int, Int) -> Int) = Bitmap.createBitmap(pixels(w, h, color), w, h, Bitmap.Config.ARGB_8888)

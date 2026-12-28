@@ -9,11 +9,10 @@ import androidx.core.graphics.scale
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
-import androidx.media3.common.audio.SonicAudioProcessor
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Crop
 import androidx.media3.effect.ScaleAndRotateTransformation
-import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
@@ -42,10 +41,9 @@ object Film {
     suspend fun make(context: Context, from: String, to: String, cut: Cut, now: Float, tell: (Float) -> Unit) = withContext(Dispatchers.Main) { coroutineScope {
         val item = MediaItem.Builder().setUri(Uri.fromFile(File(from))).setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(cut.from).setEndPositionMs(cut.to).build()).build()
         val looks = ArrayList<Effect>(); if (cut.turns % 4 != 0) looks += ScaleAndRotateTransformation.Builder().setRotationDegrees(-90f * cut.turns).build()
-        val shape = if (cut.turns % 2 != 0) 1 / now else now; if (cut.shape > 0) { val box = Edit.fit(shape, cut.shape); looks += Crop(box.left * 2 - 1, box.right * 2 - 1, 1 - box.bottom * 2, 1 - box.top * 2) }; if (cut.speed != 1f) looks += SpeedChangeEffect(cut.speed)
-        val sound = if (cut.speed != 1f && !cut.quiet) listOf(SonicAudioProcessor().apply { setSpeed(cut.speed) }) else emptyList()
-        val edited = EditedMediaItem.Builder(item).setRemoveAudio(cut.quiet).setEffects(Effects(sound, looks)).build()
-        val worker = Transformer.Builder(context).build(); val progress = launch { val part = ProgressHolder(); while (isActive) { if (worker.getProgress(part) == Transformer.PROGRESS_STATE_AVAILABLE) tell(part.progress / 100f); delay(400) } }
+        val shape = if (cut.turns % 2 != 0) 1 / now else now; if (cut.shape > 0) { val box = Edit.fit(shape, cut.shape); looks += Crop(box.left * 2 - 1, box.right * 2 - 1, 1 - box.bottom * 2, 1 - box.top * 2) }
+        val edited = EditedMediaItem.Builder(item).setRemoveAudio(cut.quiet).setEffects(Effects(emptyList(), looks)).apply { if (cut.speed != 1f) setSpeed(object : SpeedProvider { override fun getSpeed(timeUs: Long) = cut.speed; override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET }) }.build()
+        val worker = Transformer.Builder(context).setMaxDelayBetweenMuxerSamplesMs(180_000).build(); val progress = launch { val part = ProgressHolder(); while (isActive) { if (worker.getProgress(part) == Transformer.PROGRESS_STATE_AVAILABLE) tell(part.progress / 100f); delay(400) } }
         try { suspendCancellableCoroutine { done ->
             worker.addListener(object : Transformer.Listener { override fun onCompleted(composition: Composition, result: ExportResult) = done.resume(Unit); override fun onError(composition: Composition, result: ExportResult, e: ExportException) = done.resumeWithException(IOException(e)) })
             done.invokeOnCancellation { worker.cancel(); File(to).delete() }; worker.start(edited, to)

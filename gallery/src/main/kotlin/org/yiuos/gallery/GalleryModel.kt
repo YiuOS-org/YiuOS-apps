@@ -92,7 +92,7 @@ class GalleryModel(val disk: Disk, private val phone: Phone, private val index: 
     private fun tidy(there: Set<String>) { val kept = bin.map { it.from }.toSet(); val lost = originals.filter { it.key !in there && it.key !in kept && disk.look(it.key) == null }; if (lost.isNotEmpty()) { trash.put(lost.values.toList()); originals = originals - lost.keys; saveOriginals() } }
     private suspend fun publish() { seen = known.filterValues { true }.mapValues { it.value.seen }; sort() }
 
-    private fun named(folder: String) = folder.substringAfterLast('/').let { if (it == "Download") "Downloads" else it.ifEmpty { "This phone" } }
+    private fun named(folder: String) = if (folder == main) "This phone" else folder.substringAfterLast('/').let { if (it == "Download") "Downloads" else it.ifEmpty { "This phone" } }
     private suspend fun sort() {
         val all = photos; val saw = seen; val hidden = options.hidden; val like = liked; val opts = options; val today = Sort.day(now(), zone)
         class Out(val shown: List<Photo>, val days: List<Day>, val memories: List<Memory>, val albums: List<Album>, val towns: List<Album>)
@@ -190,8 +190,9 @@ class GalleryModel(val disk: Disk, private val phone: Phone, private val index: 
     /** Makes something new called [name] in [folder]. When it does not work, nothing half done stays. */
     fun make(title: String, folder: String, name: String, told: String, act: suspend (to: String, tell: (Float) -> Unit) -> Unit) {
         if (work?.isActive == true) return say("Gallery is still busy. Wait a moment.")
-        work = scope.launch { val mine = coroutineContext[Job]!!; task = Task(title, 0f); var to = ""
-            val end = try { to = withContext(io) { place(folder, name) }; act(to) { part -> if (!mine.isActive) throw Stopped(); task = Task(title, part) }; withContext(io) { phone.changed(listOf(to)) }; told } catch (e: Exception) { withContext(kotlinx.coroutines.NonCancellable + io) { if (to.isNotEmpty()) disk.delete(to) }; when (e) { is Stopped, is kotlinx.coroutines.CancellationException -> "Stopped"; is IOException -> e.message?.takeIf { it.endsWith(".") } ?: "That did not work. Is the storage full?"; else -> { task = null; throw e } } }
+        pause(); work = scope.launch { val mine = coroutineContext[Job]!!; task = Task(title, 0f); var half = ""
+            val end = try { half = withContext(io) { place(folder, ".$name") }; act(half) { part -> if (!mine.isActive) throw Stopped(); task = Task(title, part) }
+                withContext(io) { val to = place(folder, name); if (!disk.rename(half, to)) throw IOException("$name could not be saved."); phone.changed(listOf(to)) }; told } catch (e: Exception) { withContext(kotlinx.coroutines.NonCancellable + io) { if (half.isNotEmpty()) disk.delete(half) }; when (e) { is Stopped, is kotlinx.coroutines.CancellationException -> "Stopped"; is IOException -> e.message?.takeIf { it.endsWith(".") } ?: "That did not work. Is the storage full?"; else -> { task = null; throw e } } }
             task = null; say(end); look() }
     }
 

@@ -36,9 +36,11 @@ android {
         applicationId = "org.yiuos.gallery"
         versionCode = 1
         versionName = "0.1"
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // Phones have ARM. A simulated phone needs -Pyiu.x86.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (providers.gradleProperty("yiu.x86").isPresent) listOf("x86_64") else emptyList() }
     }
     androidResources { noCompress += "onnx" }
+    packaging { jniLibs { useLegacyPackaging = true } } // a much smaller download
     buildTypes.configureEach { if (isMinifyEnabled) proguardFiles("rules.pro") }
 }
 androidComponents { onVariants { it.sources.assets?.addGeneratedSourceDirectory(fetchModels, FetchAll::folder) } }

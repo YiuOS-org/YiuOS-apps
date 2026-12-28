@@ -126,7 +126,8 @@ open class GalleryActivity : ComponentActivity(), Outside {
             override fun onVideoSizeChanged(size: VideoSize) { if (size.height > 0) ratio = size.width * size.pixelWidthHeightRatio / size.height }
         }); exo.prepare() }
         override fun play() = exo.play(); override fun pause() = exo.pause(); override fun seek(at: Long) { exo.seekTo(at); this.at = at }; override fun speed(speed: Float) = exo.setPlaybackSpeed(speed); override fun quiet(on: Boolean) { exo.volume = if (on) 0f else 1f }; override fun close() { clock?.cancel(); exo.release() }
-        @Composable override fun Picture(modifier: Modifier, fill: Boolean) = Box(modifier.clipToBounds(), Alignment.Center) { if (ratio > 0 || fill) AndroidView({ TextureView(it).also(exo::setVideoTextureView) }, if (fill) Modifier.fillMaxSize().graphicsLayer { if (ratio > 0) { val room = size.width / size.height; if (ratio > room) scaleX = ratio / room else scaleY = room / ratio } } else Modifier.aspectRatio(ratio)) }
+        /** The player learns the size only when it has a place to draw, so that place is there from the start. */
+        @Composable override fun Picture(modifier: Modifier, fill: Boolean) = Box(modifier.clipToBounds(), Alignment.Center) { AndroidView({ TextureView(it).also(exo::setVideoTextureView) }, if (fill) Modifier.fillMaxSize().graphicsLayer { if (ratio > 0) { val room = size.width / size.height; if (ratio > room) scaleX = ratio / room else scaleY = room / ratio } } else if (ratio > 0) Modifier.aspectRatio(ratio) else Modifier.fillMaxSize()) }
     }
 
     private fun kind(name: String) = MimeTypeMap.getSingleton().getMimeTypeFromExtension(GalleryModel.ending(name)) ?: "image/*"

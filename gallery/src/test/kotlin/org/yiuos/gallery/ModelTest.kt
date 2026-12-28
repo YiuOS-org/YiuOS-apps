@@ -96,6 +96,8 @@ class ModelTest {
 @Config(sdk = [29], application = Application::class)
 class MakeTest {
     private val phone = Fake(); @After fun end() = phone.clear()
-    @Test fun keepsWhatIsReady() { phone.put("DCIM/Camera/a.jpg"); val model = phone.model().apply { look() }; model.make("Making", "Pictures/Gallery", "New.jpg", "Ready") { to, tell -> tell(.5f); assertEquals(.5f, model.task!!.part); File(to).writeText("||||1|") }; assertNull(model.task); assertEquals("Ready", phone.said.last()); assertNotNull(model.photo("${phone.root}/Pictures/Gallery/New.jpg")) }
+    @Test fun keepsWhatIsReady() { phone.put("DCIM/Camera/a.jpg"); val model = phone.model().apply { look() }; var part = 0f; model.make("Making", "Pictures/Gallery", "New.jpg", "Ready") { to, tell -> tell(.5f); part = model.task!!.part; File(to).writeText("||||1|") }; assertEquals(.5f, part); assertNull(model.task); assertEquals("Ready", phone.said.last()); assertNotNull(model.photo("${phone.root}/Pictures/Gallery/New.jpg")) }
+    /** A long video takes minutes. Nobody should find half of it in the album. */
+    @Test fun showsNothingBeforeItIsReady() { val model = phone.model().apply { look() }; val target = File(phone.root, "Pictures/Gallery/New.jpg"); var early = true; var half = ""; model.make("Making", "Pictures/Gallery", "New.jpg", "Ready") { to, _ -> File(to).writeText("||||1|"); early = target.exists(); half = to }; assertFalse(early); assertTrue(File(half).name.startsWith(".") && half.endsWith(".jpg")); assertTrue(target.exists()); assertEquals(1, target.parentFile!!.list()!!.size) }
     @Test fun leavesNothingHalfDone() { val model = phone.model().apply { look() }; model.make("Making", "Pictures/Gallery", "New.jpg", "Ready") { to, _ -> File(to).writeText("half"); throw java.io.IOException("This video cannot be read.") }; assertEquals("This video cannot be read.", phone.said.last()); assertFalse(File(phone.root, "Pictures/Gallery/New.jpg").exists()); assertNull(model.task) }
 }

@@ -32,7 +32,7 @@ data class Facts(val wide: Int = 0, val high: Int = 0, val camera: String = "", 
 
 /** Android's side of the model. */
 class PhotoStore(private val context: Context) : Phone {
-    private val brain = Brain(context.assets); val towns = Towns { context.assets.open("towns.gz") }
+    private val brain = Brain(context.assets); val towns = Towns { context.assets.open("towns.bin") }
     override fun places(): List<Place> = phonePlaces(context)
     override fun rest() = brain.rest()
 
