@@ -72,7 +72,8 @@ class CgvActivity : ComponentActivity() {
                 val power = Engine.entries.associateWith { working = "${it.title} works on the test page"; strength(it) }
                 for ((i, name) in listOf("Counting", "Words and lists", "Drawing").withIndex()) { val g = power[Engine.Gecko]?.get(i); val c = power[Engine.Chromium]?.get(i); out += "$name: ${Race.told(g, c)}" to "GeckoView ${ms(g)}, Chromium ${ms(c)}" }
                 val plan = Race.plan(sites, 4); val times = plan.mapIndexed { i, r -> working = "Page ${i + 1} of ${plan.size}, ${r.engine.title}"; once(r) }
-                for (site in sites) { fun of(e: Engine) = Race.middle(times.filter { it.run.link == site && it.run.engine == e }.mapNotNull { it.ready }); val g = of(Engine.Gecko); val c = of(Engine.Chromium)
+                for (site in sites) { fun of(e: Engine) = Race.middle(times.filter { it.run.link == site && it.run.engine == e }.mapNotNull { it.ready })
+                    val g = of(Engine.Gecko); val c = of(Engine.Chromium)
                     out += "${hostOf(site)}: ${Race.told(g, c)}" to "Loaded after: GeckoView ${ms(g)}, Chromium ${ms(c)}" }
                 result = out
             } finally { working = null; open = false; swap(null); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } } }
