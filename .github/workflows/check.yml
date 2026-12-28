@@ -22,6 +22,10 @@ jobs:
         with:
           path: gallery/build/models
           key: faces-${{ hashFiles('gallery/build.gradle.kts') }}
+      - uses: actions/cache@v4
+        with:
+          path: camera/build/models
+          key: people-${{ hashFiles('camera/build.gradle.kts') }}
       - run: ./gradlew testDebugUnitTest assemblePreview --console=plain
       - uses: actions/upload-artifact@v5
         with:

@@ -377,8 +377,8 @@ fun BottomTabs(tabs: List<Tab>, selected: String, modifier: Modifier = Modifier,
 }
 
 @Composable
-fun Badge(count: Int, modifier: Modifier = Modifier) = Box(
-    modifier.pop().heightIn(min = 19.dp).widthIn(min = 19.dp).background(Yiu.colors.badge, CircleShape)
+fun Badge(count: Int, modifier: Modifier = Modifier, color: Color = Yiu.colors.badge) = Box(
+    modifier.pop().heightIn(min = 19.dp).widthIn(min = 19.dp).background(color, CircleShape)
         .padding(horizontal = 4.dp),
     contentAlignment = Alignment.Center,
 ) { Label(if (count > 99) "99+" else "$count", Yiu.text(12, 17, 600), Color.White) }

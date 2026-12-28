@@ -27,6 +27,7 @@ enum class Symbols(internal vararg val parts: Part) {
         Part("M15.5 5.5v-.5a1.5 1.5 0 00-1.5-1.5H6A1.5 1.5 0 004.5 5v9A1.5 1.5 0 006 15.5"),
     ),
     Delete(Part("M4.5 6.5h15M9 6V4h6v2M6.5 6.5l1 13.5h9l1-13.5")),
+    Dial(Part("M4 7h7M15 7h5M4 17h3M11 17h9"), Part("M11 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"), Part("M7 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z")),
     Bolt(Part("M13 3L5.5 13.5H12L11 21l7.5-10.5H12z")),
     Grid(Part("M4 9h16M4 15h16M9 4v16M15 4v16")),
     More(
