@@ -1,5 +1,7 @@
 package org.yiuos.weather
 
+import kotlin.math.cos
+import kotlin.math.hypot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -65,11 +67,13 @@ class WeatherModel(private val shelf: Shelf, val now: () -> Long, private val h2
     /** Throws away what is known about places that are gone for good. */
     fun tidy() { forecasts.keys.filter { id -> places.none { it.id == id } }.forEach { forget(Place(it, "", .0, .0)) } }
 
+    /** Newer Android blurs a rough place a little differently each time. */
+    private fun Place.near(lat: Double, lon: Double) = hypot(this.lat - lat, (this.lon - lon) * cos(Math.toRadians(lat))) * 111 < 7
     /** The phone is somewhere. True if that is another rough place than before, which needs a forecast. */
     fun here(lat: Double, lon: Double, name: String): Boolean {
         if (!options.where) return false
         val new = Place("here", name.ifEmpty { "Where you are" }, Service.rough(lat), Service.rough(lon), here = true); val old = places.find { it.here }
-        if (old != null && old.lat == new.lat && old.lon == new.lon) return false
+        if (old != null && old.near(lat, lon)) return false
         if (old != null) forget(old) else chosen = new.id
         places = listOf(new) + places.filter { !it.here }; save(); return true
     }

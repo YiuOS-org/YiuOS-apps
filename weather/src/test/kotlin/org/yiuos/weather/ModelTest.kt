@@ -17,6 +17,12 @@ class ModelTest {
     private fun open() = WeatherModel(shelf, { now }, { true }, { s.zone })
     private val naxos = Place("1", "Naxos", 37.10556, 25.37639, "Greece", 32); private val tokyo = Place("2", "Tokyo", 35.69, 139.69, "Japan", 44)
 
+    /** Newer Android moves a rough place a little each time. */
+    @Test fun aBlurredPlaceIsNoNewPlace() {
+        val m = open(); m.here(37.9838, 23.7275, "Athens"); m.take(m.places[0], s.text(), null)
+        assertFalse(m.here(37.975, 23.71, "Tavros")); assertFalse(m.here(38.02, 23.76, "Galatsi")); assertNotNull(m.of(m.places[0])); assertEquals("Athens", m.places[0].name); assertTrue(m.here(38.08, 23.82, "Kifisia"))
+    }
+
     @Test fun keepsPlacesAndForecasts() {
         val m = open(); assertNull(m.shown); m.add(naxos); m.add(tokyo); m.add(naxos); assertEquals(listOf("Naxos", "Tokyo"), m.places.map { it.name }); assertEquals("Naxos", m.shown?.name); assertEquals(listOf(naxos, tokyo), m.stale())
         assertTrue(m.take(naxos, s.text(), s.air())); assertEquals(18, m.of(naxos)?.air?.index); assertEquals(listOf(tokyo), m.stale()); m.show(tokyo); m.change(m.options.copy(fahrenheit = true, renew = 3))
