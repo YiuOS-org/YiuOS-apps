@@ -45,6 +45,8 @@ class Person(val name: String, val number: String)
 /** [way] is how Calendar of YiuOS finds it again. */
 class Meeting(val title: String, val start: Long, val allDay: Boolean, val id: Long, val way: String? = null)
 class Power(val percent: Int, val charging: Boolean, /** Seconds until full or empty, if Android knows. */ val left: Long?)
+/** A page or a person that an app would like to put on Home. */
+class Pin(val entry: Entry, val app: String, val picture: () -> ImageBitmap?, val accept: () -> Boolean)
 class Shortcut(val name: String, val open: () -> Unit)
 
 /** What the home screen needs from the phone. Tests use their own. */
@@ -60,6 +62,10 @@ interface Device {
     fun open(id: String, area: androidx.compose.ui.geometry.Rect? = null, how: android.os.Bundle? = null)
     fun details(id: String)
     fun shortcuts(id: String): List<Shortcut>
+    /** The pages and people that apps put on Home, or null if Android does not tell now. */
+    fun pins(): List<Entry>? = null
+    /** Lets go of all others. */
+    fun keepPins(ids: Set<String>) {}
     val seesPeople: Boolean
     fun people(words: String): List<Person>
     fun call(number: String)
@@ -112,8 +118,27 @@ class AndroidDevice(private val context: Context) : Device {
         }.toMap()
     }
 
+    private val pinned = java.util.concurrent.ConcurrentHashMap<String, ShortcutInfo>()
+    private fun entry(pin: ShortcutInfo) = Entry("$PIN${pin.`package`}/${pin.id}#${users.getSerialNumberForUser(pin.userHandle)}", "${pin.shortLabel ?: pin.longLabel ?: ""}", pin.`package`).also { pinned[it.id] = pin }
+    override fun pins(): List<Entry>? = try {
+        if (!launcher.hasShortcutHostPermission()) null
+        else launcher.profiles.flatMap { launcher.getShortcuts(LauncherApps.ShortcutQuery().setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED), it).orEmpty() }.map(::entry)
+    } catch (_: IllegalStateException) { null } catch (_: SecurityException) { null } // before the phone is unlocked for the first time
+    override fun keepPins(ids: Set<String>) {
+        val now = pins()?.map { it.id }.orEmpty(); if (ids.containsAll(now)) return
+        for ((owner, all) in now.mapNotNull { id -> pinned[id]?.let { id to it } }.groupBy { it.second.`package` to it.second.userHandle }) if (all.any { it.first !in ids }) try { launcher.pinShortcuts(owner.first, all.filter { it.first in ids }.map { it.second.id }, owner.second) } catch (_: IllegalStateException) { } catch (_: SecurityException) { }
+    }
+    /** What an app offers. */
+    fun pin(request: LauncherApps.PinItemRequest): Pin? { val info = request.shortcutInfo ?: return null; val new = entry(info); val app = try { packages.getApplicationLabel(packages.getApplicationInfo(info.`package`, 0)).toString() } catch (_: PackageManager.NameNotFoundException) { info.`package` }
+        return Pin(new, app, { icon(new.id) }) { request.isValid && request.accept() } }
+    /** Its own picture as it is: a face must not become a sign. */
+    private fun picture(pin: ShortcutInfo): Bitmap? { val icon = (try { launcher.getShortcutIconDrawable(pin, 0) } catch (_: IllegalStateException) { null } catch (_: SecurityException) { null }) ?: return null
+        if (icon !is android.graphics.drawable.AdaptiveIconDrawable) return IconMaker.make(icon)
+        return draw { canvas -> val more = SIZE / 4; for (part in listOfNotNull(icon.background, icon.foreground)) { part.setBounds(-more, -more, SIZE + more, SIZE + more); part.draw(canvas) } } }
+
     override fun ready(id: String): ImageBitmap? = icons[id]
     override fun icon(id: String): ImageBitmap? {
+        pinned[id]?.let { pin -> return icons[id] ?: picture(pin)?.asImageBitmap()?.also { icons.put(id, it) } }
         val app = seen[id] ?: return null
         val own = AppIcons.forPackage(app.componentName.packageName)?.takeIf { app.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 || it.packages.any { name -> name.startsWith("org.yiuos.") && name == app.componentName.packageName } }
         val key = if (own == AppIcons.Calendar) "$id ${LocalDate.now().dayOfMonth}" else id
@@ -143,10 +168,10 @@ class AndroidDevice(private val context: Context) : Device {
         val app = seen[id] ?: return
         safely { job(app) }
     }
-    override fun open(id: String, area: androidx.compose.ui.geometry.Rect?, how: android.os.Bundle?) = app(id) {
+    override fun open(id: String, area: androidx.compose.ui.geometry.Rect?, how: android.os.Bundle?) = pinned[id]?.let { pin -> safely { launcher.startShortcut(pin, area?.let { a -> android.graphics.Rect(a.left.toInt(), a.top.toInt(), a.right.toInt(), a.bottom.toInt()) }, how) }; Unit } ?: app(id) {
         launcher.startMainActivity(it.componentName, it.user, area?.let { a -> android.graphics.Rect(a.left.toInt(), a.top.toInt(), a.right.toInt(), a.bottom.toInt()) }, how)
     }
-    override fun details(id: String) = app(id) { launcher.startAppDetailsActivity(it.componentName, it.user, null, null) }
+    override fun details(id: String) = pinned[id]?.let { pin -> start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pin.`package`, null))) } ?: app(id) { launcher.startAppDetailsActivity(it.componentName, it.user, null, null) }
 
     override fun shortcuts(id: String): List<Shortcut> {
         val app = seen[id] ?: return emptyList()
@@ -238,6 +263,7 @@ class AndroidDevice(private val context: Context) : Device {
     fun watch(changed: () -> Unit) {
         launcher.registerCallback(object : LauncherApps.Callback() {
             override fun onPackageRemoved(name: String?, user: android.os.UserHandle?) = changed()
+            override fun onShortcutsChanged(name: String, all: MutableList<ShortcutInfo>, user: android.os.UserHandle) { for (it in all) icons.remove("$PIN$name/${it.id}#${users.getSerialNumberForUser(user)}"); if (all.any { it.isPinned }) changed() }
             override fun onPackageAdded(name: String?, user: android.os.UserHandle?) = changed()
             override fun onPackageChanged(name: String?, user: android.os.UserHandle?) { forgetIcons(); changed() }
             override fun onPackagesAvailable(names: Array<out String>?, user: android.os.UserHandle?, replacing: Boolean) = changed()

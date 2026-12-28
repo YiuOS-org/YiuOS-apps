@@ -54,6 +54,7 @@ enum class Symbols(internal vararg val parts: Part) {
         Part("M4.5 12a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0z", stroke = 2.2f),
         Part("M8.8 12a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0z", fill = true, stroke = 0f),
     ),
+    Bookmark(Part("M7 4h10v16l-5-4-5 4z")),
     Browser(
         Part("M3.8 12a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0 -16.4 0z"),
         Part("M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z", fill = true, stroke = 0f),

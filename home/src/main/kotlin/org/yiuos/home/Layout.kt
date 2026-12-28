@@ -8,6 +8,8 @@ import kotlin.math.ceil
 
 /** Something on a page or in the dock. */
 sealed interface Item { val id: String }
+/** The start of the id of a page or a person that an app put on Home. Everything else about it is as with an app. */
+const val PIN = "pin:"
 data class AppItem(override val id: String) : Item
 data class Folder(
     val number: Int, val name: String, val apps: List<String>,
@@ -150,6 +152,8 @@ data class Layout(
     fun folder(id: String) = all.filterIsInstance<Folder>().find { it.id == id }
     fun widget(id: String) = all.filterIsInstance<Widget>().find { it.id == id }
     fun thing(id: String) = pages.firstNotNullOfOrNull { page -> page.things.find { it.id == id } }
+    /** Pages and people of other apps on Home. */
+    val pins get() = all.flatMap { if (it is Folder) it.apps else listOf(it.id) }.filter { it.startsWith(PIN) }.toSet()
     fun holds(app: String) = all.any { it.id == app || it is Folder && app in it.apps }
     /** Android's numbers of all widgets. */
     val numbers get() = all.filterIsInstance<Widget>().flatMap { it.all }.map { it.number }.toSet()
@@ -216,7 +220,7 @@ data class Layout(
         return onPage(page) { it.copy(things = it.things.map { one -> if (one.id == id) place else one }) }
     }
 
-    fun remove(id: String) = without(id).tidied().let { if (thing(id)?.item !is AppItem && (folder(id) != null || thing(id) != null)) it else it.copy(hidden = it.hidden + id) }
+    fun remove(id: String) = without(id).tidied().let { if (thing(id)?.item !is AppItem && (folder(id) != null || thing(id) != null) || id.startsWith(PIN)) it else it.copy(hidden = it.hidden + id) }
 
     /** Changes how a thing lies on its page. */
     fun edit(id: String, job: (Thing) -> Thing) = copy(pages = pages.map { page -> page.copy(things = page.things.map { if (it.id == id) job(it) else it }) })
@@ -289,13 +293,13 @@ data class Layout(
 
     /** Puts what is not on Home yet on the last page. */
     private fun append(apps: List<String>): Layout {
-        val new = apps.filter { !holds(it) }.ifEmpty { return this }
+        val new = apps.filter { !holds(it) && !it.startsWith(PIN) }.ifEmpty { return this }
         return onPage(pages.lastIndex) { it.copy(things = it.things + new.map { app -> Thing(AppItem(app)) }) }
     }
 
     /** Puts all apps on Home, also those that were removed from it. The first page stays as it is. */
     fun withEveryApp(installed: List<String>): Layout =
-        if (installed.all(::holds)) copy(hidden = emptySet()) else copy(pages = if (pages.size == 1) pages + Page() else pages, hidden = emptySet()).append(installed)
+        if (installed.all { holds(it) || it.startsWith(PIN) }) copy(hidden = emptySet()) else copy(pages = if (pages.size == 1) pages + Page() else pages, hidden = emptySet()).append(installed)
 
     /** The dock holds [count] at most. The rest goes to the main page. */
     fun dock(count: Int) = if (dock.size <= count) this else copy(dock = dock.take(count)).onPage(main) { it.copy(things = it.things + dock.drop(count).map { item -> Thing(item) }) }

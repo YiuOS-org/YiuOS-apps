@@ -17,6 +17,7 @@ The apps that come with [YiuOS](https://github.com/YiuOS-org/YiuOS). They also r
 | `gallery` | Photos and videos, albums, search, editing, a locked album, and sharing without the place. If you want, it finds people and connects them with your contacts, all on the phone. It has no internet permission |
 | `camera` | Photos, portraits, night, video, slow motion, panoramas and documents. It reads codes and shows a link before it opens. Photos stay on the phone: it has no internet permission |
 | `music` | The songs and spoken books on the phone: lists, words that follow the song, speed, an equalizer, a sleep timer and one loudness for all. It has no internet permission |
+| `browser` | Pages without ads, trackers and cookie questions, a reading view, pages for offline, and private pages that leave nothing behind. Nothing you do is sent to us or to Google |
 | `shared` | The look all apps share |
 
 ## Build
@@ -26,6 +27,8 @@ Open the folder in Android Studio, or run `./gradlew testDebugUnitTest assembleD
 The first build of Recorder downloads whisper.cpp and a model for speech (60 MB) and checks both against a fixed SHA-256. It needs the NDK and CMake, which Android Studio and Gradle fetch by themselves.
 
 The first build of Gallery downloads three small models of the OpenCV Zoo (14 MB) and checks them the same way. Camera downloads one that finds people (0.5 MB).
+
+Browser carries the block lists in `browser/lists` in a sorted form. After changing them, run its tests once: they write the sorted form anew.
 
 The Store takes two public settings in `gradle.properties`:
 
@@ -38,4 +41,4 @@ Test pictures of the screens are in `*/build/screens/`.
 
 ## Licences
 
-The sounds of the Clock were made for it. Its map is drawn from Natural Earth (public domain). Dates and calendar files follow the open standards iCalendar and CalDAV. Recorder uses whisper.cpp and a model of OpenAI Whisper (MIT License, see `recorder/src/main/assets/licences.txt`). Files reads PDF documents with PDFBox-Android (Apache License 2.0) and can use the Shizuku API (MIT License). Gallery finds faces with YuNet (MIT License), knows them again with SFace and names things with MobileNetV2 (both Apache License 2.0), all from the OpenCV Zoo, run by ONNX Runtime (MIT License). The names of places come from [GeoNames](https://www.geonames.org) (CC BY 4.0). Videos and what is written in photos are handled by AndroidX Media3 and ExifInterface (Apache License 2.0). Camera is built on CameraX, reads codes with ZXing and finds people with the Selfie Segmentation model of MediaPipe (all Apache License 2.0). Music plays with AndroidX Media3 (Apache License 2.0). The font is Figtree (SIL Open Font License, see `shared/licenses`).
+The sounds of the Clock were made for it. Its map is drawn from Natural Earth (public domain). Dates and calendar files follow the open standards iCalendar and CalDAV. Recorder uses whisper.cpp and a model of OpenAI Whisper (MIT License, see `recorder/src/main/assets/licences.txt`). Files reads PDF documents with PDFBox-Android (Apache License 2.0) and can use the Shizuku API (MIT License). Gallery finds faces with YuNet (MIT License), knows them again with SFace and names things with MobileNetV2 (both Apache License 2.0), all from the OpenCV Zoo, run by ONNX Runtime (MIT License). The names of places come from [GeoNames](https://www.geonames.org) (CC BY 4.0). Videos and what is written in photos are handled by AndroidX Media3 and ExifInterface (Apache License 2.0). Camera is built on CameraX, reads codes with ZXing and finds people with the Selfie Segmentation model of MediaPipe (all Apache License 2.0). Music plays with AndroidX Media3 (Apache License 2.0). The font is Figtree (SIL Open Font License, see `shared/licenses`). Browser shows pages with Android's own web view and AndroidX WebKit, and its reading view uses Readability by Mozilla (both Apache License 2.0). Its block lists are [EasyList and EasyPrivacy](https://easylist.to) (CC BY-SA 3.0), EasyList Cookie (CC BY 3.0) and the [Greek AdBlock Filter](https://www.void.gr/kargig/) by Leonidas Kargiotakis (CC BY-SA 4.0). The sorted forms of them stay under the same licences.

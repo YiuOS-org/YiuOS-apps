@@ -95,8 +95,11 @@ object Yiu {
 }
 
 @Composable
-fun YiuTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colors = if (dark) DarkColors else LightColors
+fun YiuTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) = YiuTheme(if (dark) DarkColors else LightColors, content)
+
+/** The same with other colours, for a part of an app that must look different. */
+@Composable
+fun YiuTheme(colors: YiuColors, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalColors provides colors, LocalIndication provides Press,
         LocalTextSelectionColors provides TextSelectionColors(colors.accentInk, colors.accentInk.copy(alpha = .3f)), content = content,

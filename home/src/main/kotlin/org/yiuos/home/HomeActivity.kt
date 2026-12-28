@@ -145,10 +145,11 @@ class HomeActivity : ComponentActivity(), Outside {
     /** The app that offers a widget, and the widget. It hears from Android once the widget is there. */
     private var pin: Pair<Offer, LauncherApps.PinItemRequest>? = null
 
-    /** True if [intent] offers a widget. */
+    /** True if [intent] offers a widget, a page or a person. */
     private fun offered(intent: Intent): Boolean {
-        if (intent.action != LauncherApps.ACTION_CONFIRM_PIN_APPWIDGET) return false
+        if (intent.action != LauncherApps.ACTION_CONFIRM_PIN_APPWIDGET && intent.action != LauncherApps.ACTION_CONFIRM_PIN_SHORTCUT) return false
         val request = getSystemService(LauncherApps::class.java).getPinItemRequest(intent)?.takeIf { it.isValid } ?: return true
+        if (request.requestType == LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT) { model.over = Over.Pinning((model.device as AndroidDevice).pin(request) ?: return true); return true }
         val offer = offer(request.getAppWidgetProviderInfo(this) ?: return true)
         pin = offer to request
         model.over = Over.Offered(offer)

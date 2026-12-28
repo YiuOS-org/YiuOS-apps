@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -37,6 +38,8 @@ sealed interface Over {
     data object Wallpapers : Over
     /** Another app offers a widget. Nothing is added before the person agrees. */
     class Offered(val offer: Offer) : Over
+    /** The same for a page or a person. */
+    class Pinning(val pin: Pin) : Over
 }
 
 /** What is shown in place of the pages. */
@@ -66,6 +69,10 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
     private var read = false
     var apps by mutableStateOf(emptyMap<String, Entry>())
         private set
+    /** Pages and people that other apps put on Home. */
+    private var pins by mutableStateOf(emptyMap<String, Entry>())
+    /** What may lie on Home. Pins stay when Android does not tell which there are. */
+    private val shown get() = apps.keys.filter { it !in settings.secret } + pins.keys
     var over by mutableStateOf<Over?>(null)
     /** Grows when icons may have changed. */
     var look by mutableStateOf(0)
@@ -84,6 +91,7 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
 
     /** Reads the apps on the phone, and follows what was installed or removed. */
     fun refresh() = scope.launch {
+        val found = withContext(io) { device.pins() }
         val (list, saved) = withContext(io) { device.apps() to if (layout == null && file.exists()) Layout.load(file.readText()) else null }
         if (!read) {
             read = true
@@ -94,12 +102,19 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
         val ids = list.map { it.id }
         val old = layout ?: saved ?: Layout.first(ids, withContext(io) { device.usual(list) })
         apps = list.associateBy { it.id }
+        pins = found?.associateBy { it.id } ?: (old.pins.associateWith { Entry(it, "", "") } + pins)
         look++
-        change { old.sync(ids.filter { it !in settings.secret }, settings.everyApp) }
+        change { old.sync(shown, settings.everyApp) }
         launch(io) { device.tidyIcons() }
     }
 
-    fun tidy() = scope.launch(io) { device.tidyIcons() }
+    fun tidy(): Job { val held = layout?.pins; return scope.launch(io) { device.tidyIcons(); if (held != null) device.keepPins(held) } }
+
+    /** Puts a page or a person of another app on Home. */
+    fun add(pin: Pin, page: Int) { if (!pin.accept()) return; pins = pins + (pin.entry.id to pin.entry); change { it.place(pin.entry.id, Target.Free(page)) }; toPage(layout!!.pageOf(pin.entry.id)) }
+    /** Whether this is an app, or a page or person of one. */
+    fun knows(id: String) = id in apps || id in pins
+    fun packageOf(id: String) = (apps[id] ?: pins[id])?.packageName.orEmpty()
 
     /** Adds a widget and goes to where it landed. */
     fun add(widget: Widget, page: Int) {
@@ -126,7 +141,6 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
         write(settingsFile, new.save())
         if (layout == null) return
         change { now ->
-            val shown = apps.keys.filter { it !in new.secret }
             now.dock(new.dockApps).let { if (new.everyApp && !old.everyApp) it.withEveryApp(shown) else it.sync(shown, new.everyApp) }
         }
     }
@@ -170,7 +184,7 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
         step = name
         steps = before.size
     }
-    fun undo() { val old = before.removeLastOrNull() ?: return; step = null; steps = before.size; change { old.sync(apps.keys.filter { it !in settings.secret }) } }
+    fun undo() { val old = before.removeLastOrNull() ?: return; step = null; steps = before.size; change { old.sync(shown) } }
 
     // A copy of Home
 
@@ -208,7 +222,7 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
     private fun replace(new: Layout, with: HomeSettings) {
         settings = with
         write(settingsFile, with.save())
-        change { new.sync(apps.keys.filter { it !in with.secret }, with.everyApp) }
+        change { new.sync(shown, with.everyApp) }
         toPage(layout!!.main)
     }
 
@@ -237,5 +251,5 @@ class HomeModel(val device: Device, private val file: File, private val scope: C
     /** Closes what lies on top. A menu in the app drawer goes back to the drawer. */
     fun back() { over = if ((over as? Over.Menu)?.kind == 'a') Over.Drawer else null }
 
-    fun name(id: String) = apps[id]?.name.orEmpty()
+    fun name(id: String) = (apps[id] ?: pins[id])?.name.orEmpty()
 }

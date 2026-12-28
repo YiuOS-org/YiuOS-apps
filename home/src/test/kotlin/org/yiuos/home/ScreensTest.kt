@@ -43,6 +43,9 @@ class FakeDevice(private val context: Context) : Device {
     val done = ArrayList<String>()
     var there = AppIcons.entries.map { it.name } + listOf("Aurora", "Maps", "Radio")
     var people = true
+    var held: List<Entry>? = emptyList(); val let = ArrayList<Set<String>>()
+    override fun pins() = held
+    override fun keepPins(ids: Set<String>) { let += ids }
     override fun apps() = there.map { Entry(it, it, "pkg.$it") }
     override fun usual(apps: List<Entry>) = AppIcons.entries.associate { it.name to it.name }
     override fun icon(id: String): ImageBitmap = (AppIcons.entries.find { it.name == id }?.let {
@@ -799,6 +802,31 @@ class ScreensTest : Outside {
         rule.runOnIdle { model.over = Over.Offered(offer) }
         rule.onNodeWithText("Add").performClick(); rule.waitForIdle()
         assertEquals("n/w", model.layout!!.pages.flatMap { it.widgets }.last().kind)
+    }
+
+    @Test fun takesAPageOfAnotherApp() {
+        start()
+        val entry = Entry("pin:org.yiuos.browser/page 1#0", "Ferries", "org.yiuos.browser")
+        rule.runOnIdle { model.over = Over.Pinning(Pin(entry, "Browser", { null }) { device.held = listOf(entry); true }) }
+        shoot("pinning")
+        rule.onNodeWithText("Cancel").performClick(); rule.waitForIdle()
+        assertEquals(false, model.layout!!.holds(entry.id))
+        rule.runOnIdle { model.over = Over.Pinning(Pin(entry, "Browser", { null }) { device.held = listOf(entry); true }) }
+        rule.onNodeWithText("Add").performClick(); rule.waitForIdle()
+        assertEquals(true, model.layout!!.holds(entry.id))
+        // It is no app: the app drawer does not have it. It stays when apps change, and when Android cannot tell.
+        assertEquals(false, entry.id in model.apps); assertEquals("Ferries", model.name(entry.id))
+        rule.runOnIdle { device.held = null; model.refresh() }; rule.waitForIdle(); assertEquals(true, model.layout!!.holds(entry.id))
+        rule.onNodeWithText("Ferries", useUnmergedTree = true).performClick(); rule.waitForIdle(); assertEquals("open ${entry.id}", device.done.last())
+        rule.runOnIdle { model.change { it.remove(entry.id) }; model.tidy() }; rule.waitForIdle()
+        assertEquals(emptySet<String>(), device.let.last()); assertEquals(false, entry.id in model.layout!!.hidden)
+    }
+
+    @Test fun pagesOfAppsDoNotComeByThemselves() {
+        start()
+        val entry = Entry("pin:a/b#0", "Old", "a"); device.held = listOf(entry)
+        rule.runOnIdle { model.set { it.copy(everyApp = true) }; model.refresh() }; rule.waitForIdle()
+        assertEquals(false, model.layout!!.holds(entry.id))
     }
 
     @Test fun addsAndRemovesWidgets() {

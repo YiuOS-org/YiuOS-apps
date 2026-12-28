@@ -183,7 +183,7 @@ class Stage(val model: HomeModel, val outside: Outside) {
 
     /** The topmost thing at a place. */
     private fun spot(at: Offset, page: Int, kinds: String) = spots.values.filter { it.kind in kinds && (it.kind in "dfa" || it.page == page) && it.area.contains(at) }.maxByOrNull { it.index }
-    internal fun iconAt(at: Offset, page: Int) = spot(at, page, "id")?.id?.takeIf { it in model.apps }
+    internal fun iconAt(at: Offset, page: Int) = spot(at, page, "id")?.id?.takeIf(model::knows)
 
     /** The person held a finger at a place. Says whether that means something here. */
     internal fun hold(at: Offset, page: Int): Boolean {
@@ -244,7 +244,7 @@ class Stage(val model: HomeModel, val outside: Outside) {
         val now = dragged ?: return Aim(null)
         val room = model.room ?: return Aim(null)
         val middle = now.middle
-        val app = now.id in model.apps
+        val app = model.knows(now.id)
         if (now.kind !in "ws") {
             val under = spots.values.firstOrNull { it.kind == 'd' && it.area.contains(now.at) }
             if (under != null) {
@@ -927,7 +927,8 @@ private fun Overlays(page: Int) {
                         Over.StartAgain -> AskSheet("Start again?", "Home becomes as on a new phone. You can undo this for a day.", "Start again") { model.over = null; model.startAgain() }
                         is Over.Widgets -> WidgetSheet(now.packageName, page)
                         Over.Wallpapers -> WallpaperSheet()
-                        is Over.Offered -> OfferedSheet(now.offer, page)
+                        is Over.Offered -> OfferedSheet(now.offer.name, now.offer.app, "this widget", now.offer.picture) { stage.outside.add(now.offer) { widget -> model.add(widget, page) } }
+                        is Over.Pinning -> OfferedSheet(now.pin.entry.name, now.pin.app, "“${now.pin.entry.name}”", now.pin.picture, true) { model.add(now.pin, page) }
                     }
                 }
             }
@@ -1129,7 +1130,7 @@ private fun BoxScope.MenuView(menu: Over.Menu) {
             }
             else -> {
                 val shortcuts by produceState(emptyList<Shortcut>(), menu.id) { value = withContext(Dispatchers.IO) { model.device.shortcuts(menu.id) } }
-                val packageName = model.apps[menu.id]?.packageName.orEmpty()
+                val packageName = model.packageOf(menu.id)
                 for (shortcut in shortcuts) MenuLine(Symbols.Forward, shortcut.name) { model.over = null; shortcut.open() }
                 if (shortcuts.isNotEmpty()) Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).height(1.dp).background(Yiu.colors.line))
                 if (remember(packageName) { stage.outside.offers().any { it.packageName == packageName } }) MenuLine(Symbols.Grid, "Add widget") { model.over = Over.Widgets(packageName) }
@@ -1179,15 +1180,15 @@ private fun BoxScope.WidgetSheet(start: String?, page: Int) = Sheet("Add a widge
 }
 
 @Composable
-private fun BoxScope.OfferedSheet(offer: Offer, page: Int) = Sheet("Add to Home?") {
+private fun BoxScope.OfferedSheet(name: String, app: String, what: String, look: () -> ImageBitmap?, icon: Boolean = false, add: () -> Unit) = Sheet("Add to Home?") {
     val stage = LocalStage.current
     val model = stage.model
-    val picture by produceState<ImageBitmap?>(null, offer) { value = withContext(Dispatchers.IO) { offer.picture() } }
-    Label("${offer.app} would like to put this widget on Home.", Yiu.second, Yiu.colors.muted, Modifier.padding(top = 4.dp, bottom = 12.dp))
-    Box(Modifier.fillMaxWidth().height(180.dp).clip(CardShape).background(Color(0xFF565A68)), Alignment.Center) { picture?.let { Image(it, offer.name, Modifier.fillMaxSize().padding(12.dp), contentScale = ContentScale.Fit) } }
+    val picture by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.IO) { look() } }
+    Label("$app would like to put $what on Home.", Yiu.second, Yiu.colors.muted, Modifier.padding(top = 4.dp, bottom = 12.dp))
+    Box(Modifier.fillMaxWidth().height(180.dp).clip(CardShape).background(Color(0xFF565A68)), Alignment.Center) { picture?.let { Image(it, name, if (icon) Modifier.size(104.dp).clip(RoundedCornerShape(30.dp)) else Modifier.fillMaxSize().padding(12.dp), contentScale = ContentScale.Fit) } }
     Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(10.dp)) {
         WideButton("Cancel", Modifier.weight(1f), main = false) { model.over = null }
-        WideButton("Add", Modifier.weight(1.5f)) { model.over = null; stage.outside.add(offer) { widget -> model.add(widget, page) } }
+        WideButton("Add", Modifier.weight(1.5f)) { model.over = null; add() }
     }
 }
 
