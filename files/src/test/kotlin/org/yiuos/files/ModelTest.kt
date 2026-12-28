@@ -24,7 +24,7 @@ import java.util.zip.ZipOutputStream
 /** A phone with real files in a folder that is thrown away. Everything runs at once, on the thread of the test. */
 class Fake(val now: () -> Long = { 1_798_000_000_000L }) : Phone {
     val context: Application = ApplicationProvider.getApplicationContext(); val root: File = Files.createTempDirectory("phone").toFile(); val card: File = Files.createTempDirectory("card").toFile(); val said = ArrayList<String>(); var free = 9_600_000_000L; val apps = HashSet<String>(); val home: File = Files.createTempDirectory("home").toFile()
-    override fun places() = listOf(Place("This phone", root.path, free, 32_000_000_000, true), Place("Memory card", card.path, 41_000_000_000, 64_000_000_000, false)); override fun apps() = apps; override fun installed(path: String) = "Yoinker" in path
+    override fun places() = listOf(Place("This phone", root.path, free, 32_000_000_000, true), Place("Memory card", card.path, 41_000_000_000, 64_000_000_000, false)); override fun apps() = apps; var closed = false; override fun writes(place: Place) = place.main || !closed; override fun installed(path: String) = "Yoinker" in path
     val disk = object : PlainDisk() { override fun rename(from: String, to: String) = from.startsWith(root.path) == to.startsWith(root.path) && super.rename(from, to) }
     val safe = object : Safe { override fun close(text: String) = text.reversed(); override fun open(text: String) = text.reversed() }
     fun model() = FilesModel(disk, this, Reader(disk, home), Words(context, null), Locker(File(home, "locked"), safe, now), home, CoroutineScope(Dispatchers.Unconfined + Job()), Dispatchers.Unconfined, now) { said += it }
@@ -38,6 +38,18 @@ class ModelTest {
     private var now = 1_798_000_000_000L; private val phone by lazy { Fake { now } }
     @Before fun start() { phone.put("Download/Shopping.txt", "milk, printer paper, bread", now - 5000); phone.put("Documents/Νερό.txt", "Ο λογαριασμός του νερού", now - 4000); phone.put("DCIM/Camera/Coast 2.jpg", "x", now - 3000); phone.put("DCIM/Camera/Coast 10.jpg", "xxx", now - 2000); phone.put("DCIM/.hidden.jpg", "x"); phone.put("Download/Papers/a.zip", "x") }
     @After fun end() = phone.clear()
+
+    @Test fun triesACardByWriting() {
+        val card = phone.card; assertTrue(card.writable()); assertEquals("leaves nothing behind", 0, card.list()!!.size); assertFalse(File(card, "none").writable())
+    }
+    /** Android 10 lets apps write on a card only after the person opened it. */
+    @Test fun waitsForTheCard() {
+        phone.put("Download/Shopping.txt", "milk"); val model = phone.model(); val a = "${phone.root}/Download/Shopping.txt"; phone.closed = true; model.move(listOf(a), phone.card.path, true)
+        assertEquals("Memory card", model.shut?.name); assertFalse(File(phone.card, "Shopping.txt").exists()); assertEquals(emptyList<String>(), phone.said); model.opened(); assertFalse("still shut", File(phone.card, "Shopping.txt").exists())
+        phone.closed = false; model.opened(); assertNull(model.shut); assertTrue(File(phone.card, "Shopping.txt").exists())
+        phone.closed = true; model.delete(listOf("${phone.card}/Shopping.txt")); assertNotNull(model.shut); model.leave(); phone.closed = false; model.opened(); assertTrue("not asked for any more", File(phone.card, "Shopping.txt").exists())
+        phone.closed = true; model.make(phone.card.path, "New"); assertNotNull(model.shut); model.leave(); model.rename("${phone.card}/Shopping.txt", "b.txt"); assertNotNull(model.shut); model.leave(); model.move(listOf("${phone.card}/Shopping.txt"), "${phone.root}/Documents", true); assertNull("copying from it needs nothing", model.shut); assertTrue(File(phone.root, "Documents/Shopping.txt").exists())
+    }
 
     @Test fun looksThroughThePhone() = runBlocking {
         val model = phone.model(); assertNull(model.all); model.look(); assertEquals(6, model.all!!.size); assertEquals(listOf("Coast 10.jpg", "Coast 2.jpg"), model.kind("Pictures").map { it.name }); assertEquals(listOf("Coast 2.jpg", "Coast 10.jpg"), model.kind("Pictures", First.Name).map { it.name }); assertEquals(2, model.kind("Downloads").size); assertEquals(listOf("a.zip", "Coast 10.jpg", "Coast 2.jpg"), model.recent.map { it.name }.sortedBy { it != "a.zip" })

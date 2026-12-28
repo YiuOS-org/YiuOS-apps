@@ -48,8 +48,8 @@ interface Outside {
     fun install(path: String)
     fun print(path: String)
     /** Puts the drawn name under the last page, or in [spot] of a page, and gives the new file. [lines] are from 0 to 1 in a box of 2 by 1. */ suspend fun sign(path: String, page: Int, spot: Pair<Float, Float>, lines: List<List<Pair<Float, Float>>>): String?
-    /** Lets the person choose the card or stick, so that Files may write there. */ fun card()
-    /** Files can write at this place. */ fun writes(place: Place): Boolean
+    /** Android's window can open a card for writing. Since version 11 it refuses every card, and Files needs it no more. */ val opens: Boolean
+    /** Lets the person choose the card or stick, so that Files may write there. Without [place] it can be any. */ fun card(place: Place? = null)
     fun gallery()
     fun copy(text: String)
     /** A file from the locked folder, for as long as it is looked at. */ suspend fun peek(kept: Kept): String?
@@ -65,6 +65,8 @@ interface Outside {
 
 class Stage(val model: FilesModel, val outside: Outside, val go: (String) -> Unit, val back: () -> Unit)
 val LocalStage = staticCompositionLocalOf<Stage> { error("no stage") }
+
+private const val readOnly = "Take it out and put it in again. If that does not help, its lock is on, it is damaged, or it has a format that Android only reads."
 
 private val tabs = listOf(Tab("Files", Symbols.Folder), Tab("Browse", Symbols.List), Tab("Clean", Symbols.Wand)); private val keys = listOf("main", "browse", "clean")
 
@@ -88,6 +90,16 @@ fun FilesScreens(model: FilesModel, outside: Outside, asked: MutableState<String
             if (outside.allowed && way.size == 1 && way.last() != "clean") Below(120.dp) { }
             if (outside.allowed && way.size == 1 && !choosing.value) FloatingTabs(tabs, tabs[keys.indexOf(way.last()).coerceAtLeast(0)].name, Modifier.align(Alignment.BottomCenter)) { name -> val to = tabs.indexOfFirst { it.name == name }; forward = to > keys.indexOf(way.last()); way = listOf(keys[to]) }
             model.task?.let { task -> TaskBar(task.title, task.part, model::stop) }
+            Sheets(model.shut, model::leave) { place -> val stick = "stick" in place.name
+                if (outside.opens) {
+                    SheetTitle("Open the ${place.name.lowercase()} first")
+                    Label("Android lets apps write on it only after you open it for them, once. In the next window, tap the button at the bottom, then “Allow”. What you wanted to do then goes on by itself.", color = Yiu.colors.muted)
+                    WideButton("Open the ${if (stick) "stick" else "card"}", Modifier.fillMaxWidth().padding(top = 18.dp)) { outside.card(place) }
+                } else {
+                    SheetTitle("This ${if (stick) "stick" else "card"} can only be read now"); Label("$readOnly You can still copy from it.", color = Yiu.colors.muted)
+                    WideButton("Look again", Modifier.fillMaxWidth().padding(top = 18.dp)) { model.opened() }
+                }
+            }
             Sheets(incoming.value, { incoming.value = null }) { all -> PlaceSheet("Save ${files(all.names.size)}", all.names.first() + if (all.names.size > 1) " and more" else "", emptyList(), "${model.main}/Download", false) { to, _ -> incoming.value = null; all.save(to) } }
         }
     }
@@ -157,7 +169,7 @@ private fun MainScreen() {
         item { SectionTitle("Places") }
         item { YiuCard {
             for (place in model.places.filter { !it.main }) LinkRow(place.name, if (place.size > 0) "${megabytes(place.free)} free of ${megabytes(place.size)}" else "Opened for Files", symbol = if ("card" in place.name) Symbols.Card else Symbols.Usb) { stage.go("folder ${place.root}") }
-            LinkRow("USB stick or other card", "Plug it in, then choose it here", symbol = Symbols.Usb) { stage.outside.card() }
+            LinkRow(if (stage.outside.opens) "USB stick or other card" else "USB stick", if (stage.outside.opens) "Plug it in, then choose it here" else "Only if it is not in this list by itself", symbol = Symbols.Usb) { stage.outside.card() }
             if (model.options.more && stage.outside.help == Help.Ready) { LinkRow("Files of apps", "Android/data, through Shizuku", symbol = Symbols.Box) { stage.go("folder ${model.main}/Android/data") }; LinkRow("The whole phone", "Everything the Android shell can see", symbol = Symbols.Folder) { stage.go("folder /") } }
             LinkRow("Locked folder", if (model.locker.ready) "Opens with your PIN" else "Encrypted, with a PIN of its own", symbol = Symbols.Lock) { stage.go("locked") }
             LinkRow("Bin", if (model.bin.isEmpty()) "Empty" else "${files(model.bin.size)}, ${megabytes(model.bin.sumOf { it.size })}", symbol = Symbols.Delete, last = true) { stage.go("bin") }
@@ -184,7 +196,10 @@ private fun FolderScreen(path: String?, kind: String?, tab: Boolean = false) {
             item("title") { ScreenTitle(kind ?: if (here == place?.root) place!!.name else model.name(here!!)) { RoundButton(if (grid) Symbols.List else Symbols.Grid, if (grid) "Show as a list" else "Show as pictures") { grid = !grid } } }
             item("path") { Small(if (kind != null) "Everywhere on this phone" else model.said(here!!), Modifier.padding(bottom = 10.dp)) }
             item("order") { Row(Modifier.padding(bottom = 12.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { for (each in First.entries) Chip(each.name, each == first) { first = each } } }
-            if (place != null && !place.main && !outside.writes(place)) item("card") { Box(Modifier.padding(bottom = 10.dp)) { LinkCard("Let Files write on this card", "Android asks once. Until then you can only look and copy.") { outside.card() } } }
+            if (place != null && !place.main && model.turn >= 0 && !model.writes(place)) item("card") { Box(Modifier.padding(bottom = 10.dp)) {
+                if (outside.opens) LinkCard("Let Files write on this card", "Android opens the card. Tap the button at the bottom there, then “Allow”. Until then you can only look and copy.") { outside.card(place) }
+                else LinkCard("This card can only be read", "$readOnly Then tap here.") { model.again() }
+            } }
             if (loaded && list == null) item("shut") { Nothing(if ("/Android/" in here.orEmpty()) "Android keeps this folder to itself." else "This folder cannot be opened.") }
             else if (loaded && shown.isEmpty()) item("none") { Nothing(if (kind != null && model.all == null) "Looking through the phone" else "Nothing here") }
             if (!grid) itemsIndexed(shown, key = { _, entry -> entry.path }) { i, entry -> val sel = entry.path in picked

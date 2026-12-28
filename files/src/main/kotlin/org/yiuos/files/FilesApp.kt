@@ -68,6 +68,8 @@ class FilesApp : Application(), Phone {
         // Sticks that Android shows only through its own window.
         return all + built?.options?.trees.orEmpty().filter { (root, _, _) -> all.none { it.root == root } && trees()[root]?.look(root) != null }.map { (root, name, _) -> Place(name, root, 0, 0, false) }
     }
+    private val good = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    override fun writes(place: Place): Boolean { if (place.main || trees().containsKey(place.root)) return true; val root = File(place.root); if (place.root in good && root.canWrite()) return true; return root.writable().also { if (it) good += place.root else good -= place.root } }
     override fun apps() = packageManager.getInstalledPackages(0).map { it.packageName }.toSet()
     override fun installed(path: String): Boolean { val file = packageManager.getPackageArchiveInfo(path, 0) ?: return false; return try { packageManager.getPackageInfo(file.packageName, 0).longVersionCode >= file.longVersionCode } catch (_: PackageManager.NameNotFoundException) { false } }
     override fun changed(paths: List<String>) { val all = ArrayList<String>(); for (path in paths) { val file = File(path); if (file.isDirectory) file.walk().take(5000).filterTo(ArrayList()) { it.isFile }.mapTo(all) { it.path } else all += path }; if (all.isNotEmpty()) MediaScannerConnection.scanFile(this, all.toTypedArray(), null, null) }
@@ -116,3 +118,6 @@ class Helper(private val app: FilesApp) {
     fun ask() = try { if (Shizuku.shouldShowRequestPermissionRationale()) false else { Shizuku.requestPermission(1); true } } catch (_: RuntimeException) { false }
     companion object { const val PACKAGE = "moe.shizuku.privileged.api" }
 }
+
+/** Android's answer to "may I write here" is wrong on some phones, so Files tries it. */
+internal fun File.writable(): Boolean { if (!isDirectory) return false; val probe = File(this, ".files-${System.nanoTime()}"); return try { probe.createNewFile() } catch (_: IOException) { false } catch (_: SecurityException) { false } finally { probe.delete() } }

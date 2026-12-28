@@ -14,6 +14,8 @@ import android.media.ThumbnailUtils
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.storage.StorageManager
+import android.os.Environment
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
@@ -128,14 +130,20 @@ class FilesActivity : ComponentActivity(), Outside {
     override fun install(path: String) { app.scope.launch { val file = withContext(Dispatchers.IO) { try { local(path) } catch (_: IOException) { null } } ?: return@launch; go(Intent(Intent.ACTION_VIEW).setDataAndType(link(file), "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }
     override fun gallery() { val open = packageManager.getLaunchIntentForPackage("org.yiuos.gallery"); if (open != null) go(open) else app.say("Gallery is not on this phone yet") }
 
-    override fun writes(place: Place) = place.main || Build.VERSION.SDK_INT >= 30 && File(place.root).canWrite() || place.root in opened
-    private val tree = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { link -> if (link != null) {
+    /** The place that was asked for. */ private var wanted: String? = null
+    private val tree = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result -> val link = result.data?.data; if (link != null) {
         // Only a whole card or stick of Android's own storage can stand for a place.
-        val id = DocumentsContract.getTreeDocumentId(link)
-        if (link.authority != "com.android.externalstorage.documents" || id.startsWith("primary:") || !id.endsWith(":")) app.say("Choose the card or stick itself, not a folder in it")
-        else { contentResolver.takePersistableUriPermission(link, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION); val root = "/storage/${id.dropLast(1)}"; model.set { copy(trees = trees.filter { it.first != root } + Triple(root, "USB stick", link.toString())) }; model.look(); asked.value = "folder $root" }
+        val id = DocumentsContract.getTreeDocumentId(link); val root = "/storage/${id.substringBefore(':')}"
+        if (link.authority != "com.android.externalstorage.documents" || id.startsWith("primary:") || !id.endsWith(":")) app.say(if (opens) "Choose the card or stick itself, not a folder in it" else "Choose the stick itself, not a folder in it")
+        else { contentResolver.takePersistableUriPermission(link, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION); model.set { copy(trees = trees.filter { it.first != root } + Triple(root, "USB stick", link.toString())) }; model.look(); if (model.shut != null) model.opened() else if (wanted == null) asked.value = "folder $root" }
     } }
-    override fun card() { try { tree.launch(null) } catch (_: ActivityNotFoundException) { app.say("No app on this phone can do that") } }
+    override val opens = Build.VERSION.SDK_INT < 30
+    /** Android's window opens right on the card. Without that it opens on Downloads, where nothing can be chosen. */
+    override fun card(place: Place?) {
+        wanted = place?.root; val cards = getSystemService(StorageManager::class.java).storageVolumes.filter { !it.isPrimary && it.state == Environment.MEDIA_MOUNTED }
+        val card = if (place != null) cards.find { place.root == "/storage/${it.uuid}" } else if (opens) cards.firstOrNull { "/storage/${it.uuid}" !in opened } ?: cards.firstOrNull() else null
+        try { tree.launch(card?.createOpenDocumentTreeIntent() ?: Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)) } catch (_: ActivityNotFoundException) { app.say("No app on this phone can do that") }
+    }
 
     private val peeked get() = File(cacheDir, "peek")
     override suspend fun peek(kept: Kept): String? = withContext(Dispatchers.IO) { val file = File(peeked, kept.name); try { peeked.mkdirs(); model.locker.read(kept).use { from -> file.outputStream().use { from.copyTo(it) } }; file.path } catch (_: IOException) { file.delete(); null } }

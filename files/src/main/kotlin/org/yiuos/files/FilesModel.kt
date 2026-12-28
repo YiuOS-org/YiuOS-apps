@@ -38,6 +38,7 @@ interface Phone {
     fun places(): List<Place>
     fun apps(): Set<String>
     /** The app in this installer is on the phone in this version or a newer one. */ fun installed(path: String): Boolean
+    /** Files can write at this place. */ fun writes(place: Place) = true
     /** Files changed, so other apps such as Gallery should look again. */ fun changed(paths: List<String>) = Unit
 }
 
@@ -120,22 +121,32 @@ class FilesModel(val disk: Disk, private val phone: Phone, private val reader: R
         }
     }
     fun stop() { job?.cancel() }
+
+    /** A card or stick that Android has not opened for writing yet, while something waits for it. */
+    var shut by mutableStateOf<Place?>(null); private set
+    private var waiting: (() -> Unit)? = null
+    fun writes(place: Place) = phone.writes(place)
+    /** Does it when Files can write at all of these. Otherwise the person opens the card first, and then it goes on. */
+    private fun open(paths: List<String>, act: () -> Unit) { val closed = paths.firstNotNullOfOrNull { path -> place(path)?.takeIf { !phone.writes(it) } }; if (closed == null) act() else { waiting = act; shut = closed } }
+    fun opened() { val place = shut ?: return; if (!phone.writes(place)) return; val act = waiting; leave(); act?.invoke() }
+    /** The card was put in again. */ fun again() { turn++; look() }
+    fun leave() { shut = null; waiting = null }
     private fun size(paths: List<String>) = Work(disk).let { work -> paths.sumOf(work::size) }
     private fun entry(path: String) = path.substringAfterLast('/')
 
-    fun move(paths: List<String>, to: String, copy: Boolean, done: (Boolean) -> Unit = {}) = scope.launch { val bytes = withContext(io) { size(paths) }; work(if (copy) "Copying ${files(paths.size)}" else "Moving ${files(paths.size)}", bytes, done) { work -> val new = if (copy) work.copy(paths, to) else work.move(paths, to); phone.changed(paths + new); if (new.isEmpty()) "They are there already" else "${files(new.size)} ${if (copy) "copied" else "moved"} to ${place(to)?.takeIf { it.root == to }?.name ?: name(to)}" } }
-    fun zip(paths: List<String>, folder: String) = scope.launch { val bytes = withContext(io) { size(paths) }; work("Making an archive", bytes) { work -> val to = work.free(folder, (if (paths.size == 1) entry(paths[0]).let { if (disk.look(paths[0])?.folder == true) it else it.substringBeforeLast('.') } else entry(folder).ifEmpty { "Files" }) + ".zip"); work.zip(paths, to); "${entry(to)} is ready" } }
-    fun unzip(path: String, done: (String) -> Unit = {}) { var to = ""; work("Unpacking ${entry(path)}", 0, { if (it) done(to) }) { work -> to = work.unzip(path); phone.changed(listOf(to)); null } }
+    fun move(paths: List<String>, to: String, copy: Boolean, done: (Boolean) -> Unit = {}) = open(if (copy) listOf(to) else paths + to) { scope.launch { val bytes = withContext(io) { size(paths) }; work(if (copy) "Copying ${files(paths.size)}" else "Moving ${files(paths.size)}", bytes, done) { work -> val new = if (copy) work.copy(paths, to) else work.move(paths, to); phone.changed(paths + new); if (new.isEmpty()) "They are there already" else "${files(new.size)} ${if (copy) "copied" else "moved"} to ${place(to)?.takeIf { it.root == to }?.name ?: name(to)}" } } }
+    fun zip(paths: List<String>, folder: String) = open(listOf(folder)) { scope.launch { val bytes = withContext(io) { size(paths) }; work("Making an archive", bytes) { work -> val to = work.free(folder, (if (paths.size == 1) entry(paths[0]).let { if (disk.look(paths[0])?.folder == true) it else it.substringBeforeLast('.') } else entry(folder).ifEmpty { "Files" }) + ".zip"); work.zip(paths, to); "${entry(to)} is ready" } } }
+    fun unzip(path: String, done: (String) -> Unit = {}) = open(listOf(path)) { var to = ""; work("Unpacking ${entry(path)}", 0, { if (it) done(to) }) { work -> to = work.unzip(path); phone.changed(listOf(to)); null } }
     suspend fun contents(path: String): List<Entry> = withContext(io) { Work(disk).contents(path) }
-    fun rename(path: String, name: String, done: (String) -> Unit = {}) = scope.launch { val new = withContext(io) { Work(disk).rename(path, name) }; if (new == null) say("There is one with this name already, or the name cannot be used") else { phone.changed(listOf(path, new)); turn++; done(new); look() } }
-    fun make(folder: String, name: String, done: (String) -> Unit = {}) = scope.launch { val good = goodName(name) ?: return@launch say("This name cannot be used"); val path = folder.trimEnd('/') + "/" + good; if (withContext(io) { disk.look(path) != null }) return@launch say("There is one with this name already"); if (withContext(io) { disk.folder(path) }) { turn++; done(path) } else say("Android does not allow a folder here") }
+    fun rename(path: String, name: String, done: (String) -> Unit = {}) = open(listOf(path)) { scope.launch { val new = withContext(io) { Work(disk).rename(path, name) }; if (new == null) say("There is one with this name already, or the name cannot be used") else { phone.changed(listOf(path, new)); turn++; done(new); look() } } }
+    fun make(folder: String, name: String, done: (String) -> Unit = {}) = open(listOf(folder)) { scope.launch { val good = goodName(name) ?: return@launch say("This name cannot be used"); val path = folder.trimEnd('/') + "/" + good; if (withContext(io) { disk.look(path) != null }) return@launch say("There is one with this name already"); if (withContext(io) { disk.folder(path) }) { turn++; done(path) } else say("Android does not allow a folder here") } }
     /** Puts files from other apps in a folder. */
-    fun save(all: List<Pair<String, () -> java.io.InputStream>>, folder: String) = work("Saving ${files(all.size)}", 0) { work -> val new = all.map { (name, from) -> val to = work.free(folder, goodName(name) ?: "File"); try { from().use { a -> disk.write(to).use { a.copyTo(it, 1 shl 16) } } } catch (e: IOException) { disk.delete(to); throw e }; to }; phone.changed(new); "${files(new.size)} saved in ${name(folder)}" }
+    fun save(all: List<Pair<String, () -> java.io.InputStream>>, folder: String) = open(listOf(folder)) { work("Saving ${files(all.size)}", 0) { work -> val new = all.map { (name, from) -> val to = work.free(folder, goodName(name) ?: "File"); try { from().use { a -> disk.write(to).use { a.copyTo(it, 1 shl 16) } } } catch (e: IOException) { disk.delete(to); throw e }; to }; phone.changed(new); "${files(new.size)} saved in ${name(folder)}" } }
 
     /** Gives what is in the bin now, to undo it. For ever when the bin is off, or when there is no bin at this place. */
-    fun delete(paths: List<String>, done: (List<Gone>) -> Unit = {}) = scope.launch {
+    fun delete(paths: List<String>, done: (List<Gone>) -> Unit = {}) = open(paths) { scope.launch {
         val gone = withContext(io) { if (options.days == 0) { paths.forEach(disk::delete); emptyList() } else trash.put(paths) }; phone.changed(paths); turn++; if (options.days > 0 && gone.size < paths.size) say("${files(paths.size - gone.size)} could not be moved to the bin"); mess = mess?.mapValues { (_, all) -> all.filter { it.path !in paths || gone.none { g -> g.from == it.path } } }; done(gone); look()
-    }
+    } }
     fun back(gone: List<Gone>) = scope.launch { val good = withContext(io) { trash.back(gone) }; phone.changed(gone.map { it.from }); if (good < gone.size) say("${files(gone.size - good)} could not be brought back"); bin = withContext(io) { trash.list() }; turn++; look() }
     fun empty(gone: List<Gone> = bin) = scope.launch { withContext(io) { trash.delete(gone) }; bin = withContext(io) { trash.list() }; places = phone.places(); turn++ }
     fun daysLeft(gone: Gone) = (options.days - (now() - gone.at) / 86_400_000L).toInt().coerceAtLeast(0)
@@ -147,7 +158,7 @@ class FilesModel(val disk: Disk, private val phone: Phone, private val reader: R
     fun lock(paths: List<String> = toLock) {
         if (!locker.open) { toLock = paths; return }
         toLock = emptyList(); if (paths.isEmpty()) return
-        work("Locking ${files(paths.size)}", 0) { work -> var count = 0; fun add(path: String) { val entry = disk.look(path) ?: return; if (entry.folder) { disk.list(path).orEmpty().forEach { add(it.path) }; if (disk.list(path)?.isEmpty() == true) disk.delete(path) } else { locker.add(entry.name, entry.at, path) { disk.read(path) }; words.drop(listOf(path)); if (!disk.delete(path)) throw IOException("${entry.name} is locked now, but the open one could not be deleted."); count++ } }; paths.forEach(::add); phone.changed(paths); "${files(count)} locked" }
+        open(paths) { work("Locking ${files(paths.size)}", 0) { work -> var count = 0; fun add(path: String) { val entry = disk.look(path) ?: return; if (entry.folder) { disk.list(path).orEmpty().forEach { add(it.path) }; if (disk.list(path)?.isEmpty() == true) disk.delete(path) } else { locker.add(entry.name, entry.at, path) { disk.read(path) }; words.drop(listOf(path)); if (!disk.delete(path)) throw IOException("${entry.name} is locked now, but the open one could not be deleted."); count++ } }; paths.forEach(::add); phone.changed(paths); "${files(count)} locked" } }
     }
     fun unlock(kept: Kept) = work("Taking out ${kept.name}", kept.size) { work -> val folder = kept.note.substringBeforeLast('/').takeIf { it.isNotEmpty() && disk.folder(it) } ?: "$main/Download"; val to = work.free(folder, kept.name); try { locker.read(kept).use { from -> disk.write(to).use { from.copyTo(it, 1 shl 16) } } } catch (e: IOException) { disk.delete(to); throw e }; disk.date(to, kept.at); locker.remove(kept); phone.changed(listOf(to)); "${kept.name} is in ${name(folder)} again" }
     /** Deletes it for ever. */ fun forget(kept: Kept) { locker.remove(kept); turn++ }

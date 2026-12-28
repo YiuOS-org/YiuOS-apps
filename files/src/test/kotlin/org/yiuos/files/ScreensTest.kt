@@ -39,7 +39,7 @@ class ScreensTest {
         override suspend fun pages(path: String): Pages? = object : Pages { override val count = 3; override fun shape(number: Int) = 1.41f; override fun page(number: Int, wide: Int) = Bitmap.createBitmap(wide, (wide * 1.41f).toInt(), Bitmap.Config.ARGB_8888).also { val c = android.graphics.Canvas(it); c.drawColor(-1); val p = android.graphics.Paint(1); p.textSize = wide * .06f; c.drawText("Rental agreement", wide * .1f, wide * .16f, p); p.color = 0xFFA9ABB3.toInt(); for (i in 0..9) c.drawRect(wide * .1f, wide * (.25f + i * .06f), wide * (if (i % 4 == 3) .6f else .9f), wide * (.265f + i * .06f), p) }.asImageBitmap(); override fun close() { calls += "closed" } }
         override fun share(paths: List<String>) { calls += "share ${paths.size}" }; override fun open(path: String) { calls += "open ${path.substringAfterLast('/')}" }; override fun install(path: String) { calls += "install" }; override fun print(path: String) { calls += "print" }
         override suspend fun sign(path: String, page: Int, spot: Pair<Float, Float>, lines: List<List<Pair<Float, Float>>>): String? { calls += "sign $page ${lines.size}"; return null }
-        override fun card() { calls += "card" }; override fun writes(place: Place) = place.main; override fun gallery() { calls += "gallery" }; override fun copy(text: String) = Unit; override suspend fun peek(kept: Kept) = File(phone.home, kept.name).also { file -> model.locker.read(kept).use { from -> file.outputStream().use { from.copyTo(it) } } }.path; override fun endPeek() { calls += "end" }; override fun notices() = Unit
+        override var opens = true; override fun card(place: Place?) { calls += "card ${place?.name}" }; override fun gallery() { calls += "gallery" }; override fun copy(text: String) = Unit; override suspend fun peek(kept: Kept) = File(phone.home, kept.name).also { file -> model.locker.read(kept).use { from -> file.outputStream().use { from.copyTo(it) } } }.path; override fun endPeek() { calls += "end" }; override fun notices() = Unit
         override var help by mutableStateOf(Help.Missing); var real = Help.Missing; override fun helpLook() { calls += "look"; help = real }; override fun helpNow() { calls += "help"; help = Help.Ready }; override fun clearCaches() { calls += "caches" }; override val opened = emptySet<String>()
     }
     private val model by lazy { val now = System.currentTimeMillis()
@@ -60,6 +60,15 @@ class ScreensTest {
     @Test fun choosesAndDeletes() {
         show(open = "folder ${phone.root}/Download"); sees("12 files"); shot("folder"); tap("Choose Rental agreement.pdf"); tap("Choose Dunes.jpg"); sees("2 chosen"); shot("choose"); tap("Delete"); sees("2 files in the bin"); shot("undo"); assertFalse(File(phone.root, "Download/Dunes.jpg").exists()); tap("Undo"); assertTrue(File(phone.root, "Download/Dunes.jpg").exists())
         tap("Show as pictures"); shot("grid"); tap("Biggest"); tap("Voice message.m4a"); assertEquals(listOf("open Voice message.m4a"), calls); tap("Yoinker.apk"); assertEquals("install", calls.last())
+    }
+    @Test fun opensTheCardWhenItIsNeeded() {
+        phone.closed = true; show(open = "folder ${phone.root}/Download"); model.move(listOf("${phone.root}/Download/Shopping.txt"), phone.card.path, true); sees("the button at the bottom"); shot("card"); tap("Open the card"); assertTrue(calls.toString(), "card Memory card" in calls)
+        phone.closed = false; model.opened(); rule.waitForIdle(); assertTrue(File(phone.card, "Shopping.txt").exists())
+    }
+    /** Since version 11, Android's window refuses every card, so nobody is sent there. */
+    @Test fun neverSendsYouToAWindowThatSaysNo() {
+        outside.opens = false; phone.closed = true; show(open = "folder ${phone.card}"); sees("This card can only be read"); phone.closed = false; tap("This card can only be read"); rule.onNodeWithText("This card can only be read").assertDoesNotExist(); phone.closed = true; assertTrue(calls.none { it.startsWith("card") })
+        model.make(phone.card.path, "New"); sees("This card can only be read now"); shot("card-read"); phone.closed = false; rule.onAllNodesWithText("Look again").onLast().performClick(); rule.waitForIdle(); assertTrue(File(phone.card, "New").isDirectory)
     }
     @Test fun movesFiles() { show(open = "folder ${phone.root}/Download"); tap("Choose Shopping.txt"); tap("Move"); sees("Move 1 file"); shot("move"); tap("Up"); tap("Documents"); tap("Move to Documents"); assertTrue(File(phone.root, "Documents/Shopping.txt").exists()); rule.waitForIdle(); tap("New folder"); type("Taxes"); tap("Make the folder"); assertTrue(File(phone.root, "Download/Taxes").isDirectory) }
     @Test fun looksInside() {
