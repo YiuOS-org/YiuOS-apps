@@ -87,6 +87,7 @@ open class GalleryActivity : ComponentActivity(), Outside {
             LaunchedEffect(model.locker.open) { if (model.locker.open) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
         } }
     }
+    override fun fits(photo: Photo) = Sort.fits(intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toList() ?: listOfNotNull(intent.type), kind(photo.name), photo.video)
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
     override fun onStart() { super.onStart(); allowed = app.allowed(); if (allowed) model.look() }
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) { if (!app.quiet) model.pause(); if (model.task == null) { model.locker.close(); endPeek() } } }
@@ -103,6 +104,7 @@ open class GalleryActivity : ComponentActivity(), Outside {
     private fun go(intent: Intent, tell: Boolean = true) = try { startActivity(intent); true } catch (_: ActivityNotFoundException) { if (tell) app.say("No app on this phone can do that"); false } catch (_: SecurityException) { false }
 
     override suspend fun small(photo: Photo, size: Int): ImageBitmap? { val key = "${photo.path} ${photo.at} ${photo.size} $size"; smalls[key]?.let { return it.asImageBitmap() }; return withContext(few) { app.store.small(photo, size) }?.also { smalls.put(key, it) }?.asImageBitmap() }
+    override suspend fun hidden(photo: Photo): ImageBitmap? = withContext(Dispatchers.IO) { app.store.hidden(photo) }?.asImageBitmap()
     override suspend fun picture(path: String, size: Int): ImageBitmap? = withContext(few) { app.store.picture(path, size) }?.asImageBitmap()
     override suspend fun facts(photo: Photo): Facts = withContext(Dispatchers.IO) { app.store.facts(photo) }
     override suspend fun strip(path: String, length: Long, count: Int): List<ImageBitmap> = withContext(Dispatchers.IO) { ArrayList<ImageBitmap>().also { out -> Film.strip(path, length, count, 160) { _, picture -> out += picture.asImageBitmap() } } }
@@ -136,8 +138,8 @@ open class GalleryActivity : ComponentActivity(), Outside {
     private fun kindOf(names: List<String>) = names.map(::kind).distinct().let { all -> all.singleOrNull() ?: all.map { it.substringBefore('/') }.distinct().singleOrNull()?.let { "$it/*" } ?: "*/*" }
     private val sent = HashMap<String, ResolveInfo>()
     override fun apps(photos: List<Photo>): List<App> { val send = Intent(if (photos.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).setType(kindOf(photos.map { it.name })); return packageManager.queryIntentActivities(send, PackageManager.MATCH_DEFAULT_ONLY).filter { it.activityInfo.packageName != packageName && it.activityInfo.exported }.distinctBy { it.activityInfo.packageName }.take(8).map { sent[it.activityInfo.packageName] = it; App(it.loadLabel(packageManager).toString(), it.activityInfo.packageName, it.loadIcon(packageManager).toBitmap(168, 168).asImageBitmap()) } }
-    override fun share(photos: List<Photo>, place: Boolean, about: Boolean, faces: Boolean, limit: Int, app: App?) { if (faces && photos.any { !it.video }) this.app.say("Blurring faces"); this.app.scope.launch {
-        val files = withContext(Dispatchers.IO) { try { val folder = File(this@GalleryActivity.app.given, "${System.nanoTime()}"); photos.map { this@GalleryActivity.app.store.copy(it, folder, place, about, faces, limit) } } catch (_: IOException) { null } finally { if (faces) this@GalleryActivity.app.store.rest() } } ?: return@launch this@GalleryActivity.app.say("This cannot be shared. Is the phone full?")
+    override fun share(photos: List<Photo>, place: Boolean, about: Boolean, faces: Boolean, limit: Int, app: App?) { if (faces && photos.any { !it.video }) { this.app.say("Blurring faces"); model.pause() }; this.app.scope.launch {
+        val files = withContext(Dispatchers.IO) { try { val folder = File(this@GalleryActivity.app.given, "${System.nanoTime()}"); photos.map { this@GalleryActivity.app.store.copy(it, folder, place, about, faces, limit) } } catch (_: IOException) { null } finally { if (faces) { this@GalleryActivity.app.store.rest(); model.look() } } } ?: return@launch this@GalleryActivity.app.say("This cannot be shared. Is the phone full?")
         val links = files.map(::link); val send = if (links.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, links[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(links))
         send.setType(kindOf(files.map { it.name })).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); send.clipData = ClipData.newRawUri(null, links[0]).apply { for (link in links.drop(1)) addItem(ClipData.Item(link)) }
         val to = app?.let { sent[it.key]?.activityInfo }; if (to != null) go(send.setComponent(ComponentName(to.packageName, to.name))) else go(Intent.createChooser(send, null)) } }

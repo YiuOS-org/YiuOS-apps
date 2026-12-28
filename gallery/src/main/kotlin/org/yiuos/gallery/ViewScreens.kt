@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import kotlinx.coroutines.delay
@@ -125,13 +126,20 @@ internal fun ColumnScope.ShareSheet(photos: List<Photo>, done: () -> Unit) {
     val stage = LocalStage.current; val model = stage.model; var place by rememberSaveable { mutableStateOf(!model.options.place) }; var about by rememberSaveable { mutableStateOf(true) }; var faces by rememberSaveable { mutableStateOf(false) }; var limit by rememberSaveable { mutableIntStateOf(0) }; val pictures = photos.any { !it.video }; if (photos.isEmpty()) return
     val whole = photos.sumOf { it.size }; val size = photos.sumOf { photo -> if (photo.video || limit == 0) photo.size else { val long = maxOf(photo.width, photo.height, 1); if (long <= limit) photo.size else minOf(photo.size, (photo.width.toLong() * photo.height * limit / long * limit / long * .22).toLong()) } }
     SheetTitle("Share ${model.photosWord(photos.map { it.path })}"); Label(if (size == whole) "${megabytes(size)}${if (photos.size > 1) " together" else ""}" else "About ${megabytes(size)}${if (photos.size > 1) " together" else ""}", color = Yiu.colors.muted)
-    Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
-        Row(Modifier.padding(top = 12.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp)) { for (photo in photos.take(3)) Thumb(photo, Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(18.dp))) }
+    Column(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp - 236).coerceAtLeast(120).dp).verticalScroll(rememberScrollState())) {
+        Row(Modifier.padding(top = 12.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp)) { for (photo in photos.take(3)) if (faces && !photo.video) Blurred(photo, photos.size == 1, Modifier.weight(1f)) else Thumb(photo, Modifier.weight(1f).height(86.dp).clip(RoundedCornerShape(18.dp))) }
+        if (faces) DisposableEffect(Unit) { model.pause(); onDispose { model.look() } }
         SwitchRow("Send the place too", if (place) "Whoever gets it can see where you were" else "Off: nobody sees where you were", place) { place = it }; SwitchRow("Send the date and camera", "", about, !pictures) { about = it }
         if (pictures) { SwitchRow("Blur all faces", "On a copy, yours stays the same. Look at it before you send it", faces) { faces = it }; Choices("Size", "", listOf("As it is" to 0, "Smaller" to 2048, "Smallest" to 1280), limit, true) { limit = it } }
+    }
         val apps by produceState(emptyList<App>(), photos) { value = stage.outside.apps(photos) }; fun send(app: App?) { stage.outside.share(photos, place, about, faces, limit, app); done() }
         Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) { for (app in apps.take(8)) AppDot(app.name, app.icon) { send(app) }; AppDot("More", null) { send(null) } }
-    }
+}
+/** Shows the copy that will be sent, because the app can miss a face. */
+@Composable private fun Blurred(photo: Photo, alone: Boolean, modifier: Modifier) {
+    val outside = LocalStage.current.outside; val ready by produceState<Pair<Boolean, ImageBitmap?>>(false to null, photo) { value = true to outside.hidden(photo) }; val shape = modifier.height(if (alone) 190.dp else 110.dp).clip(RoundedCornerShape(18.dp)); val picture = ready.second
+    if (picture != null) Image(picture, "How it will look", shape.background(Yiu.colors.control), contentScale = ContentScale.Fit)
+    else Box(shape.background(Yiu.colors.control), Alignment.Center) { Label(if (ready.first) "Cannot be shown" else if (alone) "Looking for faces" else "Looking", color = Yiu.colors.muted) }
 }
 @Composable private fun AppDot(name: String, icon: ImageBitmap?, onClick: () -> Unit) = Column(Modifier.width(76.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) { if (icon != null) Image(icon, null, Modifier.size(56.dp).clip(RoundedCornerShape(18.dp))) else Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Yiu.colors.control), Alignment.Center) { Symbol(Symbols.More) }; Label(name, Yiu.text(13, 18).capped(), lines = 1) }
 

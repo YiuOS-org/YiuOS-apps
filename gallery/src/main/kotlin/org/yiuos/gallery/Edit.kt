@@ -89,14 +89,18 @@ object Edit {
     private fun draw(canvas: Canvas, out: Bitmap, recipe: Recipe, mark: Mark, long: Float) {
         when (mark) {
             is Mark.Line -> canvas.drawPath(path(mark.points, recipe, out.width, out.height), line(mark.wide * long).apply { color = mark.color })
-            is Mark.Blur -> canvas.drawPath(path(mark.points, recipe, out.width, out.height), line(mark.wide * long).apply { shader = soft(out) })
+            is Mark.Blur -> canvas.drawPath(path(mark.points, recipe, out.width, out.height), line(mark.wide * long).apply { shader = soft(out, mark.wide) })
             is Mark.Words -> { val (x, y) = recipe.to(mark.x, mark.y); val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = mark.color; textSize = mark.size * long; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER; setShadowLayer(textSize * .08f, 0f, textSize * .03f, 0x80000000.toInt()) }; mark.text.lines().let { lines -> lines.forEachIndexed { i, text -> canvas.drawText(text, x * out.width, y * out.height + paint.textSize * (.35f + (i - (lines.size - 1) / 2f) * 1.15f), paint) } } }
         }
     }
-    /** So few and large spots that nobody can make out a face or a number again. */
-    private fun soft(picture: Bitmap): Shader { var small = picture; while (maxOf(small.width, small.height) > 56) small = small.scale((small.width + 1) / 2, (small.height + 1) / 2); return BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { setScale(picture.width / small.width.toFloat(), picture.height / small.height.toFloat()) }) } }
-    /** Hides these parts of a picture. */
-    fun hide(picture: Bitmap, boxes: List<Box>): Bitmap { val out = if (picture.isMutable) picture else picture.copy(Bitmap.Config.ARGB_8888, true); val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = soft(out) }; val canvas = Canvas(out); for (box in boxes) canvas.drawOval((box.left - box.wide * .15f) * out.width, (box.top - box.high * .15f) * out.height, (box.right + box.wide * .15f) * out.width, (box.bottom + box.high * .15f) * out.height, paint); return out }
+    private fun few(picture: Bitmap, most: Int): Bitmap { var small = picture; while (maxOf(small.width, small.height) > most) small = small.scale(((small.width + 1) / 2).coerceAtMost(maxOf(most, small.width / 2)), ((small.height + 1) / 2).coerceAtMost(maxOf(most, small.height / 2))); return small }
+    private fun spots(small: Bitmap, x: Float, y: Float, w: Float, h: Float): Shader = BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(Matrix().apply { setScale(w / small.width, h / small.height); postTranslate(x, y) }) }
+    /** So few and large spots that nobody can make out a face or a number again. A finger covers two or three of them. */
+    private fun soft(picture: Bitmap, wide: Float): Shader = spots(few(picture, (2.5f / wide).toInt().coerceIn(5, 56)), 0f, 0f, picture.width.toFloat(), picture.height.toFloat())
+    /** Hides these parts of a picture. Each has at most four spots each way, whatever its size, so nothing of a face is left. */
+    fun hide(picture: Bitmap, boxes: List<Box>): Bitmap { val out = if (picture.isMutable) picture else picture.copy(Bitmap.Config.ARGB_8888, true); val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); val canvas = Canvas(out)
+        for (box in boxes) { val x = ((box.left - box.wide * .15f) * out.width).toInt().coerceIn(0, out.width - 1); val y = ((box.top - box.high * .15f) * out.height).toInt().coerceIn(0, out.height - 1); val r = ((box.right + box.wide * .15f) * out.width).toInt().coerceIn(x + 1, out.width); val b = ((box.bottom + box.high * .15f) * out.height).toInt().coerceIn(y + 1, out.height)
+            val part = Bitmap.createBitmap(out, x, y, r - x, b - y).let { if (it === out) it.copy(Bitmap.Config.ARGB_8888, false) else it }; paint.shader = spots(few(part, 4), x.toFloat(), y.toFloat(), (r - x).toFloat(), (b - y).toFloat()); canvas.drawOval(x.toFloat(), y.toFloat(), r.toFloat(), b.toFloat(), paint) }; return out }
 }
 
 /** Several photos in one. */

@@ -52,6 +52,7 @@ interface Outside {
     /** Gallery may see the photos. */ val allowed: Boolean
     fun allow()
     /** A small picture of a photo or a video. */ suspend fun small(photo: Photo, size: Int): ImageBitmap?
+    /** The photo with its faces blurred, to look at before it is sent. Null when it cannot be read. */ suspend fun hidden(photo: Photo): ImageBitmap?
     /** A picture from any file on the phone. */ suspend fun picture(path: String, size: Int): ImageBitmap?
     suspend fun facts(photo: Photo): Facts
     fun player(path: String): Player
@@ -80,6 +81,7 @@ interface Outside {
     /** The brightest screen. */ fun bright(on: Boolean)
     fun awake(on: Boolean)
     /** Another app wants photos: how many at most. 0 is not now. */ val wanted: Int
+    /** Whether that app takes this one. */ fun fits(photo: Photo): Boolean
     fun give(photos: List<Photo>)
 }
 
@@ -199,7 +201,7 @@ fun ColumnScope.AlbumSheet(paths: List<String>, done: () -> Unit) {
 
 @Composable
 private fun MainScreen() {
-    val stage = LocalStage.current; val model = stage.model; var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }; val on = picked.isNotEmpty(); val wanted = stage.outside.wanted; val today = Sort.day(System.currentTimeMillis(), model.zone); val days = remember(model.days, today) { model.days.map { (if (model.options.group) Sort.say(it.date, today) else Sort.month(it.date)) to it } }
+    val stage = LocalStage.current; val model = stage.model; var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }; val on = picked.isNotEmpty(); val wanted = stage.outside.wanted; val today = Sort.day(System.currentTimeMillis(), model.zone); val days = remember(model.days, today, wanted) { (if (wanted == 0) model.days else model.days.mapNotNull { day -> day.photos.filter(stage.outside::fits).takeIf { it.isNotEmpty() }?.let { day.copy(photos = it) } }).map { (if (model.options.group) Sort.say(it.date, today) else Sort.month(it.date)) to it } }
     Box(Modifier.fillMaxSize()) {
         PhotoGrid(days, picked, { if (wanted != 1) picked = it.take(if (wanted > 1) wanted else Int.MAX_VALUE) }, tap = { if (wanted == 1) stage.outside.give(listOf(it)) else if (wanted > 1) picked = listOf(it.path) else stage.view(it, model.shown) }) {
             item("top", { GridItemSpan(maxLineSpan) }) { if (wanted > 0) ScreenTitle(if (on) "${picked.size} chosen" else if (wanted == 1) "Choose a photo" else "Choose photos") else if (on) ScreenTitle("${picked.size} chosen") { RoundButton(Symbols.Close, "Stop choosing") { picked = emptyList() } }
@@ -299,7 +301,7 @@ private fun BinScreen() {
 
 @Composable
 private fun CleanScreen() {
-    val stage = LocalStage.current; val model = stage.model; val mess by produceState<Map<Mess, List<Photo>>?>(null, model.shown, model.seen, model.liked) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { model.mess } }; var on by rememberSaveable { mutableStateOf(listOf(Mess.Same, Mess.Soft)) }; var left by rememberSaveable { mutableStateOf(emptyList<String>()) }; var open by rememberSaveable { mutableStateOf<Mess?>(null) }; var undo by remember { mutableStateOf<List<Gone>?>(null) }
+    val stage = LocalStage.current; val model = stage.model; val mess by produceState<Map<Mess, List<Photo>>?>(null, model.shown, model.seen, model.liked) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { model.mess } }; var on by rememberSaveable { mutableStateOf(listOf(Mess.Same)) }; var left by rememberSaveable { mutableStateOf(emptyList<String>()) }; var open by rememberSaveable { mutableStateOf<Mess?>(null) }; var undo by remember { mutableStateOf<List<Gone>?>(null) }
     val going = on.flatMap { mess?.get(it).orEmpty() }.distinctBy { it.path }.filter { it.path !in left }
     Box(Modifier.fillMaxSize()) {
         Page(bottom = 130.dp) {

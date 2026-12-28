@@ -33,14 +33,18 @@ class Brain(private val assets: AssetManager) {
     }
 
     /** Finds faces and what makes each one special. Very small ones are left out, they look too much alike. */
-    @Synchronized fun faces(photo: String, picture: Bitmap): List<Face> {
-        val scale = minOf(640f / picture.width, 640f / picture.height); val sheet = createBitmap(640, 640); Canvas(sheet).apply { drawColor(android.graphics.Color.BLACK); drawBitmap(picture, Matrix().apply { postScale(scale, scale) }, Paint(Paint.FILTER_BITMAP_FLAG)) }
+    @Synchronized fun faces(photo: String, picture: Bitmap): List<Face> = find(picture).filter { minOf(it.box[2], it.box[3]) > 28 }.map { found ->
+        val scale = scale(picture); val (a, b, c, d) = Faces.straight(FloatArray(10) { found.points[it] / scale }).toList(); val straight = createBitmap(112, 112); Canvas(straight).drawBitmap(picture, Matrix().apply { setValues(floatArrayOf(a, -b, c, b, a, d, 0f, 0f, 1f)) }, Paint(Paint.FILTER_BITMAP_FLAG))
+        val sign = run("know", numbers(straight, false), 112, 112) { floats(it[0]) }; val long = sqrt(sign.sumOf { (it * it).toDouble() }).toFloat().coerceAtLeast(1e-6f); for (i in sign.indices) sign[i] /= long
+        Face(photo, box(found, picture), sign)
+    }
+    /** Only where faces are, small ones too. */ @Synchronized fun boxes(picture: Bitmap): List<Box> = find(picture).map { box(it, picture) }
+    private fun scale(picture: Bitmap) = minOf(640f / picture.width, 640f / picture.height)
+    private fun box(found: Faces.Found, picture: Bitmap): Box { val w = picture.width * scale(picture); val h = picture.height * scale(picture); return Box((found.box[0] / w).coerceIn(0f, 1f), (found.box[1] / h).coerceIn(0f, 1f), ((found.box[0] + found.box[2]) / w).coerceIn(0f, 1f), ((found.box[1] + found.box[3]) / h).coerceIn(0f, 1f)) }
+    private fun find(picture: Bitmap): List<Faces.Found> {
+        val scale = scale(picture); val sheet = createBitmap(640, 640); Canvas(sheet).apply { drawColor(android.graphics.Color.BLACK); drawBitmap(picture, Matrix().apply { postScale(scale, scale) }, Paint(Paint.FILTER_BITMAP_FLAG)) }
         val out = run("find", numbers(sheet, true), 640, 640) { all -> Faces.STEPS.associateWith { step -> listOf("cls", "obj", "bbox", "kps").map { floats(all.get("${it}_$step").get()) } } }
-        return Faces.read(out).filter { minOf(it.box[2], it.box[3]) > 28 }.map { found ->
-            val (a, b, c, d) = Faces.straight(FloatArray(10) { found.points[it] / scale }).toList(); val straight = createBitmap(112, 112); Canvas(straight).drawBitmap(picture, Matrix().apply { setValues(floatArrayOf(a, -b, c, b, a, d, 0f, 0f, 1f)) }, Paint(Paint.FILTER_BITMAP_FLAG))
-            val sign = run("know", numbers(straight, false), 112, 112) { floats(it[0]) }; val long = sqrt(sign.sumOf { (it * it).toDouble() }).toFloat().coerceAtLeast(1e-6f); for (i in sign.indices) sign[i] /= long
-            val w = picture.width * scale; val h = picture.height * scale; Face(photo, Box((found.box[0] / w).coerceIn(0f, 1f), (found.box[1] / h).coerceIn(0f, 1f), ((found.box[0] + found.box[2]) / w).coerceIn(0f, 1f), ((found.box[1] + found.box[3]) / h).coerceIn(0f, 1f)), sign)
-        }
+        return Faces.read(out)
     }
     private companion object { val MEAN = floatArrayOf(.485f, .456f, .406f); val SPREAD = floatArrayOf(.229f, .224f, .225f) }
 }

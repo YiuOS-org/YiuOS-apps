@@ -62,6 +62,8 @@ object Look {
 
 /** Puts photos in order. */
 object Sort {
+    /** Whether an app that asks for [types] takes this [kind] of file. */
+    fun fits(types: List<String>, kind: String, video: Boolean) = types.isEmpty() || types.any { if (it.startsWith("vnd.android.cursor.dir")) it.endsWith("/video") == video else it == "*/*" || it == kind || it.endsWith("/*") && kind.startsWith(it.dropLast(1)) }
     private val month = DateTimeFormatter.ofPattern("MMMM", Locale.UK); private val whole = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK); private val near = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK); private val far = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK)
     fun day(at: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     fun say(date: LocalDate, today: LocalDate): String = when { date == today -> "Today"; date == today.minusDays(1) -> "Yesterday"; date.year == today.year -> near.format(date); else -> far.format(date) }

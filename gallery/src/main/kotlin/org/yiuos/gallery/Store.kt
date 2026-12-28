@@ -89,9 +89,10 @@ class PhotoStore(private val context: Context) : Phone {
         try { var made = decode(ImageDecoder.createSource(File(photo.path)), limit, true); val long = maxOf(made.width, made.height); if (limit in 1 until long) made = made.scale(made.width * limit / long, made.height * limit / long); if (faces) made = Edit.hide(made, facesOn(made)); save(made, to.path, if (limit == 0) 95 else 84); if (place || about) { facts(photo.path, to.path); clean(to.path, !place, !about) } } catch (_: OutOfMemoryError) { throw IOException() }
         return to
     }
+    /** How the copy with the faces blurred will look. */ fun hidden(photo: Photo): Bitmap? = picture(photo.path, 1280, true)?.let { Edit.hide(it, facesOn(it)) }
     private fun facesOn(picture: Bitmap): List<Box> { val by = 1280f / maxOf(picture.width, picture.height); val small = if (by < 1) picture.scale((picture.width * by).toInt(), (picture.height * by).toInt()) else picture
         // Once the whole photo, and once each quarter, for small faces far away.
-        val out = brain.faces("", small).map { it.box }.toMutableList(); if (maxOf(picture.width, picture.height) > 900) for (x in listOf(0f, .4f)) for (y in listOf(0f, .4f)) { val part = Bitmap.createBitmap(small, (small.width * x).toInt(), (small.height * y).toInt(), (small.width * .6f).toInt(), (small.height * .6f).toInt()); out += brain.faces("", part).map { Box(x + it.box.left * .6f, y + it.box.top * .6f, x + it.box.right * .6f, y + it.box.bottom * .6f) } }; return out }
+        val out = brain.boxes(small).toMutableList(); if (maxOf(picture.width, picture.height) > 900) for (x in listOf(0f, .4f)) for (y in listOf(0f, .4f)) { val part = Bitmap.createBitmap(small, (small.width * x).toInt(), (small.height * y).toInt(), (small.width * .6f).toInt(), (small.height * .6f).toInt()); out += brain.boxes(part).map { Box(x + it.left * .6f, y + it.top * .6f, x + it.right * .6f, y + it.bottom * .6f) } }; return out }
 
     /** Copies picture and sound of a video into a new file, without what else was written in it. */
     @Suppress("WrongConstant") private fun bare(from: String, to: String) {

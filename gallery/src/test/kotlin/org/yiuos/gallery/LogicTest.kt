@@ -86,6 +86,11 @@ class LogicTest {
         val towns = Towns { File("src/main/assets/towns.bin").inputStream() }; assertEquals("Naxos", towns.near(37.103, 25.377)); assertEquals("Athens", towns.near(37.976, 23.726)); assertEquals("Paris", towns.near(48.858, 2.295)); assertEquals("nothing is near in the sea", "", towns.near(34.0, 19.0)); assertEquals("", towns.near(0.0, 0.0))
     }
 
+    @Test fun givesOnlyWhatIsAskedFor() {
+        fun fits(kind: String, vararg types: String) = Sort.fits(types.toList(), kind, kind.startsWith("video"))
+        assertTrue(fits("image/jpeg", "image/*")); assertFalse(fits("video/mp4", "image/*")); assertFalse(fits("image/png", "image/jpeg")); assertTrue(fits("video/mp4", "image/*", "video/*")); assertTrue(fits("video/mp4", "*/*")); assertTrue(fits("video/mp4"))
+        assertTrue(fits("image/png", "vnd.android.cursor.dir/image")); assertFalse(fits("image/png", "vnd.android.cursor.dir/video"))
+    }
     private fun picture(w: Int, h: Int, color: (Int, Int) -> Int) = Bitmap.createBitmap(pixels(w, h, color), w, h, Bitmap.Config.ARGB_8888)
     private fun near(a: Int, b: Int) = abs(Color.red(a) - Color.red(b)) < 6 && abs(Color.green(a) - Color.green(b)) < 6 && abs(Color.blue(a) - Color.blue(b)) < 6
     @Test fun changesTheLight() {
