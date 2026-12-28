@@ -5,11 +5,19 @@ permissions:
 jobs:
   apps:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
+      # Recorder is partly written in C++. These versions are the ones its build asks for.
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "cmake;3.31.6" > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: |
+            recorder/build/model
+            recorder/build/whisper-packed
+          key: speech-${{ hashFiles('recorder/build.gradle.kts') }}
       - run: ./gradlew testDebugUnitTest assemblePreview --console=plain
       - uses: actions/upload-artifact@v5
         with:

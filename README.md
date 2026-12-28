@@ -12,11 +12,15 @@ The apps that come with [YiuOS](https://github.com/YiuOS-org/YiuOS). They also r
 | `calendar` | Events, to-dos and birthdays, holidays worked out on the phone. It uses the internet only for calendars on your own server or at an address, if you add one |
 | `phone` | Calls, contacts and blocked callers. It has no internet permission |
 | `messages` | Texts and picture messages, codes, and a warning about links that are not what they say. It has no internet permission |
+| `recorder` | Records, marks, cuts and shares. Writes down what is said and reads texts aloud, all on the phone. It has no internet permission |
+| `files` | Finds, moves, zips, signs and locks files, looks inside documents, and frees space. It has no internet permission |
 | `shared` | The look all apps share |
 
 ## Build
 
 Open the folder in Android Studio, or run `./gradlew testDebugUnitTest assembleDebug`. The apps end up in `*/build/outputs/apk/debug/`.
+
+The first build of Recorder downloads whisper.cpp and a model for speech (60 MB) and checks both against a fixed SHA-256. It needs the NDK and CMake, which Android Studio and Gradle fetch by themselves.
 
 The Store takes two public settings in `gradle.properties`:
 
@@ -29,4 +33,4 @@ Test pictures of the screens are in `*/build/screens/`.
 
 ## Licences
 
-The sounds of the Clock were made for it. Its map is drawn from Natural Earth (public domain). Dates and calendar files follow the open standards iCalendar and CalDAV. The font is Figtree (SIL Open Font License, see `shared/licenses`).
+The sounds of the Clock were made for it. Its map is drawn from Natural Earth (public domain). Dates and calendar files follow the open standards iCalendar and CalDAV. Recorder uses whisper.cpp and a model of OpenAI Whisper (MIT License, see `recorder/src/main/assets/licences.txt`). Files reads PDF documents with PDFBox-Android (Apache License 2.0) and can use the Shizuku API (MIT License). The font is Figtree (SIL Open Font License, see `shared/licenses`).

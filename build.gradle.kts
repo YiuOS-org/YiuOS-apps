@@ -12,6 +12,7 @@ subprojects {
         buildFeatures.compose = true
         testOptions.unitTests.isIncludeAndroidResources = true
         testOptions.unitTests.all {
+            it.environment("LC_ALL", "C.UTF-8") // file names with Greek letters, as on Android
             it.maxParallelForks = 2
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             it.systemProperty("robolectric.offline", "false")
