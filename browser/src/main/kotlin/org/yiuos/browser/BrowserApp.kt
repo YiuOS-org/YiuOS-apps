@@ -59,7 +59,7 @@ class BrowserApp : Application() {
 
     fun forgetAll() { open.forget(0); gecko.forget(); keep("forgot", "${System.currentTimeMillis()}") }
     /** Before the first page of this run opens. */
-    private fun forgetFiles() { for (n in listOf("visits", "searches", "pages")) { waiting.remove(n); File(folder, n).delete() }; gecko.forget(); keep("forgot", "${System.currentTimeMillis()}") }
+    private fun forgetFiles() { for (n in listOf("visits", "searches", "pages", "groups", "shut")) { waiting.remove(n); File(folder, n).delete() }; gecko.forget(); keep("forgot", "${System.currentTimeMillis()}") }
     fun closing(hidden: Boolean) { val m = model(hidden); if (hidden) { m.shut(m.pages); secret = null; locked = false; loads.forgetHidden(); lent.forget(true) } else if (m.options.forget == Forget.Close) { m.shut(m.pages); m.said = null; forgetAll(); m.store(); keep("closed", "yes") } else m.store() }
     override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (isMain() && level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) for (m in listOfNotNull(open, secret)) for (p in m.pages) if (p !== m.page && p.frame != null) { p.old = p.frame?.close(); p.frame = null } }
     fun online() = getSystemService(ConnectivityManager::class.java).activeNetwork != null
