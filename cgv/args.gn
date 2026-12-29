@@ -1,0 +1,29 @@
+target_os = "android"
+target_cpu = "arm64"
+
+is_debug = false
+is_official_build = true
+is_component_build = false
+symbol_level = 0
+blink_symbol_level = 0
+chrome_pgo_phase = 2
+
+# nothing of Google, no reports, no trials
+google_api_key = ""
+use_official_google_api_keys = false
+enable_reporting = false
+disable_fieldtrial_testing_config = true
+enable_widevine = false
+enable_vr = false
+enable_mdns = false
+enable_remoting = false
+
+# video and sound that most pages use
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+enable_platform_hevc = true
+media_use_openh264 = false
+
+# checks that only cost time here
+android_static_analysis = "off"
+treat_warnings_as_errors = false

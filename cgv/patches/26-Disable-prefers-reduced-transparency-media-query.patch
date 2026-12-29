@@ -1,0 +1,60 @@
+Disable prefers-reduced-transparency media query
+
+By uazo, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/third_party/blink/renderer/core/css/media_query_exp.cc b/third_party/blink/renderer/core/css/media_query_exp.cc
+index 6da099f..ea6b37f 100644
+--- a/third_party/blink/renderer/core/css/media_query_exp.cc
++++ b/third_party/blink/renderer/core/css/media_query_exp.cc
+@@ -136,7 +136,7 @@ static inline bool FeatureWithValidIdent(const AtomicString& media_feature,
+   }
+ 
+   if (media_feature ==
+-      media_feature_names::kPrefersReducedTransparencyMediaFeature) {
++      media_feature_names::kPrefersReducedTransparencyMediaFeature && RuntimeEnabledFeatures::PrefersReducedTransparencyEnabled()) {
+     return ident == CSSValueID::kNoPreference || ident == CSSValueID::kReduce;
+   }
+ 
+diff --git a/third_party/blink/renderer/core/css/parser/media_query_parser.cc b/third_party/blink/renderer/core/css/parser/media_query_parser.cc
+index d4a59da..3ed4228 100644
+--- a/third_party/blink/renderer/core/css/parser/media_query_parser.cc
++++ b/third_party/blink/renderer/core/css/parser/media_query_parser.cc
+@@ -84,8 +84,8 @@ bool MediaQueryParser::MediaQueryFeatureSet::IsAllowedWithoutValue(
+          feature == media_feature_names::kUpdateMediaFeature ||
+          (feature == media_feature_names::kPrefersReducedDataMediaFeature &&
+           RuntimeEnabledFeatures::PrefersReducedDataEnabled()) ||
+-         feature ==
+-             media_feature_names::kPrefersReducedTransparencyMediaFeature ||
++         (feature == media_feature_names::kPrefersReducedTransparencyMediaFeature &&
++          RuntimeEnabledFeatures::PrefersReducedTransparencyEnabled()) ||
+          (feature == media_feature_names::kForcedColorsMediaFeature &&
+           RuntimeEnabledFeatures::ForcedColorsEnabled()) ||
+          (feature == media_feature_names::kNavigationControlsMediaFeature &&
+diff --git a/third_party/blink/renderer/core/preferences/preference_manager.idl b/third_party/blink/renderer/core/preferences/preference_manager.idl
+index ddd88bd..c9284ba 100644
+--- a/third_party/blink/renderer/core/preferences/preference_manager.idl
++++ b/third_party/blink/renderer/core/preferences/preference_manager.idl
+@@ -12,6 +12,6 @@ interface PreferenceManager {
+   readonly attribute PreferenceObject colorScheme;
+   readonly attribute PreferenceObject contrast;
+   readonly attribute PreferenceObject reducedMotion;
+-  readonly attribute PreferenceObject reducedTransparency;
++  [RuntimeEnabled=PrefersReducedTransparency] readonly attribute PreferenceObject reducedTransparency;
+   [RuntimeEnabled=PrefersReducedData] readonly attribute PreferenceObject reducedData;
+ };
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+index c3f67c1..941beb2 100644
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -5342,6 +5342,10 @@
+       name: "PrefersReducedData",
+       status: "experimental",
+     },
++    {
++      name: "PrefersReducedTransparency",
++      status: "experimental",
++    },
+     {
+       name: "PrefetchAndPrerenderActivationBeacon",
+       origin_trial_feature_name: "PrefetchAndPrerenderActivationBeacon",

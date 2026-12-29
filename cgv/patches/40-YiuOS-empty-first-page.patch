@@ -1,0 +1,17 @@
+Open an empty page first, not Google
+
+Written for YiuOS.
+---
+diff --git a/content/shell/android/java/src/org/chromium/content_shell/ShellManager.java b/content/shell/android/java/src/org/chromium/content_shell/ShellManager.java
+index 323b55b..154b094 100644
+--- a/content/shell/android/java/src/org/chromium/content_shell/ShellManager.java
++++ b/content/shell/android/java/src/org/chromium/content_shell/ShellManager.java
+@@ -29,7 +29,7 @@ import org.chromium.ui.base.WindowAndroid;
+ @NullMarked
+ public class ShellManager extends FrameLayout {
+ 
+-    public static final String DEFAULT_SHELL_URL = "http://www.google.com";
++    public static final String DEFAULT_SHELL_URL = "about:blank";
+     private WindowAndroid mWindow;
+     private @Nullable Shell mActiveShell;
+ 

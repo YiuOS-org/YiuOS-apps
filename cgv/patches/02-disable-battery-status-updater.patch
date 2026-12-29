@@ -1,0 +1,28 @@
+disable battery status updater
+
+By Joachim Bauch, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/services/device/battery/battery_status_service.cc b/services/device/battery/battery_status_service.cc
+index 2098570..b03be3a 100644
+--- a/services/device/battery/battery_status_service.cc
++++ b/services/device/battery/battery_status_service.cc
+@@ -43,17 +43,7 @@ base::CallbackListSubscription BatteryStatusService::AddCallback(
+   if (!battery_fetcher_)
+     battery_fetcher_ = BatteryStatusManager::Create(update_callback_);
+ 
+-  if (callback_list_.empty()) {
+-    bool success = battery_fetcher_->StartListeningBatteryChange();
+-    // On failure pass the default values back.
+-    if (!success)
+-      callback.Run(mojom::BatteryStatus());
+-  }
+-
+-  if (status_updated_) {
+-    // Send recent status to the new callback if already available.
+-    callback.Run(status_);
+-  }
++  callback.Run(mojom::BatteryStatus());
+ 
+   return callback_list_.Add(callback);
+ }

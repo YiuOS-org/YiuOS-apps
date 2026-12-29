@@ -1,0 +1,41 @@
+Remove window name on cross origin navigation
+
+By uazo, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/content/browser/renderer_host/render_frame_host_manager.cc b/content/browser/renderer_host/render_frame_host_manager.cc
+index a0e3d3c..c93c339 100644
+--- a/content/browser/renderer_host/render_frame_host_manager.cc
++++ b/content/browser/renderer_host/render_frame_host_manager.cc
+@@ -1975,8 +1975,7 @@ RenderFrameHostManager::GetFrameHostForNavigation(
+     // navigations.
+     // https://html.spec.whatwg.org/multipage/browsing-the-web.html#resetBCName.
+     request->set_is_cross_site_cross_browsing_context_group(
+-        !is_same_site &&
+-        !dest_site_instance->IsRelatedSiteInstance(current_site_instance));
++        !is_same_site);
+   }
+ 
+   // If a crashed RenderFrameHost must not be reused, replace it by a
+diff --git a/third_party/blink/renderer/core/loader/document_loader.cc b/third_party/blink/renderer/core/loader/document_loader.cc
+index 8e4b9dc..28e3f2f 100644
+--- a/third_party/blink/renderer/core/loader/document_loader.cc
++++ b/third_party/blink/renderer/core/loader/document_loader.cc
+@@ -3273,7 +3273,8 @@ void DocumentLoader::CommitNavigation() {
+     // that the name would be nulled and if the name is accessed after we will
+     // fire a UseCounter. If we decide to move forward with this change, we'd
+     // actually clean the name here.
+-    // frame_->tree().setName(g_null_atom);
++    if (!previous_window->GetSecurityOrigin()->IsOpaque())
++      frame_->Tree().SetName(g_null_atom);
+     frame_->Tree().ExperimentalSetNulledName();
+   }
+ 
+@@ -3284,6 +3285,7 @@ void DocumentLoader::CommitNavigation() {
+     // TODO(shuuran): CrossSiteCrossBrowsingContextGroupSetNulledName will just
+     // record the fact that the name would be nulled and if the name is accessed
+     // after we will fire a UseCounter.
++    frame_->Tree().SetName(g_null_atom);
+     frame_->Tree().CrossSiteCrossBrowsingContextGroupSetNulledName();
+   }
+ 

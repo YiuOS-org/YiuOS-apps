@@ -1,0 +1,20 @@
+Keep disabled CpuPerformance
+
+By uazo, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+index 468ff60..2cbafda 100644
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -1590,9 +1590,7 @@
+       // https://chromestatus.com/feature/5189864286978048
+       // https://github.com/WICG/cpu-performance/
+       name: "CpuPerformance",
+-      status: "stable",
+-      origin_trial_feature_name: "CpuPerformance",
+-      origin_trial_allows_third_party: true,
++      status: "experimental",
+     },
+     {
+       name: "CrashReportingStorageAPI",

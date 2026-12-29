@@ -1,0 +1,63 @@
+Allow playing audio in background
+
+By AlexeyBarabash, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/content/public/renderer/render_frame_media_playback_options.cc b/content/public/renderer/render_frame_media_playback_options.cc
+index 5074b48..307b124 100644
+--- a/content/public/renderer/render_frame_media_playback_options.cc
++++ b/content/public/renderer/render_frame_media_playback_options.cc
+@@ -14,6 +14,7 @@
+ 
+ namespace content {
+ bool IsBackgroundMediaSuspendEnabled() {
++  if ((true)) return false;
+ #if BUILDFLAG(IS_ANDROID)
+   // For Android devices, do not suspend background media for devices with large
+   // displays. Exception is for Webview.
+diff --git a/third_party/blink/renderer/platform/media/web_media_player_impl.cc b/third_party/blink/renderer/platform/media/web_media_player_impl.cc
+index eb6d6f3..aadf926 100644
+--- a/third_party/blink/renderer/platform/media/web_media_player_impl.cc
++++ b/third_party/blink/renderer/platform/media/web_media_player_impl.cc
+@@ -1347,6 +1347,14 @@ bool WebMediaPlayerImpl::HasAudio() const {
+   return pipeline_metadata_.has_audio;
+ }
+ 
++bool WebMediaPlayerImpl::HasVideoNonEmptySize() const {
++  DCHECK(main_task_runner_->BelongsToCurrentThread());
++
++  return pipeline_metadata_.has_video &&
++         pipeline_metadata_.natural_size.width() != 0 &&
++         pipeline_metadata_.natural_size.height() != 0;
++}
++
+ bool WebMediaPlayerImpl::IsHDR() const {
+   DCHECK(main_task_runner_->BelongsToCurrentThread());
+ 
+@@ -3734,7 +3742,10 @@ bool WebMediaPlayerImpl::ShouldPausePlaybackWhenHidden() const {
+       audio_source_provider_->IsAudioBeingCaptured();
+ 
+   // Audio only stream is allowed to play when in background.
+-  if (!HasVideo() && preserve_audio)
++  //pipeline_metadata_.has_video is true for MediaPlayerRenderer,
++  //see media/base/pipeline_metadata.h. This is a workaround to allow audio
++  //streams be played in background.
++  if (!HasVideoNonEmptySize() && preserve_audio)
+     return false;
+ 
+   // Video PiP is the only exception when background video playback is disabled.
+diff --git a/third_party/blink/renderer/platform/media/web_media_player_impl.h b/third_party/blink/renderer/platform/media/web_media_player_impl.h
+index 0edfce3..90c2712 100644
+--- a/third_party/blink/renderer/platform/media/web_media_player_impl.h
++++ b/third_party/blink/renderer/platform/media/web_media_player_impl.h
+@@ -220,6 +220,10 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
+   // True if the loaded media has a playable video/audio track.
+   bool HasVideo() const override;
+   bool HasAudio() const override;
++
++  // True is has video and it's frame size is not zero
++  bool HasVideoNonEmptySize() const;
++
+   bool IsHDR() const override;
+   bool IsVideoBeingCaptured() const override;
+ 

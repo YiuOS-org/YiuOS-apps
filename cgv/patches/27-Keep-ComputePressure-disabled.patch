@@ -1,0 +1,24 @@
+Keep ComputePressure disabled
+
+By uazo, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+index 941beb2..5f7d3e8 100644
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -1482,11 +1482,9 @@
+       status: "experimental",
+     },
+     {
+-      name: "ComputePressure",
+-      status: {
+-        "Android": "",
+-        "default": "stable",
+-      }
++      name: "ComputePressure", // disabled
++      status: "experimental",  // by default
++      public: true,
+     },
+     {
+       // If enabled, allow concurrent animations via native paint worklets to

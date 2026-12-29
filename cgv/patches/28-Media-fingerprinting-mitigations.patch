@@ -1,0 +1,18 @@
+Media fingerprinting mitigations
+
+By uazo, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/third_party/blink/renderer/modules/webcodecs/video_decoder.cc b/third_party/blink/renderer/modules/webcodecs/video_decoder.cc
+index 12a8eaa..4ff529f 100644
+--- a/third_party/blink/renderer/modules/webcodecs/video_decoder.cc
++++ b/third_party/blink/renderer/modules/webcodecs/video_decoder.cc
+@@ -301,7 +301,7 @@ ScriptPromise<VideoDecoderSupport> VideoDecoder::isConfigSupported(
+   auto* config_copy = CopyConfig(*config);
+ 
+   // Run the "Check Configuration Support" algorithm.
+-  HardwarePreference hw_pref = GetHardwareAccelerationPreference(*config_copy);
++  HardwarePreference hw_pref = HardwarePreference::kPreferSoftware;
+   VideoDecoderSupport* support = VideoDecoderSupport::Create();
+   support->setConfig(config_copy);
+ 

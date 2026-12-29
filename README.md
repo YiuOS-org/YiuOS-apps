@@ -18,6 +18,7 @@ The apps that come with [YiuOS](https://github.com/YiuOS-org/YiuOS). They also r
 | `camera` | Photos, portraits, night, video, slow motion, panoramas and documents. It reads codes and shows a link before it opens. Photos stay on the phone: it has no internet permission |
 | `music` | The songs and spoken books on the phone: lists, words that follow the song, speed, an equalizer, a sleep timer and one loudness for all. It has no internet permission |
 | `browser` | Pages without ads, trackers and cookie questions, a reading view, pages for offline, and private pages that leave nothing behind. Nothing you do is sent to us or to Google |
+| `cgv` | Our own Chromium, the second engine for Browser. In preparation, not in any app yet. This folder is under the GPL version 3 |
 | `weather` | One sentence on what to take with you, rain by the hour, several places, notices and widgets. It sends only a rough place to Open-Meteo.com, without account or key |
 | `shared` | The look all apps share |
 

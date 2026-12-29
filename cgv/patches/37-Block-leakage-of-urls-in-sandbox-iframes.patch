@@ -1,0 +1,133 @@
+Block leakage of urls in sandbox iframes
+
+By uazo, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
+index 71d681d..92c9caa 100644
+--- a/content/browser/renderer_host/render_frame_host_impl.cc
++++ b/content/browser/renderer_host/render_frame_host_impl.cc
+@@ -5890,7 +5890,17 @@ void RenderFrameHostImpl::SetLastCommittedOrigin(const url::Origin& origin) {
+ }
+ 
+ void RenderFrameHostImpl::SetInheritedBaseUrl(const GURL& inherited_base_url) {
+-  inherited_base_url_ = inherited_base_url;
++  // we only inherit the base url if there's no sandbox,
++  // or if there is a sandbox but it has 'allow-same-origin'.
++  // See https://github.com/whatwg/html/issues/9025.
++  bool sandbox_flags_dont_exist_or_dont_include_allow_same_origin =
++      base::FeatureList::IsEnabled(blink::features::kBlockUrlLeakageSandboxIframe) &&
++      (!policy_container_host_ ||
++      (active_sandbox_flags() & network::mojom::WebSandboxFlags::kOrigin) ==
++          network::mojom::WebSandboxFlags::kNone);
++  if (sandbox_flags_dont_exist_or_dont_include_allow_same_origin) {
++    inherited_base_url_ = inherited_base_url;
++  }
+ }
+ 
+ void RenderFrameHostImpl::SetLastCommittedOriginForTesting(
+diff --git a/third_party/blink/common/features.cc b/third_party/blink/common/features.cc
+index b829db9..0964962 100644
+--- a/third_party/blink/common/features.cc
++++ b/third_party/blink/common/features.cc
+@@ -2605,4 +2605,6 @@ BASE_FEATURE(kFontsFingerprintMitigation, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kHighResolutionTimingMitigation, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
++BASE_FEATURE(kBlockUrlLeakageSandboxIframe, base::FEATURE_DISABLED_BY_DEFAULT);
++
+ }  // namespace blink::features
+diff --git a/third_party/blink/public/common/features.h b/third_party/blink/public/common/features.h
+index 0625fdc..f3e9ced 100644
+--- a/third_party/blink/public/common/features.h
++++ b/third_party/blink/public/common/features.h
+@@ -1956,6 +1956,8 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kAudioContextShuffleEnabled);
+ 
+ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kHighResolutionTimingMitigation);
+ 
++BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kBlockUrlLeakageSandboxIframe);
++
+ }  // namespace blink
+ 
+ #endif  // THIRD_PARTY_BLINK_PUBLIC_COMMON_FEATURES_H_
+diff --git a/third_party/blink/renderer/core/frame/location.cc b/third_party/blink/renderer/core/frame/location.cc
+index 69e701e..abb20c4 100644
+--- a/third_party/blink/renderer/core/frame/location.cc
++++ b/third_party/blink/renderer/core/frame/location.cc
+@@ -28,6 +28,7 @@
+ 
+ #include "third_party/blink/renderer/core/frame/location.h"
+ 
++#include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/renderer/bindings/core/v8/binding_security.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
+ #include "third_party/blink/renderer/core/dom/document.h"
+@@ -133,12 +134,24 @@ DOMStringList* Location::ancestorOrigins() {
+     }
+     return ancestor_origins_list_.Get();
+   }
+-
++  if (base::FeatureList::IsEnabled(blink::features::kBlockUrlLeakageSandboxIframe)
++        && dom_window_->GetFrame()->GetSecurityContext()->IsSandboxed(
++              network::mojom::WebSandboxFlags::kOrigin)) {
++    // not allow any value for sandboxed frames
++    auto* origins = MakeGarbageCollected<DOMStringList>();
++    return origins;
++  }
+   if (!ancestor_origins_list_ ||
+       !RuntimeEnabledFeatures::AncestorOriginsStoredOnDocumentEnabled()) {
+     ancestor_origins_list_ = MakeGarbageCollected<DOMStringList>();
+     for (Frame* frame = dom_window_->GetFrame()->Tree().Parent(); frame;
+          frame = frame->Tree().Parent()) {
++      if (base::FeatureList::IsEnabled(blink::features::kBlockUrlLeakageSandboxIframe)
++            && frame->GetSecurityContext()->IsSandboxed(
++                  network::mojom::WebSandboxFlags::kOrigin)) {
++        // blocks at first sandbox frame
++        break;
++      }
+       ancestor_origins_list_->Append(
+           frame->GetSecurityContext()->GetSecurityOrigin()->ToString());
+     }
+diff --git a/third_party/blink/renderer/core/loader/document_loader.cc b/third_party/blink/renderer/core/loader/document_loader.cc
+index 28e3f2f..b3d1c20 100644
+--- a/third_party/blink/renderer/core/loader/document_loader.cc
++++ b/third_party/blink/renderer/core/loader/document_loader.cc
+@@ -909,6 +909,11 @@ WebString DocumentLoader::HttpMethod() const {
+ }
+ 
+ const AtomicString& DocumentLoader::GetReferrer() const {
++  if (base::FeatureList::IsEnabled(features::kBlockUrlLeakageSandboxIframe)
++      && frame_->DomWindow()->GetSecurityContext().IsSandboxed(
++            network::mojom::WebSandboxFlags::kOrigin)) {
++    return g_null_atom;
++  }
+   return referrer_;
+ }
+ 
+@@ -3200,6 +3205,13 @@ void DocumentLoader::CommitNavigation() {
+         response_.HttpHeaderField(http_names::kDocumentPolicyReportOnly));
+   }
+ 
++  if (base::FeatureList::IsEnabled(features::kBlockUrlLeakageSandboxIframe) &&
++      frame_->DomWindow()->GetSecurityContext().IsSandboxed(
++          network::mojom::WebSandboxFlags::kOrigin)) {
++    // If an frame is sandboxed don't give it an inherited base url.
++    fallback_base_url_ = KURL();
++  }
++
+   navigation_scroll_allowed_ = !frame_->DomWindow()->IsFeatureEnabled(
+       mojom::blink::DocumentPolicyFeature::kForceLoadAtTop);
+ 
+diff --git a/third_party/blink/renderer/core/loader/document_loader.h b/third_party/blink/renderer/core/loader/document_loader.h
+index a143a2d..4e70fe3 100644
+--- a/third_party/blink/renderer/core/loader/document_loader.h
++++ b/third_party/blink/renderer/core/loader/document_loader.h
+@@ -845,7 +845,7 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
+   // |archive_|, but won't have |loading_main_document_from_mhtml_archive_| set.
+   bool loading_main_document_from_mhtml_archive_ = false;
+   const bool loading_srcdoc_ = false;
+-  const KURL fallback_base_url_;
++  KURL fallback_base_url_; // Non-const for sandbox overrides.
+   const bool loading_url_as_empty_document_ = false;
+   const bool is_static_data_ = false;
+   CommitReason commit_reason_ = CommitReason::kRegular;

@@ -1,0 +1,65 @@
+kill Location, fall back to system
+
+By thermatk, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/services/device/geolocation/BUILD.gn b/services/device/geolocation/BUILD.gn
+index 728b970..38fefe2 100644
+--- a/services/device/geolocation/BUILD.gn
++++ b/services/device/geolocation/BUILD.gn
+@@ -157,7 +157,6 @@ if (is_android) {
+       "android/java/src/org/chromium/device/geolocation/LocationProviderAdapter.java",
+       "android/java/src/org/chromium/device/geolocation/LocationProviderAndroid.java",
+       "android/java/src/org/chromium/device/geolocation/LocationProviderFactory.java",
+-      "android/java/src/org/chromium/device/geolocation/LocationProviderGmsCore.java",
+     ]
+ 
+     deps = [
+diff --git a/services/device/geolocation/android/java/src/org/chromium/device/geolocation/LocationProviderFactory.java b/services/device/geolocation/android/java/src/org/chromium/device/geolocation/LocationProviderFactory.java
+index 3bd060d..7f2f79c 100644
+--- a/services/device/geolocation/android/java/src/org/chromium/device/geolocation/LocationProviderFactory.java
++++ b/services/device/geolocation/android/java/src/org/chromium/device/geolocation/LocationProviderFactory.java
+@@ -56,28 +56,12 @@ public class LocationProviderFactory {
+ 
+     @CalledByNative
+     public static void useGmsCoreLocationProvider() {
+-        sUseGmsCoreLocationProvider = true;
++        sUseGmsCoreLocationProvider = false;
+     }
+ 
+     public static LocationProvider create() {
+         if (sProviderImpl != null) return sProviderImpl;
+-
+-        if (sUseGmsCoreLocationProvider
+-                && LocationProviderGmsCore.isGooglePlayServicesAvailable(
+-                        ContextUtils.getApplicationContext())) {
+-            sProviderImpl = new LocationProviderGmsCore(ContextUtils.getApplicationContext());
+-            RecordHistogram.recordEnumeratedHistogram(
+-                    "Geolocation.AndroidLocationProvider.ProviderType",
+-                    LocationProviderType.GMS_CORE,
+-                    LocationProviderType.COUNT);
+-
+-        } else {
+-            sProviderImpl = new LocationProviderAndroid(ContextUtils.getApplicationContext());
+-            RecordHistogram.recordEnumeratedHistogram(
+-                    "Geolocation.AndroidLocationProvider.ProviderType",
+-                    LocationProviderType.ANDROID,
+-                    LocationProviderType.COUNT);
+-        }
++        sProviderImpl = new LocationProviderAndroid(ContextUtils.getApplicationContext());
+         return sProviderImpl;
+     }
+ 
+diff --git a/services/device/public/cpp/device_features.cc b/services/device/public/cpp/device_features.cc
+index 9719aa9..e614781 100644
+--- a/services/device/public/cpp/device_features.cc
++++ b/services/device/public/cpp/device_features.cc
+@@ -170,7 +170,7 @@ const base::FeatureParam<device::mojom::LocationProviderManagerMode>
+ const base::FeatureParam<device::mojom::LocationProviderManagerMode>
+     kLocationProviderManagerParam{
+         &kLocationProviderManager, "LocationProviderManagerMode",
+-        device::mojom::LocationProviderManagerMode::kNetworkOnly,
++        device::mojom::LocationProviderManagerMode::kPlatformOnly,
+         &location_provider_manager_mode_options};
+ #endif  // BUILDFLAG(IS_MAC)
+ 

@@ -1,0 +1,39 @@
+# What Chromium turns on or off by itself, and we want the other way. Most of the list comes from Cromite.
+# on / off: Chromium's own switches. off-page: something pages can use. The last part says where it is in Chromium;
+# check.py looks there, so we notice when a new version has dropped a switch.
+# Left as they are on purpose: BackForwardCache (going back is faster with it), StrictOriginIsolation (too much memory for 3 GB).
+on       ClearCrossSiteCrossBrowsingContextGroupWindowName    content/public/common/content_features.cc
+on       CookieDomainRejectNonASCII                           net/base/features.cc
+on       CookieSameSiteConsidersRedirectChain                 net/base/features.cc
+on       ForceThirdPartyCookieBlockingEnabled                 net/base/features.cc
+on       LocalNetworkAccessChecksWebRTC                       services/network/public/cpp/features.cc
+on       PartitionConnectionsByNetworkIsolationKey            net/base/features.cc
+on       SameSiteDefaultChecksMethodRigorously                net/base/features.cc
+on       SendSameSiteLaxForFedCM                              services/network/public/cpp/features.cc
+on       SplitAuthCacheByNetworkIsolationKey                  services/network/public/cpp/features.cc
+on       SplitCacheByIncludeCredentials                       net/base/features.cc
+on       SplitCacheByNetworkIsolationKey                      net/base/features.cc
+on       SplitCodeCacheByNetworkIsolationKey                  net/base/features.cc
+on       TimeLimitedInsecureCookies                           net/base/features.cc
+on       WebBluetoothNewPermissionsBackend                    content/public/common/content_features.cc
+off      AllowURNsInIframes                                   third_party/blink/common/features.cc
+off      AndroidDownloadableFontsMatching                     content/common/features.cc
+off      AsyncDns                                             net/base/features.cc
+off      CacheSharingForPervasiveResources                    services/network/public/cpp/features.cc
+off      CompressionDictionaryTransport                       services/network/public/cpp/features.cc
+off      FedCm                                                content/public/common/content_features.cc
+off      FencedFrames                                         third_party/blink/common/features.cc
+off      FilterInstalledAppsWebAppMatching                    content/common/features.cc
+off      GMSCoreEmoji                                         third_party/blink/common/features.cc
+off      HttpCacheNoVarySearch                                net/base/features.cc
+off      InstalledApp                                         content/public/common/content_features.cc
+off      InstalledAppProvider                                 content/public/common/content_features.cc
+off      LiveCaption                                          media/base/media_switches.cc
+off      LiveCaptionWebAudio                                  media/base/media_switches.cc
+off      MediaDrmPreprovisioning                              media/base/media_switches.cc
+off      NavigationPredictor                                  third_party/blink/common/features.cc
+off      NetworkErrorLogging                                  services/network/public/cpp/features.cc
+off      PermissionPredictionsV2                              components/permissions/features.cc
+off      PrivacySandboxAdsAPIsM1Override                      content/common/features.cc
+off      Reporting                                            services/network/public/cpp/features.cc
+off-page ViewportSegments                                     third_party/blink/renderer/platform/runtime_enabled_features.json5

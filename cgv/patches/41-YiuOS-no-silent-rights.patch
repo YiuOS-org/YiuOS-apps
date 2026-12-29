@@ -1,0 +1,37 @@
+Never give a page the place, sensors or NFC without asking
+
+Written for YiuOS.
+---
+diff --git a/content/shell/browser/shell_permission_manager.cc b/content/shell/browser/shell_permission_manager.cc
+index d9087c6..edbfae3 100644
+--- a/content/shell/browser/shell_permission_manager.cc
++++ b/content/shell/browser/shell_permission_manager.cc
+@@ -26,23 +26,21 @@ namespace {
+ 
+ bool IsAllowlistedPermissionType(PermissionType permission) {
+   switch (permission) {
++    case PermissionType::WAKE_LOCK_SCREEN:
++      return true;
++
++    // The trial app cannot ask, so it says no. Upstream says yes to all these.
+     case PermissionType::GEOLOCATION:
+     case PermissionType::GEOLOCATION_APPROXIMATE:
+     case PermissionType::SENSORS:
+     case PermissionType::PAYMENT_HANDLER:
+-    case PermissionType::WAKE_LOCK_SCREEN:
+-
+-    // Background Sync and Background Fetch browser tests require
+-    // permission to be granted by default.
+     case PermissionType::BACKGROUND_SYNC:
+     case PermissionType::BACKGROUND_FETCH:
+     case PermissionType::PERIODIC_BACKGROUND_SYNC:
+ 
+     case PermissionType::IDLE_DETECTION:
+-
+-    // WebNFC browser tests require permission to be granted by default.
+     case PermissionType::NFC:
+-      return true;
++      return false;
+ 
+     case PermissionType::MIDI:
+       if (base::FeatureList::IsEnabled(blink::features::kBlockMidiByDefault)) {

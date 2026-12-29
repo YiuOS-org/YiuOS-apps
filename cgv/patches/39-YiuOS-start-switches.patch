@@ -1,0 +1,29 @@
+Start with the switches of cgv/switches.txt
+
+build.sh writes the lists into CgvSwitches.java, so changing a switch needs no patch.
+Written for YiuOS.
+---
+diff --git a/content/shell/android/BUILD.gn b/content/shell/android/BUILD.gn
+index 534a5a5..8feeed5 100644
+--- a/content/shell/android/BUILD.gn
++++ b/content/shell/android/BUILD.gn
+@@ -160,6 +160,7 @@ android_library("content_shell_apk_java") {
+   ]
+ 
+   sources = [
++    "shell_apk/src/org/chromium/content_shell_apk/CgvSwitches.java",
+     "shell_apk/src/org/chromium/content_shell_apk/ChildProcessLauncherTestUtils.java",
+     "shell_apk/src/org/chromium/content_shell_apk/ContentShellActivity.java",
+     "shell_apk/src/org/chromium/content_shell_apk/ContentShellApplication.java",
+diff --git a/content/shell/android/shell_apk/src/org/chromium/content_shell_apk/ContentShellApplication.java b/content/shell/android/shell_apk/src/org/chromium/content_shell_apk/ContentShellApplication.java
+index c3d565b..e77eeb3 100644
+--- a/content/shell/android/shell_apk/src/org/chromium/content_shell_apk/ContentShellApplication.java
++++ b/content/shell/android/shell_apk/src/org/chromium/content_shell_apk/ContentShellApplication.java
+@@ -51,6 +51,7 @@ public class ContentShellApplication extends Application {
+     public void initCommandLine() {
+         if (!CommandLine.isInitialized()) {
+             CommandLine.initFromFile(COMMAND_LINE_FILE);
++            CgvSwitches.add(CommandLine.getInstance());
+         }
+     }
+ }

@@ -1,0 +1,19 @@
+Disable Viewport Segments
+
+By uazo, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+index 7e43667..468ff60 100644
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -7494,8 +7494,7 @@
+       status: "stable",
+     },
+     {
+-      name: "ViewportSegments",
+-      status: "stable",
++      name: "ViewportSegments", status: "test", public: true
+     },
+     {
+       name: "ViewTransitionLongCallbackTimeoutForTesting",

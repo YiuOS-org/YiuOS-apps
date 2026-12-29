@@ -1,0 +1,18 @@
+Replace DoH probe domain with RIPE domain
+
+By csagan5, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/net/dns/dns_transaction.h b/net/dns/dns_transaction.h
+index 8343ffa..0977448 100644
+--- a/net/dns/dns_transaction.h
++++ b/net/dns/dns_transaction.h
+@@ -29,7 +29,7 @@ class NetLogWithSource;
+ class ResolveContext;
+ 
+ // The hostname probed by CreateDohProbeRunner().
+-inline constexpr std::string_view kDohProbeHostname = "www.gstatic.com";
++inline constexpr std::string_view kDohProbeHostname = "www.ripe.net";
+ 
+ // DnsTransaction implements a stub DNS resolver as defined in RFC 1034.
+ // The DnsTransaction takes care of retransmissions, name server fallback (or

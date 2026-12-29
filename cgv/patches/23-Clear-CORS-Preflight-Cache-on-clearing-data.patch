@@ -1,0 +1,86 @@
+Clear CORS Preflight Cache on clearing data
+
+By uazo, from Cromite (GPL v3), https://github.com/uazo/cromite
+Moved to this version of Chromium by hand for YiuOS.
+---
+diff --git a/services/network/cors/preflight_cache.cc b/services/network/cors/preflight_cache.cc
+index 0765e97..68fe2c7 100644
+--- a/services/network/cors/preflight_cache.cc
++++ b/services/network/cors/preflight_cache.cc
+@@ -240,6 +240,10 @@ bool PreflightCache::DoesEntryExistForTesting(
+   return it->second.contains(EntryKey(origin, url, network_isolation_key));
+ }
+ 
++void PreflightCache::ClearAll() {
++  cache_.Clear();
++}
++
+ void PreflightCache::MayPurgeForTesting(
+     const std::optional<net::SchemefulSite>& top_frame_site,
+     size_t max_entries,
+diff --git a/services/network/cors/preflight_cache.h b/services/network/cors/preflight_cache.h
+index 08eb52a..d287bfb 100644
+--- a/services/network/cors/preflight_cache.h
++++ b/services/network/cors/preflight_cache.h
+@@ -106,6 +106,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) PreflightCache final {
+       size_t max_entries,
+       size_t purge_unit);
+ 
++  void ClearAll();
++
+  private:
+   // Key for exact entry lookup within a top-frame site partition.
+   using EntryKey = std::tuple<url::Origin /* origin */,
+diff --git a/services/network/cors/preflight_controller.cc b/services/network/cors/preflight_controller.cc
+index 0748008..e6a729c 100644
+--- a/services/network/cors/preflight_controller.cc
++++ b/services/network/cors/preflight_controller.cc
+@@ -661,6 +661,10 @@ void PreflightController::ClearCorsPreflightCache(
+   cache_.ClearCache(std::move(url_filter));
+ }
+ 
++void PreflightController::ClearCache() {
++  cache_.ClearAll();
++}
++
+ void PreflightController::RemoveLoader(PreflightLoader* loader) {
+   auto it = loaders_.find(loader);
+   CHECK(it != loaders_.end());
+diff --git a/services/network/cors/preflight_controller.h b/services/network/cors/preflight_controller.h
+index e9fccd7..5e91492 100644
+--- a/services/network/cors/preflight_controller.h
++++ b/services/network/cors/preflight_controller.h
+@@ -134,6 +134,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) PreflightController final {
+       mojo::PendingRemote<mojom::URLLoaderNetworkServiceObserver>
+           url_loader_network_service_observer);
+ 
++  void ClearCache();
++
+   // Clears the CORS preflight cache. The time range is always "all time" as
+   // the preflight cache max age is capped to 2hrs. in Chrome.
+   // It clears origins selectively when the url filter is not null, otherwise
+diff --git a/services/network/cors/preflight_result.cc b/services/network/cors/preflight_result.cc
+index 91993b7..9c980b4 100644
+--- a/services/network/cors/preflight_result.cc
++++ b/services/network/cors/preflight_result.cc
+@@ -37,7 +37,7 @@ constexpr base::TimeDelta kDefaultTimeout = base::Seconds(5);
+ // Maximum cache expiry time. Even if a CORS-preflight response contains
+ // Access-Control-Max-Age header that specifies a longer expiry time, this
+ // maximum time is applied.
+-constexpr base::TimeDelta kMaxTimeout = base::Hours(2);
++constexpr base::TimeDelta kMaxTimeout = base::Seconds(600);
+ 
+ // Holds TickClock instance to overwrite TimeTicks::Now() for testing.
+ const base::TickClock* tick_clock_for_testing = nullptr;
+diff --git a/services/network/network_context.cc b/services/network/network_context.cc
+index 512fd63..e1e4ea5 100644
+--- a/services/network/network_context.cc
++++ b/services/network/network_context.cc
+@@ -1605,6 +1605,7 @@ void NetworkContext::ClearHttpCache(base::Time start_time,
+                                     base::Time end_time,
+                                     mojom::ClearDataFilterPtr filter,
+                                     ClearHttpCacheCallback callback) {
++  cors_preflight_controller_.ClearCache();
+   ClearHttpCacheInternal(start_time, end_time, std::move(filter),
+                          ClearHttpCacheMode::kPhysical, std::move(callback));
+ }

@@ -1,0 +1,21 @@
+Disable plugins enumeration
+
+By csagan5, from Cromite (GPL v3), https://github.com/uazo/cromite
+Only the part for the engine is taken.
+---
+diff --git a/third_party/blink/renderer/core/frame/local_frame.cc b/third_party/blink/renderer/core/frame/local_frame.cc
+index 9804aa2..41dcc9d 100644
+--- a/third_party/blink/renderer/core/frame/local_frame.cc
++++ b/third_party/blink/renderer/core/frame/local_frame.cc
+@@ -2472,10 +2472,7 @@ WebAutofillClient* LocalFrame::GetAutofillClient() {
+ }
+ 
+ PluginData* LocalFrame::GetPluginData() const {
+-  if (!Loader().AllowPlugins()) {
+-    return nullptr;
+-  }
+-  return GetPage()->GetPluginData();
++  return nullptr;
+ }
+ 
+ ScriptInitiationMonitor* LocalFrame::GetScriptInitiationMonitor() const {
