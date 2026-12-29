@@ -25,10 +25,12 @@ internal fun WebResponse.coming(): Coming? { val from = body ?: return null; if 
 
 /** Downloads of the phone, through the list of files that Android keeps. */
 class Downloads(private val c: Context) : Disk { private val files get() = c.contentResolver
-    override fun make(name: String, type: String): String { val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); if ('/' in type) put(MediaStore.Downloads.MIME_TYPE, type); put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS); put(MediaStore.Downloads.IS_PENDING, 1) }; return (files.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw IOException("no place")).toString() }
+    /** The memory card, as Android calls it. */ private fun card() = try { MediaStore.getExternalVolumeNames(c).firstOrNull { it != MediaStore.VOLUME_EXTERNAL_PRIMARY } } catch (_: RuntimeException) { null }
+    override fun make(name: String, type: String, card: Boolean): String { val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); if ('/' in type) put(MediaStore.Downloads.MIME_TYPE, type); put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS); put(MediaStore.Downloads.IS_PENDING, 1) }; val on = if (card) card() else null; if (on != null) try { files.insert(MediaStore.Downloads.getContentUri(on), v)?.let { return "$it" } } catch (_: RuntimeException) { }; return (files.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw IOException("no place")).toString() }
+    private fun ours(at: String) = Uri.parse(at).authority == MediaStore.AUTHORITY
     override fun open(at: String, more: Boolean): OutputStream = files.openOutputStream(Uri.parse(at), if (more) "wa" else "wt") ?: throw IOException("no file")
-    override fun whole(at: String) { files.update(Uri.parse(at), ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) }
-    override fun drop(at: String) { try { files.delete(Uri.parse(at), null, null) } catch (_: RuntimeException) { } }
+    override fun whole(at: String) { if (ours(at)) files.update(Uri.parse(at), ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) }
+    override fun drop(at: String) { try { if (ours(at)) files.delete(Uri.parse(at), null, null) else android.provider.DocumentsContract.deleteDocument(files, Uri.parse(at)) } catch (_: RuntimeException) { } catch (_: IOException) { } }
 }
 
 /** Keeps Browser awake while files are on their way, and shows how far they are. */

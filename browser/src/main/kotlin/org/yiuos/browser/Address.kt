@@ -5,7 +5,7 @@ import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 
-enum class Engine(val shown: String, val link: String) { Duck("DuckDuckGo", "https://duckduckgo.com/?q=%s"), Start("Startpage", "https://www.startpage.com/do/search?q=%s"), Mojeek("Mojeek", "https://www.mojeek.com/search?q=%s"), Own("Your own", "") }
+enum class Engine(val shown: String, val link: String) { Duck("DuckDuckGo", "https://duckduckgo.com/?q=%s"), Start("Startpage", "https://www.startpage.com/do/search?q=%s"), Mojeek("Mojeek", "https://www.mojeek.com/search?q=%s"), Wiki("Wikipedia", "https://en.wikipedia.org/w/index.php?title=Special:Search&search=%s"), Own("Your own", "") }
 
 object Address {
     private val scheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:.*", RegexOption.DOT_MATCHES_ALL); private val host = Regex("^([\\p{L}\\p{N}_-]+\\.)+[\\p{L}][\\p{L}\\p{N}-]+\\.?$"); private val number = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")

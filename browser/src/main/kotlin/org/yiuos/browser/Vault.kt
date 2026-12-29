@@ -35,7 +35,8 @@ class Vault(private val safe: Safe, private val old: (String) -> String, private
 
     private fun read(o: JSONObject) { val a = o.optJSONArray("all") ?: JSONArray(); all = List(a.length()) { a.getJSONObject(it) }.map { Entry(it.getString("i"), it.getString("s"), it.optString("n"), it.optString("w"), it.optLong("a"), it.optLong("u"), it.optString("t")) }; offer = o.optBoolean("offer", true); fill = o.optBoolean("fill", true); warn = o.optBoolean("warn", true); val n = o.optJSONArray("not") ?: JSONArray(); not = List(n.length()) { n.getString(it) }.toSet()
         person = o.optJSONArray("me")?.let { p -> Person(p.optString(0), p.optString(1), p.optString(2), p.optString(3), p.optString(4), p.optString(5), p.optString(6)) } }
-    private fun write(now: List<Entry> = all): Boolean { if (lost) return false; val p = person; val o = JSONObject().put("all", JSONArray(now.map { JSONObject().put("i", it.id).put("s", it.site).put("n", it.name).put("w", it.word).put("a", it.at).put("u", it.used).put("t", it.title) })).put("offer", offer).put("fill", fill).put("warn", warn).put("not", JSONArray(not)); if (p != null) o.put("me", JSONArray(listOf(p.name, p.street, p.postal, p.city, p.country, p.phone, p.mail)))
+    private fun plain(now: List<Entry> = all): JSONObject { val p = person; val o = JSONObject().put("all", JSONArray(now.map { JSONObject().put("i", it.id).put("s", it.site).put("n", it.name).put("w", it.word).put("a", it.at).put("u", it.used).put("t", it.title) })).put("offer", offer).put("fill", fill).put("warn", warn).put("not", JSONArray(not)); if (p != null) o.put("me", JSONArray(listOf(p.name, p.street, p.postal, p.city, p.country, p.phone, p.mail))); return o }
+    private fun write(now: List<Entry> = all): Boolean { if (lost) return false; val o = plain(now)
         val t = try { safe.close(o.toString()) } catch (_: GeneralSecurityException) { return false } catch (_: ProviderException) { return false }; keep("vault", t); all = now; return true }
 
     fun set(offer: Boolean = this.offer, fill: Boolean = this.fill, warn: Boolean = this.warn) { this.offer = offer; this.fill = fill; this.warn = warn; write() }
@@ -61,6 +62,11 @@ class Vault(private val safe: Safe, private val old: (String) -> String, private
     fun bring(text: String): Int { val rows = table(text); val head = rows.firstOrNull()?.map { it.trim().trimStart('\uFEFF').lowercase() } ?: return 0; fun at(vararg n: String): Int { return n.map { head.indexOf(it) }.firstOrNull { it >= 0 } ?: -1 }; val u = at("url", "login_uri", "website", "web site", "uri"); val n = at("username", "login_username", "user name", "login", "email"); val w = at("password", "login_password"); val t = at("name", "title"); if (u < 0 || w < 0) return 0
         val new = ArrayList<Entry>(); for (r in rows.drop(1)) { val s = site(r.getOrElse(u) { "" }.substringBefore(",http").trim()) ?: continue; val word = r.getOrElse(w) { "" }; val name = r.getOrElse(n) { "" }; if (word.isEmpty() || (all + new).any { it.site == s && it.name == name }) continue; val title = r.getOrElse(t) { "" }.trim().takeIf { it.isNotEmpty() && !Address.isLink(it) }.orEmpty(); new += Entry(UUID.randomUUID().toString(), s, name, word, time(), 0, title) }
         return if (new.isEmpty() || !write(all + new)) 0 else new.size }
+
+    /** All of it, for a file that is locked in another way. */ fun pack() = plain()
+    /** Adds what is not here yet. Gives how many passwords are new. */
+    fun unpack(o: JSONObject): Int { val a = o.optJSONArray("all") ?: JSONArray(); val new = List(a.length()) { a.optJSONObject(it) }.filterNotNull().map { Entry(UUID.randomUUID().toString(), it.optString("s"), it.optString("n"), it.optString("w"), it.optLong("a"), it.optLong("u"), it.optString("t")) }.filter { n -> n.site.isNotEmpty() && n.word.isNotEmpty() && all.none { it.site == n.site && it.name == n.name } }
+        val was = person; if (was == null) o.optJSONArray("me")?.let { p -> person = Person(p.optString(0), p.optString(1), p.optString(2), p.optString(3), p.optString(4), p.optString(5), p.optString(6)) }; if (write(all + new)) return new.size; person = was; return 0 }
 
     companion object {
         /** What the engine gets instead of a password until the person chose one. */ const val DOTS = "••••••••"

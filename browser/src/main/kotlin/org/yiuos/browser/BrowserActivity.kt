@@ -53,6 +53,10 @@ import org.mozilla.geckoview.WebRequest
 import org.mozilla.geckoview.WebResponse
 import org.yiuos.shared.Yiu
 import org.yiuos.shared.YiuTheme
+import org.yiuos.shared.DarkColors
+import org.yiuos.shared.LightColors
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
 import org.yiuos.shared.wholeScreen
 import java.io.File
 import java.io.IOException
@@ -61,14 +65,18 @@ import java.util.Locale
 
 open class BrowserActivity : ComponentActivity(), Outside {
     private val app get() = application as BrowserApp; private val model get() = app.model(hidden); override val hidden get() = false; private val open = mutableStateOf<String?>(null); private var own = false
-    override fun onCreate(state: Bundle?) { wholeScreen(); super.onCreate(state); app.screen(hidden, this); app.front = hidden; app.gecko; app.extras; if (state == null) take(intent); guard()
-        setContent { if (hidden) YiuTheme(SecretColors) { if (app.locked) LockedScreen(::unlock) else BrowserScreens(model, this, open) } else YiuTheme { BrowserScreens(model, this, open) } } }
+    override fun onCreate(state: Bundle?) { clear = !hidden && app.model(false).options.look.behind == Behind.Wall; if (clear) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0)); window.setFormat(android.graphics.PixelFormat.TRANSLUCENT); window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) }; wholeScreen(); super.onCreate(state); app.screen(hidden, this); app.front = hidden; app.gecko; app.extras; if (state == null) take(intent); guard()
+        setContent { if (hidden) YiuTheme(SecretColors) { if (app.locked) LockedScreen(::unlock) else BrowserScreens(model, this, open) } else { val look = model.options.look; val dark = look.dark(isSystemInDarkTheme()); SideEffect { model.dusk = dark; WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }; YiuTheme(if (look.color == Shade.Black) BlackColors else if (dark) DarkColors else LightColors) { BrowserScreens(model, this, open) } } } }
+    /** Android decides at the start of a window if one can see through it. */ private var clear = false
+    override fun wall(on: Boolean) { val wish = !hidden && model.options.look.behind == Behind.Wall; if (wish != clear) return recreate(); val flag = WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER; if (on) window.addFlags(flag) else if (window.attributes.flags and flag != 0) window.clearFlags(flag) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
     private fun take(intent: Intent) { intent.getStringExtra("open")?.let { open.value = it; intent.removeExtra("open") }; @Suppress("DEPRECATION") intent.getParcelableExtra<org.mozilla.geckoview.WebNotification>("notice")?.let { it.click(); intent.removeExtra("notice"); open.value = "page" }; val link = when (intent.action) { Intent.ACTION_VIEW -> intent.dataString; Intent.ACTION_WEB_SEARCH -> intent.getStringExtra(android.app.SearchManager.QUERY); else -> null } ?: return; if (link.isBlank()) return; intent.action = null; if (Address.isLink(link)) model.visit(Address.read(link, "")) else { if (!model.page.empty) model.fresh(); model.go(link) }; open.value = "page" }
     override fun onStart() { super.onStart(); app.screen(hidden, this); app.front = hidden; app.works.awake(); if (System.currentTimeMillis() - left > 60_000) app.vault().open = false; own = false; wipe(); model.again(app.fresh("options")); ticks++ }
-    override fun onResume() { super.onResume(); for (p in model.pages) p.frame?.show(p === model.page) }
-    override fun onPause() { super.onPause(); for (p in model.pages) if (p !== model.page || !playing()) p.frame?.show(false) }
-    private fun playing() = false
+    override fun onResume() { super.onResume(); SoundService.now?.end(); for (p in model.pages) p.frame?.show(p === model.page) }
+    override fun onPause() { super.onPause(); val s = app.sounds; if (isInPictureInPictureMode) return; val p = s.page; val stays = s.on && p != null && p in model.pages && model.options.leave != Leave.Stop && !isFinishing; if (!stays && p != null && p in model.pages) s.pause(); for (q in model.pages) if (!stays || q !== p) q.frame?.show(false); if (stays) SoundService.begin(this) }
+    /** A video that fills the screen goes on in a small window. */
+    override fun onUserLeaveHint() { super.onUserLeaveHint(); if (own || model.options.leave != Leave.Small || !model.whole || !app.sounds.plays(model.page)) return; try { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(app.sounds.shape).build()) } catch (_: IllegalStateException) { } catch (_: IllegalArgumentException) { } }
+    override fun onPictureInPictureModeChanged(on: Boolean, c: android.content.res.Configuration) { super.onPictureInPictureModeChanged(on, c); /* The small window was closed, not opened again. */ if (!on && lifecycle.currentState < androidx.lifecycle.Lifecycle.State.STARTED) { app.sounds.pause(); for (p in model.pages) p.frame?.show(false) } }
     private var left = Long.MAX_VALUE; override fun onStop() { super.onStop(); model.store(); left = System.currentTimeMillis(); if (!own) app.vault().open = false; if (hidden && !own && model.options.lock && hasPin() && model.some.isNotEmpty()) app.locked = true }
     override fun onDestroy() { super.onDestroy(); voice?.shutdown(); voice = null; if (app.screen(hidden) === this) { for (p in model.pages) p.frame?.show(false); if (isFinishing) app.closing(hidden); app.screen(hidden, null) } }
     /** Private pages stay out of pictures of the screen and of the list of open apps. */
@@ -115,16 +123,18 @@ open class BrowserActivity : ComponentActivity(), Outside {
     // Files
     private var ticks by mutableIntStateOf(0); private val loads get() = app.loads
     /** A page gives a file instead of a page. The engine has it open already, so it waits for the answer. */
-    fun offer(r: WebResponse, page: Page) { if (r.uri.startsWith(Offer.HOME) && r.head("content-type").orEmpty().startsWith("application/x-xpinstall")) { r.body?.close(); return app.extras.add(r.uri, false) }; val name = name(r); val go = { bring(r, name) }; if (r.skipConfirmation || model.question != null) go() else model.question = Question.Load(Address.shown(if (r.uri.startsWith("http")) r.uri else page.link), name, r.long("content-length")) { go() } }
+    fun offer(r: WebResponse, page: Page) { if (r.uri.startsWith(Offer.HOME) && r.head("content-type").orEmpty().startsWith("application/x-xpinstall")) { r.body?.close(); return app.extras.add(r.uri, false) }; val name = name(r); val o = model.options; val big = o.wifi && r.uri.startsWith("http") && r.long("content-length") > BIG && app.metered(); fun go(later: Boolean = false) { if (o.put == Put.Ask) { placed = { at -> if (at == null) r.body?.close() else bring(r, name, at, later) }; own = true; placer.go(name) } else bring(r, name, later = later) }; if (r.skipConfirmation && !big || model.question != null) go() else model.question = Question.Load(Address.shown(if (r.uri.startsWith("http")) r.uri else page.link), name, r.long("content-length"), if (big) { { go(true) } } else null) { go() } }
     /** A file from an extension. */ fun take(r: WebResponse, called: String?): String { val name = called?.ifEmpty { null }?.let { Names.of("", "filename=\"${it.replace("\"", "'")}\"", null) } ?: name(r); bring(r, name); return name }
     fun toPage() { open.value = "page" }
     override val extras get() = app.extras; override fun picture(link: String, done: (ImageBitmap?) -> Unit) = app.works.picture(link, done)
     override fun addFile() = choose(listOf("*/*"), false) { all -> if (all.isNotEmpty()) app.beside({ app.lent.take(all, false) }) { l -> l.firstOrNull()?.let { app.extras.add("$it", true) } } }
     private fun name(r: WebResponse) = Names.of(r.uri, r.head("content-disposition"), r.head("content-type")) { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
-    private fun bring(r: WebResponse, name: String) { val c = r.coming(); val good = c != null && loads.start(r.uri, name, r.head("content-type").orEmpty().substringBefore(';').trim(), hidden, c); model.say(if (good) "Downloading $name" else "This file cannot be downloaded"); if (good) LoadService.begin(this) }
+    private var placed: ((String?) -> Unit)? = null; private val placer = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { link -> placed?.invoke(link?.toString()); placed = null }
+    private fun bring(r: WebResponse, name: String, at: String? = null, later: Boolean = false) { val c = r.coming(); val good = c != null && loads.start(r.uri, name, r.head("content-type").orEmpty().substringBefore(';').trim(), hidden, c, model.options.put == Put.Card, at, later); model.say(if (good) (if (later) "$name comes when you are on Wi-Fi" else "Downloading $name") else "This file cannot be downloaded"); if (good && !later) LoadService.begin(this) }
+    override fun openFiles() { val i = packageManager.getLaunchIntentForPackage("org.yiuos.files") ?: Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS); go(i) }
     override fun picture(link: String) { if (link.startsWith("data:")) keepData(link) else GeckoWebExecutor(app.gecko.runtime).fetch(WebRequest.Builder(link).referrer(model.page.link).build(), if (hidden) GeckoWebExecutor.FETCH_FLAGS_PRIVATE else 0).tell { r -> if (r == null || r.statusCode !in 200..299) model.say("This file cannot be downloaded") else bring(r, name(r)) } }
     private fun keepData(data: String) { val head = data.substringBefore(','); val rest = data.substringAfter(','); val type = head.removePrefix("data:").substringBefore(';'); val bytes = try { if (head.endsWith(";base64")) Base64.getMimeDecoder().decode(rest.replace("%3D", "=")) else Uri.decode(rest).toByteArray() } catch (_: IllegalArgumentException) { return model.say("This file cannot be downloaded") }; val name = "picture." + (MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "png"); model.say(if (loads.start("", name, type, hidden, Coming(bytes.inputStream(), bytes.size.toLong(), false))) "Downloading $name" else "This file cannot be downloaded") }
-    override fun downloads(): List<Got> = loads.all.filter { hidden || !it.private }.map { Got(it.id, it.name, it.size, when (it.state) { State.Done -> null; State.Failed -> -1; else -> it.part }, it.begun, it.state == State.Paused, it.have) }
+    override fun downloads(): List<Got> = loads.all.filter { hidden || !it.private }.map { Got(it.id, it.name, it.size, when (it.state) { State.Done -> null; State.Failed -> -1; else -> it.part }, it.begun, it.state == State.Paused, it.have, it.wifi) }
     private fun of(got: Got) = loads.all.firstOrNull { it.id == got.id }
     override fun waitGot(got: Got) { of(got)?.let(loads::pause) }
     override fun goOnGot(got: Got) { of(got)?.let { if (it.link.startsWith("http")) { loads.more(it); LoadService.begin(this) } else tell("The page has to give this file again") } }
@@ -136,6 +146,13 @@ open class BrowserActivity : ComponentActivity(), Outside {
     override fun bringMarks() = bring.go(arrayOf("text/html", "*/*"))
     private val put = registerForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { link -> if (link != null) app.scope.launch { val text = MarkFile.write(model.marks); val ok = withContext(Dispatchers.IO) { try { contentResolver.openOutputStream(link, "wt")!!.use { it.write(text.toByteArray()) }; true } catch (_: IOException) { false } catch (_: RuntimeException) { false } }; tell(if (ok) "Your bookmarks are saved" else "The file could not be written") } }
     override fun saveMarks() = put.go("Bookmarks.html")
+
+    // The locked file. Its password is never kept.
+    private var secret = ""; private var with = false
+    private val outer = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { link -> val s = secret; secret = ""; val v = if (with) vault else null; if (link != null) app.beside({ try { Backup.write(contentResolver.openOutputStream(link, "wt")!!.buffered(), s, model, v); true } catch (_: IOException) { false } catch (_: RuntimeException) { false } }) { tell(if (it) "Everything is in the file. Without the password nobody can open it" else "The file could not be written") } }
+    override fun saveAll(password: String) { fun go(all: Boolean) { with = all; secret = password; outer.go("Browser ${java.time.LocalDate.now()}.yiu") }; if (vault.all.isEmpty() && vault.person == null) go(false) else unlock("Put your passwords in the file") { if (it) go(true) } }
+    private val inner = registerForActivityResult(ActivityResultContracts.OpenDocument()) { link -> val s = secret; secret = ""; if (link != null) app.beside({ try { contentResolver.openInputStream(link)?.use { Backup.read(it.buffered(), s) } } catch (_: IOException) { null } catch (_: RuntimeException) { null } }) { o -> if (o == null) tell("The password is wrong, or this is not such a file") else { o.optJSONObject("model")?.let(model::unpack); val n = o.optJSONObject("vault")?.let(vault::unpack) ?: 0; tell("Everything is here again" + if (n == 0) "" else if (n == 1) ", with 1 password" else ", with $n passwords") } } }
+    override fun bringAll(password: String) { secret = password; inner.go(arrayOf("*/*")) }
 
     // Small things
     override fun copied(): Copied? { val board = getSystemService(ClipboardManager::class.java); val about = board.primaryClipDescription ?: return null; if (!about.hasMimeType("text/*") && !about.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)) return null
@@ -170,5 +187,5 @@ open class BrowserActivity : ComponentActivity(), Outside {
     /** A page that another page opened belongs to the engine for a moment longer. */
     private fun show(v: GeckoView, f: GeckoFrame) { if (!f.session.isOpen) { v.postDelayed({ if (v.isAttachedToWindow && model.page.frame === f) show(v, f) }, 30); return }; v.releaseSession(); f.view?.let { if (it !== v && it.session === f.session) it.releaseSession() }; v.setSession(f.session); f.view = v; f.show(true) }
 }
-private const val WORD = "Password"
+private const val WORD = "Password"; private const val BIG = 50_000_000L
 class PrivateActivity : BrowserActivity() { override val hidden get() = true }

@@ -13,27 +13,29 @@ import java.nio.charset.Charset
 
 enum class State { Now, Paused, Done, Failed }
 /** A file on its way. [at] is where it lies, [private] ones are not written down. */
-data class Load(val id: Long, val link: String, val name: String, val type: String, val size: Long, val have: Long, val state: State, val begun: Long, val at: String, val private: Boolean) { val part get() = if (size > 0) (have * 100 / size).toInt().coerceIn(0, 100) else 0 }
+data class Load(val id: Long, val link: String, val name: String, val type: String, val size: Long, val have: Long, val state: State, val begun: Long, val at: String, val private: Boolean, /** It starts when there is Wi-Fi. */ val wifi: Boolean = false) { val part get() = if (size > 0) (have * 100 / size).toInt().coerceIn(0, 100) else 0 }
 /** What a site sends. [more] means that it goes on where the last one stopped. */
 class Coming(val from: InputStream, val size: Long, val more: Boolean)
 /** The folder Downloads of the phone. */
-interface Disk { fun make(name: String, type: String): String; fun open(at: String, more: Boolean): OutputStream; fun whole(at: String); fun drop(at: String) }
+interface Disk { /** On the memory card, if there is one. */ fun make(name: String, type: String, card: Boolean): String; fun open(at: String, more: Boolean): OutputStream; fun whole(at: String); fun drop(at: String) }
 
 /** Brings files. [work] runs beside the screen, [front] on it, [ask] asks a site for a file again, from a place on. */
 class Loads(old: (String) -> String, private val keep: (String, String) -> Unit, private val time: () -> Long, private val disk: Disk, private val work: (() -> Unit) -> Unit, private val front: (() -> Unit) -> Unit, private val ask: (Load, Long, (Coming?) -> Unit) -> Unit) {
-    var all by mutableStateOf(arr(old("loads")).map { o -> Load(o.optLong("i"), o.optString("l"), o.optString("n"), o.optString("t"), o.optLong("s"), o.optLong("h"), State.entries.find { it.name == o.optString("w") }.let { if (it == null || it == State.Now) State.Paused else it }, o.optLong("b"), o.optString("a"), false) }); private set
+    var all by mutableStateOf(arr(old("loads")).map { o -> Load(o.optLong("i"), o.optString("l"), o.optString("n"), o.optString("t"), o.optLong("s"), o.optLong("h"), State.entries.find { it.name == o.optString("w") }.let { if (it == null || it == State.Now) State.Paused else it }, o.optLong("b"), o.optString("a"), false, o.optBoolean("f")) }); private set
     private val stop = java.util.Collections.synchronizedSet(HashSet<Long>()); val busy get() = all.count { it.state == State.Now }
-    private fun write() = keep("loads", JSONArray(all.filter { !it.private }.take(200).map { JSONObject().put("i", it.id).put("l", it.link).put("n", it.name).put("t", it.type).put("s", it.size).put("h", it.have).put("w", it.state.name).put("b", it.begun).put("a", it.at) }).toString())
+    private fun write() = keep("loads", JSONArray(all.filter { !it.private }.take(200).map { JSONObject().put("i", it.id).put("l", it.link).put("n", it.name).put("t", it.type).put("s", it.size).put("h", it.have).put("w", it.state.name).put("b", it.begun).put("a", it.at).put("f", it.wifi) }).toString())
     private fun set(id: Long, save: Boolean = true, change: (Load) -> Load) { all = all.map { if (it.id == id) change(it) else it }; if (save) write() }
 
-    fun start(link: String, name: String, type: String, private: Boolean, coming: Coming): Boolean { val at = try { disk.make(name, type) } catch (_: IOException) { coming.from.close(); return false } catch (_: RuntimeException) { coming.from.close(); return false }
-        val new = Load(maxOf(time(), (all.maxOfOrNull { it.id } ?: 0) + 1), link, name, type, coming.size, 0, State.Now, time(), at, private); all = listOf(new) + all; write(); bring(new, coming); return true }
+    /** [place] is a file that the person chose, [later] waits for Wi-Fi. */
+    fun start(link: String, name: String, type: String, private: Boolean, coming: Coming, card: Boolean = false, place: String? = null, later: Boolean = false): Boolean { val at = place ?: try { disk.make(name, type, card) } catch (_: IOException) { coming.from.close(); return false } catch (_: RuntimeException) { coming.from.close(); return false }
+        val new = Load(maxOf(time(), (all.maxOfOrNull { it.id } ?: 0) + 1), link, name, type, coming.size, 0, if (later) State.Paused else State.Now, time(), at, private, later); all = listOf(new) + all; write(); if (later) try { coming.from.close() } catch (_: IOException) { } else bring(new, coming); return true }
+    /** There is Wi-Fi now. */ fun onWifi() { for (l in all) if (l.wifi && l.state == State.Paused) more(l) }
     private fun bring(l: Load, coming: Coming) = work { var have = if (coming.more) l.have else 0; val size = if (coming.more) l.size else coming.size; var good = false; var last = 0L
         try { coming.from.use { from -> disk.open(l.at, coming.more).use { to -> val part = ByteArray(1 shl 16); while (l.id !in stop) { val n = from.read(part); if (n < 0) { good = true; break }; to.write(part, 0, n); have += n; val now = time(); if (now - last > 400) { last = now; val h = have; front { set(l.id, false) { it.copy(have = h, size = size) } } } } } } } catch (_: IOException) { } catch (_: RuntimeException) { }
         val done = good && (size <= 0 || have >= size) && l.id !in stop; if (done) try { disk.whole(l.at) } catch (_: RuntimeException) { }
         val waits = stop.remove(l.id); front { if (all.any { it.id == l.id }) set(l.id) { it.copy(have = have, size = if (done) have else size, state = if (done) State.Done else if (waits) State.Paused else State.Failed) } else disk.drop(l.at) } }
     fun pause(l: Load) { stop += l.id }
-    fun more(l: Load) { val now = all.find { it.id == l.id } ?: return; if (now.state != State.Paused && now.state != State.Failed) return; stop -= l.id; set(l.id) { it.copy(state = State.Now) }; ask(now, now.have) { c -> if (c == null) set(l.id) { it.copy(state = State.Failed) } else bring(now, c) } }
+    fun more(l: Load) { val now = all.find { it.id == l.id } ?: return; if (now.state != State.Paused && now.state != State.Failed) return; stop -= l.id; set(l.id) { it.copy(state = State.Now, wifi = false) }; ask(now, now.have) { c -> if (c == null) set(l.id) { it.copy(state = State.Failed) } else bring(now, c) } }
     /** Stops it, or deletes the file if it is whole. */
     fun drop(l: Load) { val now = all.find { it.id == l.id } ?: return; if (now.state == State.Now) stop += l.id; all = all.filter { it.id != l.id }; write(); if (now.state != State.Now) disk.drop(l.at) }
     /** Private pages are closed. Their files stay in Downloads, but Browser knows nothing about them. */

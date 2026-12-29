@@ -29,10 +29,11 @@ browser.webRequest.onBeforeRequest.addListener(d => {
 }, { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, ['blocking'])
 
 browser.runtime.onMessage.addListener(async (m, from) => {
+  if (m.t === 'dim') { browser.tabs.insertCSS(from.tab.id, { code: m.css, cssOrigin: 'user', runAt: 'document_start' }).catch(() => { }); return }
   const tab = from.tab.id, first = m.t === 'hello'
   const a = await ask({ t: 'hide', first, names: m.names || [], top: from.url, hidden: from.tab.incognito })
   if (a.css) browser.tabs.insertCSS(tab, { code: a.css, cssOrigin: 'user', runAt: 'document_start' }).catch(() => { })
-  return { tab, names: !!a.names, asks: !!a.asks, still: !!a.still }
+  return { tab, names: !!a.names, asks: !!a.asks, still: !!a.still, dim: !!a.dim }
 })
 
 line.postMessage({ t: 'ready' })

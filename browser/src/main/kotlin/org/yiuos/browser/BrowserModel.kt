@@ -15,13 +15,13 @@ import java.time.ZoneId
 /** One page in the engine. */
 interface Frame {
     fun load(link: String); fun back(); fun forward(); fun reload(); fun stop(); fun computer(on: Boolean); fun set(options: Options, block: Block, scripts: Boolean)
-    fun find(text: String); fun findNext(down: Boolean); fun findEnd(); fun read(done: (Article?) -> Unit); fun save(id: String, done: (Long) -> Unit); fun open(kept: Kept); fun picture(done: (ImageBitmap?) -> Unit); fun print(); fun show(on: Boolean); /** Leaves the whole screen. */ fun small(); /** Whether it shows pages like a computer. */ val wide: Boolean; /** Null means that it worked. */ /** [alone] means that nobody asked just now, so nothing is fetched over a paid connection. */ fun translate(from: String, to: String, alone: Boolean, done: (String?) -> Unit); fun original(); /** Gives back where the page was. */ fun close(): String?
+    fun find(text: String); fun findNext(down: Boolean); fun findEnd(); fun read(done: (Article?) -> Unit); fun save(id: String, done: (Long) -> Unit); fun open(kept: Kept); fun picture(done: (ImageBitmap?) -> Unit); fun print(); fun show(on: Boolean); /** Leaves the whole screen. */ fun small(); /** Whether it shows pages like a computer. */ val wide: Boolean; /** Null means that it worked. */ /** [alone] means that nobody asked just now, so nothing is fetched over a paid connection. */ fun translate(from: String, to: String, alone: Boolean, done: (String?) -> Unit); fun original(); /** The bar lies over the last [high] pixels of the page, or is [away]. */ fun bar(high: Int, away: Boolean); /** Gives back where the page was. */ fun close(): String?
 }
 /** What a page or Browser wants to know. */
 sealed interface Question { val site: String
     class Tell(override val site: String, val text: String, val ask: Boolean, val start: String?, val done: (String?) -> Unit) : Question
     class May(override val site: String, val what: String, val why: String, val done: (Boolean) -> Unit) : Question
-    class Load(override val site: String, val name: String, val bytes: Long, val go: () -> Unit) : Question
+    class Load(override val site: String, val name: String, val bytes: Long, /** Set if the file is big and this is not Wi-Fi. */ val later: (() -> Unit)? = null, val go: () -> Unit) : Question
     class Leave(override val site: String, val link: String, val go: () -> Unit) : Question
     class Login(override val site: String, val done: (String, String) -> Unit, val no: () -> Unit) : Question
     class Keep(override val site: String, val name: String, val new: Boolean, val never: () -> Unit, /** Set if the page told no name. */ val apart: (() -> Unit)? = null, val done: (Boolean) -> Unit) : Question
@@ -39,7 +39,7 @@ class Page(val id: Int, link: String = "", name: String = "", val hidden: Boolea
     var link by mutableStateOf(link); var name by mutableStateOf(name); var part by mutableIntStateOf(100); var back by mutableStateOf(false); var forward by mutableStateOf(false); var readable by mutableStateOf(false); var trouble by mutableStateOf<Trouble?>(null); var wanted = ""; var asked = ""; var computer by mutableStateOf(false); var picture by mutableStateOf<ImageBitmap?>(null); var kept by mutableStateOf<Kept?>(null)
     var blocked by mutableStateOf(mapOf<Kind, Int>()); var answered by mutableStateOf(false); val count get() = blocked.values.sum(); var frame by mutableStateOf<Frame?>(null); /** Where the page was, with its way back, as the engine writes it. */ var old: String? = null; /** What the engine really shows. A page that failed never replaced it. */ var there = ""; /** The engine opens this one itself. */ var handed = false; var seen = 0L; var mark: Mark? = null; /** Opened from another page, so Back leads there. */ var fromPage = false
     /** The group it is in. */ var group by mutableStateOf(""); /** When it was used last. */ var at by mutableLongStateOf(0L); /** An address or a password was filled in here. */ var filled = false
-    /** Who vouches for the connection. */ var checked by mutableStateOf(""); /** The language of the page. */ var tongue by mutableStateOf(""); var spoken by mutableStateOf(Spoken.No); /** The strip that offers a translation. */ var offer by mutableStateOf(false)
+    /** The bar is hidden while the person reads. */ var away by mutableStateOf(false); val scroll = Scroller(40); /** Who vouches for the connection. */ var checked by mutableStateOf(""); /** The language of the page. */ var tongue by mutableStateOf(""); var spoken by mutableStateOf(Spoken.No); /** The strip that offers a translation. */ var offer by mutableStateOf(false)
     val empty get() = link.isEmpty() && kept == null; val shown get() = name.ifEmpty { Address.shown(link).ifEmpty { "First page" } }
 }
 
@@ -54,6 +54,7 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     var question by mutableStateOf<Question?>(null); var said by mutableStateOf<Pair<String, (() -> Unit)?>?>(null); /** A video fills the screen. */ var whole by mutableStateOf(false); var article by mutableStateOf<Article?>(null); var found by mutableStateOf<Pair<Int, Int>?>(null)
     private var bunches by mutableStateOf(Group.read(read("groups"))); /** Only those with pages. */ val groups get() = bunches.filter { g -> pages.any { it.group == g.id && !it.empty } }
     var closed by mutableStateOf(Mark.read(read("shut"))); private set; var shelves by mutableStateOf(Shelf.read(read("shelves"))); private set
+    init { if (!hidden && options.look.first && !page.empty) { val p = Page(++last); pages = pages + p; here = p.id } }
     fun now() = time(); private fun today() = Instant.ofEpochMilli(time()).atZone(zone).toLocalDate(); val week get() = count.week(today())
     fun say(text: String, undo: (() -> Unit)? = null) { said = text to undo }
 
@@ -75,7 +76,8 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     fun anyway() { val p = page; val link = p.wanted.ifEmpty { return }; rules = rules.copy(plain = rules.plain + Address.site(Address.host(link))); if (!hidden) keep("rules", rules.write()); load(link, p) }
     fun fresh(link: String = "", front: Boolean = true, group: String = ""): Page { val p = Page(++last, link, hidden = hidden); p.at = time(); p.fromPage = !page.empty && link.isNotEmpty(); p.group = group.ifEmpty { if (p.fromPage) page.group else "" }; val at = pages.indexOfFirst { it.id == here } + 1; pages = pages.filter { !it.empty || it.id == here && !front }.let { l -> l.toMutableList().apply { add(at.coerceAtMost(size), p) } }; if (front) here = p.id; if (link.isNotEmpty()) load(link, p) else write(); if (!front) say("Opened behind this page"); return p }
     /** A link from another app. The page that shows it already is enough. */ fun visit(link: String) { val p = pages.firstOrNull { it.link == link && it.kept == null }; if (p != null) { see(p); if (p.trouble != null) reload() } else if (page.empty) load(link) else fresh(link).let { it.fromPage = false; it.group = ""; write() } }
-    fun see(p: Page) { page.at = time(); here = p.id; p.at = time(); write() }
+    fun scrolled(p: Page, y: Int) { if (options.look.hide) p.scroll.at(y)?.let { p.away = it } }
+    fun see(p: Page) { p.away = false; p.scroll.again(); page.at = time(); here = p.id; p.at = time(); write() }
     fun shut(gone: List<Page>) { if (gone.isEmpty()) return; val before = pages; val was = here; val shut = closed; if (!hidden) gone.filter { !it.empty && it.kept == null }.map(::markOf).let { new -> closed(new + closed.filter { c -> new.none { it.link == c.link } }) }; for (p in gone) if (hidden) { p.frame?.close(); p.frame = null } else rest(p); val left = pages - gone.toSet(); val at = pages.indexOfFirst { it.id == here }; pages = left.ifEmpty { listOf(Page(++last, hidden = hidden)) }; if (pages.none { it.id == here }) here = pages[(at - 1).coerceIn(pages.indices)].id; write(); if (!hidden && gone.any { !it.empty }) say(if (gone.size == 1) "Closed" else "${gone.size} pages are closed") { pages = before.filter { b -> b in left || b in gone } + pages.filter { it !in before && !it.empty }; here = was; closed(shut); write() } }
     fun reload() { val p = page; p.trouble = null; val k = p.kept; if (k != null) frame(p).open(k) else if (p.frame == null || p.wanted.isNotEmpty() || p.part >= 100 && p.link.isEmpty()) load(p.link, p) else p.frame?.reload() }
     /** One step back in this page. False if there is none. */
@@ -85,7 +87,7 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     private fun clear(p: Page) { p.blocked = emptyMap(); p.answered = false }
 
     // What a page tells
-    fun started(p: Page, link: String) { if (p.kept != null) return; p.link = link; p.trouble = null; p.readable = false; p.tongue = ""; p.spoken = Spoken.No; p.offer = false; p.checked = ""; p.part = 10; p.mark = null; if (p.asked != link) clear(p); p.asked = ""; p.frame?.set(fit(link), block(link), scripts(link)) }
+    fun started(p: Page, link: String) { if (p.kept != null) return; p.link = link; p.trouble = null; p.readable = false; p.tongue = ""; p.spoken = Spoken.No; p.offer = false; p.checked = ""; p.away = false; p.scroll.again(); p.part = 10; p.mark = null; if (p.asked != link) clear(p); p.asked = ""; p.frame?.set(fit(link), block(link), scripts(link)) }
     /** The first request of a new page. What is blocked from now on belongs to it. */ fun begun(p: Page, link: String) { p.asked = link; clear(p) }
     fun progress(p: Page, part: Int) { p.part = part }
     fun named(p: Page, name: String) { if (p.kept != null) return; p.name = if (name == p.link || name.startsWith("http")) "" else name; p.mark?.let { m -> if (p.name.isNotEmpty()) { val new = m.copy(name = p.name); visits = visits.map { if (it === m) new else it }; p.mark = new; keep("visits", Mark.write(visits)) } }; write() }
@@ -124,6 +126,19 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     /** Forgets what is younger than [since]. */
     fun forget(since: Long) { closed(closed.filter { it.at < since }); visits = visits.filter { it.at < since }; searches = searches.filter { it.at < since }; keep("visits", Mark.write(visits)); keep("searches", Mark.write(searches)) }
     fun forgetVisit(m: Mark) { val was = visits; visits = visits - m; keep("visits", Mark.write(visits)); say("Forgotten") { visits = was; keep("visits", Mark.write(visits)) } }
+
+    /** What a backup holds: the settings and what was saved on purpose. */
+    fun pack(): JSONObject = JSONObject().put("options", JSONObject(options.write())).put("rules", JSONObject(rules.write())).put("marks", JSONArray(Mark.write(marks))).put("sites", JSONArray(Mark.write(sites))).put("shelves", JSONArray(Shelf.write(shelves)))
+    /** The settings of the file count, the rest comes to what is here. */
+    fun unpack(o: JSONObject) { o.optJSONObject("options")?.let { new -> set { Options.read("$new") } }; o.optJSONObject("rules")?.let { r -> val n = Rules.read("$r"); rules = Rules(rules.open + n.open, rules.still + n.still, rules.plain + n.plain, rules.here + n.here); keep("rules", rules.write()) }
+        fun more(old: List<Mark>, k: String): List<Mark> { return (old + Mark.read("${o.optJSONArray(k) ?: ""}")).distinctBy { it.link } }; marks = more(marks, "marks"); keep("marks", Mark.write(marks)); sites = more(sites, "sites"); keep("sites", Mark.write(sites))
+        for (s in Shelf.read("${o.optJSONArray("shelves") ?: ""}")) { val here = shelves.find { it.name == s.name }; if (here != null) put(here, s.marks) else shelves(shelves + s.copy(id = "s${time()}${++last}")) } }
+
+    // How it looks
+    /** Whether Browser is dark now. */ var dusk = false; set(on) { if (field == on) return; field = on; for (p in pages) p.frame?.set(fit(p.link), block(p.link), scripts(p.link)) }
+    fun look(change: (Look) -> Look) = set { it.copy(look = change(it.look)) }
+    fun dims(link: String) = options.look.dims(dusk) && !here(link).bright
+    /** The page to the left or right of this one. False if there is none. */ fun beside(by: Int): Boolean { val all = some.ifEmpty { return false }; val i = all.indexOf(page); if (i < 0) { if (by < 0) see(all.last()); return by < 0 }; see(all.getOrNull(i + by) ?: return false); return true }
 
     // Groups, sleeping pages, closed ones and collections
     private fun closed(all: List<Mark>) { closed = all.take(50); keep("shut", Mark.write(closed)) }
@@ -164,6 +179,12 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     /** Own pages first: bookmarks, squares, visits and earlier searches. */
     fun mine(typed: String): List<Mark> { val t = typed.trim().lowercase(); if (t.isEmpty()) return emptyList(); val w = t.split(' ').filter { it.isNotEmpty() }; fun hit(m: Mark) = (m.name + " " + m.link.removePrefix("https://")).lowercase().let { x -> w.all { it in x } }
         return ((sites + marks).filter(::hit) + visits.filter(::hit) + searches.filter(::hit)).distinctBy { it.link.takeIf { l -> l != "?" } ?: it.name }.take(6) }
+    /** Everything of the person that fits. An open page comes first, and is there only once. */
+    fun hits(typed: String, where: Where): List<Hit> { val w = typed.trim().lowercase().split(' ').filter { it.isNotEmpty() }; fun fits(m: Mark) = (m.name + " " + m.link.removePrefix("https://")).lowercase().let { x -> w.all { it in x } }
+        val open = if (where == Where.All || where == Where.Pages) some.filter { it.kept == null }.sortedByDescending { it.at }.map { Hit(Mark(it.shown, it.link, it.at), Hit.Sort.Open, it) } else emptyList()
+        val kept = if (where == Where.All || where == Where.Saved) (sites + marks + shelves.flatMap { it.marks }).map { Hit(it, Hit.Sort.Saved) } + saved.map { Hit(Mark(it.name, it.link, it.at), Hit.Sort.Offline, kept = it) } else emptyList()
+        val past = if (where == Where.All || where == Where.Past) (visits + searches).sortedByDescending { it.at }.map { Hit(it, Hit.Sort.Past) } else emptyList()
+        return (open + kept + past).filter { fits(it.mark) }.distinctBy { it.mark.link.takeIf { l -> l != "?" } ?: it.mark.name.lowercase() }.take(if (where == Where.All) 8 else 40) }
     val lately get() = (searches.take(4) + visits.distinctBy { it.link }.take(6)).sortedByDescending { it.at }.take(6)
     /** The settings may have changed on the other side. */ fun again(text: String) { val o = Options.read(text); val new = if (hidden) o.copy(lock = options.lock, shots = options.shots) else o; if (new != options) { options = new; for (p in pages) p.frame?.set(fit(p.link), block(p.link), scripts(p.link)) } }
     val some: List<Page> get() = pages.filter { !it.empty }

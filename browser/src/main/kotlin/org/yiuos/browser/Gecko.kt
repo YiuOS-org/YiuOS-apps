@@ -25,10 +25,17 @@ class Gecko(private val app: BrowserApp) {
     private fun quiet() = File(app.filesDir, "engine.yaml").also { f -> val text = Quiet.text(); if (!f.exists() || f.readText() != text) f.writeText(text) }
 
     init {
+        app.model(false).let { dress(it.options, it.dusk) }
         runtime.webExtensionController.ensureBuiltIn("resource://android/assets/guard/", "guard@yiuos.org").accept({ e -> helper = e; if (e != null) { met.forEach { it(e) }; met.clear() }; e?.setMessageDelegate(object : WebExtension.MessageDelegate { override fun onConnect(port: WebExtension.Port) = connected(port) }, "browser") }, { go() })
         // Pages open even if the helper does not answer.
         main.postDelayed(::go, 12_000); app.allowed.soon()
     }
+    private var names: String? = null
+    /** The settings that the engine has once for all pages. */
+    fun dress(o: Options, dark: Boolean) { val s = runtime.settings; val c = s.contentBlocking; val own = if (o.block == Block.Own) o.mine else null; s.fontSizeFactor = o.size.part / 100f; s.preferredColorScheme = if (o.look.asks(dark)) GeckoRuntimeSettings.COLOR_SCHEME_DARK else GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+        c.setAntiTracking(if (own != null) (if (own.followers) FOLLOWERS and ContentBlocking.AntiTracking.FINGERPRINTING.inv() else 0) or (if (own.prints) ContentBlocking.AntiTracking.FINGERPRINTING else 0) else when (o.block) { Block.Off -> ContentBlocking.AntiTracking.NONE; Block.Strong -> ContentBlocking.AntiTracking.STRICT; else -> FOLLOWERS }); c.setQueryParameterStrippingEnabled(o.clean)
+        s.setFingerprintingProtection(o.block == Block.Strong || own?.prints == true); s.setGlobalPrivacyControl(o.sell)
+        if (names != o.names) { names = o.names; if (names != null) s.setTrustedRecursiveResolverUri(names!!); s.setTrustedRecursiveResolverMode(if (names != null) GeckoRuntimeSettings.TRR_MODE_FIRST else GeckoRuntimeSettings.TRR_MODE_OFF) } }
     private fun go() { if (ready) return; ready = true; early.forEach { it() }; early.clear() }
     /** The first page waits a moment, so that no ad slips through. */
     fun soon(act: () -> Unit) { if (ready) act() else early += act }
@@ -39,7 +46,7 @@ class Gecko(private val app: BrowserApp) {
         when (m.optString("t")) {
             "ready" -> app.lists.soon(::go)
             "ask" -> back(JSONObject().put("no", guard.no(tab, m.optString("link"), top, m.optString("type"), hidden)))
-            "hide" -> { val a = m.optJSONArray("names") ?: JSONArray(); val h = guard.hide(top, List(a.length()) { a.optString(it) }, m.optBoolean("first"), hidden); back(JSONObject().put("css", h.css).put("names", h.names).put("asks", h.asks).put("still", h.still)) }
+            "hide" -> { val a = m.optJSONArray("names") ?: JSONArray(); val h = guard.hide(top, List(a.length()) { a.optString(it) }, m.optBoolean("first"), hidden); back(JSONObject().put("css", h.css).put("names", h.names).put("asks", h.asks).put("still", h.still).put("dim", h.dim)) }
             "new" -> guard.new(tab, m.optString("link"), hidden)
             "got" -> waiting.remove(m.optInt("n"))?.invoke(if (m.isNull("got")) null else m.optString("got"))
         } }

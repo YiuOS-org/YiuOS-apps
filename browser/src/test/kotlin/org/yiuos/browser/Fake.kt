@@ -11,6 +11,7 @@ class FakeFrame(val page: Page) : Frame { val did = ArrayList<String>(); var art
     override fun computer(on: Boolean) { did += "computer $on"; wide = on }
     override var wide = false; var wrong: String? = null
     override fun translate(from: String, to: String, alone: Boolean, done: (String?) -> Unit) { did += "translate $from $to"; done(wrong) }
+    override fun bar(high: Int, away: Boolean) { if (high > 0) did += "bar $away" }
     override fun original() { did += "original" }
     override fun set(options: Options, block: Block, scripts: Boolean) { last = block to scripts }
     var last = Block.Normal to true

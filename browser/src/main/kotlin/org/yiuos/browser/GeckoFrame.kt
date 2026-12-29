@@ -14,11 +14,14 @@ import java.io.IOException
 /** One page, drawn by GeckoView. */
 class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
     private val gecko = app.gecko; private val model get() = app.model(page.hidden); private val screen get() = app.screen(page.hidden); private var closed = false; private var options = Options()
-    val session = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(page.hidden).suspendMediaWhenInactive(false).build()); /** Where it is drawn now. */ var view: GeckoView? = null
+    val session = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(page.hidden).suspendMediaWhenInactive(false).build()); /** Where it is drawn now. */ var view: GeckoView? = null; set(v) { field = v; clip() }
+    private var high = 0; private var away = false
+    override fun bar(high: Int, away: Boolean) { this.high = high; this.away = away; clip() }
+    private fun clip() { val v = view ?: return; v.setDynamicToolbarMaxHeight(high); v.setVerticalClipping(if (away) -high else 0) }
     private val fresh = page.handed || page.old == null
 
     init {
-        session.navigationDelegate = Ways(); session.progressDelegate = Progress(); session.contentDelegate = Content(); session.promptDelegate = Asks(app, { model }, { page.link }, { model.page === page && page.kept == null }, { page.filled = true }) { model.blocked(page, Kind.Ads) }; session.permissionDelegate = Rights(); session.translationsSessionDelegate = Speech()
+        session.navigationDelegate = Ways(); session.progressDelegate = Progress(); session.contentDelegate = Content(); session.promptDelegate = Asks(app, { model }, { page.link }, { model.page === page && page.kept == null }, { page.filled = true }) { model.blocked(page, Kind.Ads) }; session.permissionDelegate = Rights(); session.mediaSessionDelegate = app.sounds.of(page); session.scrollDelegate = object : GeckoSession.ScrollDelegate { override fun onScrollChanged(s: GeckoSession, x: Int, y: Int) = model.scrolled(page, y) }; session.translationsSessionDelegate = Speech()
         if (page.handed) page.handed = false else session.open(gecko.runtime)
         gecko.helper { if (!closed) session.webExtensionController.setMessageDelegate(it, Helper(), "browser") }
         app.works.dress(this, page)
@@ -39,8 +42,7 @@ class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
     override fun computer(on: Boolean) { wide(on); if (page.link.isNotEmpty() && page.part >= 100) session.reload() }
     override fun set(options: Options, block: Block, scripts: Boolean) { this.options = options; if (model.page === page) dress() }
     /** The engine has one look for all pages, so the page in front decides. */
-    private fun dress() { val s = gecko.runtime.settings; s.fontSizeFactor = options.size.part / 100f; s.preferredColorScheme = if (options.dark) GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM else GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
-        s.contentBlocking.setAntiTracking(when (options.block) { Block.Off -> ContentBlocking.AntiTracking.NONE; Block.Normal -> Gecko.FOLLOWERS; Block.Strong -> ContentBlocking.AntiTracking.STRICT }); s.contentBlocking.setQueryParameterStrippingEnabled(options.clean) }
+    private fun dress() = gecko.dress(options, model.dusk)
     override fun find(text: String) { if (text.isEmpty()) findEnd() else look(text, 0) }
     override fun findNext(down: Boolean) = look(null, if (down) 0 else GeckoSession.FINDER_FIND_BACKWARDS)
     private fun look(text: String?, how: Int) { if (session.finder.displayFlags != GeckoSession.FINDER_DISPLAY_HIGHLIGHT_ALL) session.finder.displayFlags = GeckoSession.FINDER_DISPLAY_HIGHLIGHT_ALL; session.finder.find(text, how).tell { r -> if (r != null) { val n = Say.found(r.found, r.current, r.total); if (n == null && text != null) recount() else model.found = n } } }
@@ -59,9 +61,9 @@ class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
         if (alone && app.metered()) Tongues.weight(from, to) { if (it == 0L) go() else done("") } else go() }
     override fun original() { session.sessionTranslation?.restoreOriginalPage() }
     override fun small() = session.exitFullScreen()
-    override fun close(): String? { closed = true; gecko.guard.gone(page); app.works.gone(page); view?.let { if (it.session === session) it.releaseSession() }; view = null; if (session.isOpen) session.close(); return page.old.takeIf { page.kept == null } }
+    override fun close(): String? { closed = true; gecko.guard.gone(page); app.works.gone(page); app.sounds.gone(page); view?.let { if (it.session === session) it.releaseSession() }; view = null; if (session.isOpen) session.close(); return page.old.takeIf { page.kept == null } }
     /** The engine closed the page to save memory, or because something in it broke. */
-    private fun lost(broke: Boolean) { if (closed) return; closed = true; gecko.guard.gone(page); app.works.gone(page); view?.let { if (it.session === session) it.releaseSession() }; view = null; if (page.frame === this) page.frame = null; if (model.whole) { model.whole = false; screen?.whole(false) }; if (broke) { page.old = null; page.part = 100; page.trouble = Trouble.Tired } }
+    private fun lost(broke: Boolean) { if (closed) return; closed = true; gecko.guard.gone(page); app.works.gone(page); app.sounds.gone(page); view?.let { if (it.session === session) it.releaseSession() }; view = null; if (page.frame === this) page.frame = null; if (model.whole) { model.whole = false; screen?.whole(false) }; if (broke) { page.old = null; page.part = 100; page.trouble = Trouble.Tired } }
 
     private inner class Ways : GeckoSession.NavigationDelegate { private var back = false; private var forward = false
         override fun onLoadRequest(s: GeckoSession, r: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? { val link = r.uri; val kind = link.substringBefore(':').lowercase()
