@@ -1,0 +1,1095 @@
+{
+ "results": [
+  {
+   "guid": "uBlock0@raymondhill.net",
+   "name": {
+    "en-US": "uBlock Origin"
+   },
+   "summary": {
+    "en-US": "Finally, an efficient wide-spectrum content blocker. Easy on CPU and memory."
+   },
+   "average_daily_users": 11152955,
+   "categories": [
+    "privacy-security"
+   ],
+   "icon_url": "https://addons.mozilla.org/user-media/addon_icons/607/607454-64.png?modified=mcrushed",
+   "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/607/607454-32.png?modified=mcrushed",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/607/607454-64.png?modified=mcrushed",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/607/607454-128.png?modified=mcrushed"
+   },
+   "promoted": [
+    {
+     "category": "recommended",
+     "apps": [
+      "firefox",
+      "android"
+     ]
+    }
+   ],
+   "type": "extension",
+   "authors": [
+    {
+     "name": "Raymond Hill"
+    }
+   ],
+   "url": "https://addons.mozilla.org/en-US/firefox/addon/ublock-origin/",
+   "current_version": {
+    "version": "1.78.2",
+    "license": {
+     "slug": "GPL-3.0-only"
+    },
+    "file": {
+     "size": 4650809,
+     "url": "https://addons.mozilla.org/firefox/downloads/file/5456990/ublock_origin-1.78.2.xpi",
+     "permissions": [
+      "alarms",
+      "dns",
+      "menus",
+      "privacy",
+      "publicSuffix",
+      "storage",
+      "tabs",
+      "unlimitedStorage",
+      "webNavigation",
+      "webRequest",
+      "webRequestBlocking",
+      "<all_urls>",
+      "http://*/*",
+      "https://*/*",
+      "file://*/*",
+      "https://easylist.to/*",
+      "https://*.fanboy.co.nz/*",
+      "https://filterlists.com/*",
+      "https://forums.lanik.us/*",
+      "https://github.com/*",
+      "https://*.github.io/*",
+      "https://github.com/uBlockOrigin/*",
+      "https://ublockorigin.github.io/*",
+      "https://*.reddit.com/r/uBlockOrigin/*"
+     ],
+     "host_permissions": [],
+     "data_collection_permissions": [
+      "none"
+     ]
+    }
+   }
+  },
+  {
+   "guid": "adguardadblocker@adguard.com",
+   "name": {
+    "en-US": "AdGuard AdBlocker"
+   },
+   "summary": {
+    "en-US": "Unmatched adblock extension against advertising and pop-ups. Blocks ads on Facebook, Youtube and all other websites."
+   },
+   "average_daily_users": 1862373,
+   "categories": [
+    "privacy-security"
+   ],
+   "icon_url": "https://addons.mozilla.org/user-media/addon_icons/520/520576-64.png?modified=acab9fe4",
+   "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/520/520576-32.png?modified=acab9fe4",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/520/520576-64.png?modified=acab9fe4",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/520/520576-128.png?modified=acab9fe4"
+   },
+   "promoted": [
+    {
+     "category": "recommended",
+     "apps": [
+      "firefox",
+      "android"
+     ]
+    }
+   ],
+   "type": "extension",
+   "authors": [
+    {
+     "name": "Adguard Software Ltd"
+    }
+   ],
+   "url": "https://addons.mozilla.org/en-US/firefox/addon/adguard-adblocker/",
+   "current_version": {
+    "version": "5.6.4.15",
+    "license": {
+     "slug": "LGPL-3.0-only"
+    },
+    "file": {
+     "size": 25026595,
+     "url": "https://addons.mozilla.org/firefox/downloads/file/5454476/adguard_adblocker-5.6.4.15.xpi",
+     "permissions": [
+      "tabs",
+      "<all_urls>",
+      "webRequest",
+      "webRequestBlocking",
+      "webNavigation",
+      "storage",
+      "contextMenus",
+      "cookies",
+      "privacy",
+      "http://*/*",
+      "https://*/*",
+      "*://*.adguard.com/*/thankyou.html*",
+      "*://*.adguard.info/*/thankyou.html*",
+      "*://*.adguard.app/*/thankyou.html*",
+      "*://reports.adguard.com/*",
+      "*://reports.adguard.info/*",
+      "*://reports.adguard.app/*"
+     ],
+     "host_permissions": [],
+     "data_collection_permissions": []
+    }
+   }
+  },
+  {
+   "guid": "jid1-MnnxcxisBPnSXQ@jetpack",
+   "name": {
+    "en-US": "Privacy Badger"
+   },
+   "summary": {
+    "en-US": "You need more than an ad blocker. Stop companies from spying on you with an extension developed by member-supported digital rights nonprofit EFF."
+   },
+   "average_daily_users": 1847220,
+   "categories": [
+    "privacy-security"
+   ],
+   "icon_url": "https://addons.mozilla.org/user-media/addon_icons/506/506646-64.png?modified=6ad2a4a9",
+   "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/506/506646-32.png?modified=6ad2a4a9",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/506/506646-64.png?modified=6ad2a4a9",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/506/506646-128.png?modified=6ad2a4a9"
+   },
+   "promoted": [
+    {
+     "category": "recommended",
+     "apps": [
+      "firefox",
+      "android"
+     ]
+    }
+   ],
+   "type": "extension",
+   "authors": [
+    {
+     "name": "EFF Technologists"
+    }
+   ],
+   "url": "https://addons.mozilla.org/en-US/firefox/addon/privacy-badger17/",
+   "current_version": {
+    "version": "2026.9.15",
+    "license": {
+     "slug": "GPL-3.0-only"
+    },
+    "file": {
+     "size": 3375425,
+     "url": "https://addons.mozilla.org/firefox/downloads/file/5032646/privacy_badger17-2026.9.15.xpi",
+     "permissions": [
+      "<all_urls>",
+      "alarms",
+      "privacy",
+      "scripting",
+      "storage",
+      "tabs",
+      "webNavigation",
+      "webRequest",
+      "webRequestBlocking",
+      "https://*.facebook.com/*",
+      "http://*.facebook.com/*",
+      "https://*.messenger.com/*",
+      "http://*.messenger.com/*",
+      "*://*.facebookcorewwwi.onion/*",
+      "https://docs.google.com/*",
+      "http://docs.google.com/*",
+      "https://mail.google.com/*",
+      "http://mail.google.com/*",
+      "https://www.google.com/*",
+      "http://www.google.com/*",
+      "https://www.google.ad/*",
+      "http://www.google.ad/*",
+      "https://www.google.ae/*",
+      "http://www.google.ae/*",
+      "https://www.google.com.af/*",
+      "http://www.google.com.af/*",
+      "https://www.google.com.ag/*",
+      "http://www.google.com.ag/*",
+      "https://www.google.com.ai/*",
+      "http://www.google.com.ai/*",
+      "https://www.google.al/*",
+      "http://www.google.al/*",
+      "https://www.google.am/*",
+      "http://www.google.am/*",
+      "https://www.google.co.ao/*",
+      "http://www.google.co.ao/*",
+      "https://www.google.com.ar/*",
+      "http://www.google.com.ar/*",
+      "https://www.google.as/*",
+      "http://www.google.as/*",
+      "https://www.google.at/*",
+      "http://www.google.at/*",
+      "https://www.google.com.au/*",
+      "http://www.google.com.au/*",
+      "https://www.google.az/*",
+      "http://www.google.az/*",
+      "https://www.google.ba/*",
+      "http://www.google.ba/*",
+      "https://www.google.com.bd/*",
+      "http://www.google.com.bd/*",
+      "https://www.google.be/*",
+      "http://www.google.be/*",
+      "https://www.google.bf/*",
+      "http://www.google.bf/*",
+      "https://www.google.bg/*",
+      "http://www.google.bg/*",
+      "https://www.google.com.bh/*",
+      "http://www.google.com.bh/*",
+      "https://www.google.bi/*",
+      "http://www.google.bi/*",
+      "https://www.google.bj/*",
+      "http://www.google.bj/*",
+      "https://www.google.com.bn/*",
+      "http://www.google.com.bn/*",
+      "https://www.google.com.bo/*",
+      "http://www.google.com.bo/*",
+      "https://www.google.com.br/*",
+      "http://www.google.com.br/*",
+      "https://www.google.bs/*",
+      "http://www.google.bs/*",
+      "https://www.google.bt/*",
+      "http://www.google.bt/*",
+      "https://www.google.co.bw/*",
+      "http://www.google.co.bw/*",
+      "https://www.google.by/*",
+      "http://www.google.by/*",
+      "https://www.google.com.bz/*",
+      "http://www.google.com.bz/*",
+      "https://www.google.ca/*",
+      "http://www.google.ca/*",
+      "https://www.google.cd/*",
+      "http://www.google.cd/*",
+      "https://www.google.cf/*",
+      "http://www.google.cf/*",
+      "https://www.google.cg/*",
+      "http://www.google.cg/*",
+      "https://www.google.ch/*",
+      "http://www.google.ch/*",
+      "https://www.google.ci/*",
+      "http://www.google.ci/*",
+      "https://www.google.co.ck/*",
+      "http://www.google.co.ck/*",
+      "https://www.google.cl/*",
+      "http://www.google.cl/*",
+      "https://www.google.cm/*",
+      "http://www.google.cm/*",
+      "https://www.google.cn/*",
+      "http://www.google.cn/*",
+      "https://www.google.com.co/*",
+      "http://www.google.com.co/*",
+      "https://www.google.co.cr/*",
+      "http://www.google.co.cr/*",
+      "https://www.google.com.cu/*",
+      "http://www.google.com.cu/*",
+      "https://www.google.cv/*",
+      "http://www.google.cv/*",
+      "https://www.google.com.cy/*",
+      "http://www.google.com.cy/*",
+      "https://www.google.cz/*",
+      "http://www.google.cz/*",
+      "https://www.google.de/*",
+      "http://www.google.de/*",
+      "https://www.google.dj/*",
+      "http://www.google.dj/*",
+      "https://www.google.dk/*",
+      "http://www.google.dk/*",
+      "https://www.google.dm/*",
+      "http://www.google.dm/*",
+      "https://www.google.com.do/*",
+      "http://www.google.com.do/*",
+      "https://www.google.dz/*",
+      "http://www.google.dz/*",
+      "https://www.google.com.ec/*",
+      "http://www.google.com.ec/*",
+      "https://www.google.ee/*",
+      "http://www.google.ee/*",
+      "https://www.google.com.eg/*",
+      "http://www.google.com.eg/*",
+      "https://www.google.es/*",
+      "http://www.google.es/*",
+      "https://www.google.com.et/*",
+      "http://www.google.com.et/*",
+      "https://www.google.fi/*",
+      "http://www.google.fi/*",
+      "https://www.google.com.fj/*",
+      "http://www.google.com.fj/*",
+      "https://www.google.fm/*",
+      "http://www.google.fm/*",
+      "https://www.google.fr/*",
+      "http://www.google.fr/*",
+      "https://www.google.ga/*",
+      "http://www.google.ga/*",
+      "https://www.google.ge/*",
+      "http://www.google.ge/*",
+      "https://www.google.gg/*",
+      "http://www.google.gg/*",
+      "https://www.google.com.gh/*",
+      "http://www.google.com.gh/*",
+      "https://www.google.com.gi/*",
+      "http://www.google.com.gi/*",
+      "https://www.google.gl/*",
+      "http://www.google.gl/*",
+      "https://www.google.gm/*",
+      "http://www.google.gm/*",
+      "https://www.google.gr/*",
+      "http://www.google.gr/*",
+      "https://www.google.com.gt/*",
+      "http://www.google.com.gt/*",
+      "https://www.google.gy/*",
+      "http://www.google.gy/*",
+      "https://www.google.com.hk/*",
+      "http://www.google.com.hk/*",
+      "https://www.google.hn/*",
+      "http://www.google.hn/*",
+      "https://www.google.hr/*",
+      "http://www.google.hr/*",
+      "https://www.google.ht/*",
+      "http://www.google.ht/*",
+      "https://www.google.hu/*",
+      "http://www.google.hu/*",
+      "https://www.google.co.id/*",
+      "http://www.google.co.id/*",
+      "https://www.google.ie/*",
+      "http://www.google.ie/*",
+      "https://www.google.co.il/*",
+      "http://www.google.co.il/*",
+      "https://www.google.im/*",
+      "http://www.google.im/*",
+      "https://www.google.co.in/*",
+      "http://www.google.co.in/*",
+      "https://www.google.iq/*",
+      "http://www.google.iq/*",
+      "https://www.google.is/*",
+      "http://www.google.is/*",
+      "https://www.google.it/*",
+      "http://www.google.it/*",
+      "https://www.google.je/*",
+      "http://www.google.je/*",
+      "https://www.google.com.jm/*",
+      "http://www.google.com.jm/*",
+      "https://www.google.jo/*",
+      "http://www.google.jo/*",
+      "https://www.google.co.jp/*",
+      "http://www.google.co.jp/*",
+      "https://www.google.co.ke/*",
+      "http://www.google.co.ke/*",
+      "https://www.google.com.kh/*",
+      "http://www.google.com.kh/*",
+      "https://www.google.ki/*",
+      "http://www.google.ki/*",
+      "https://www.google.kg/*",
+      "http://www.google.kg/*",
+      "https://www.google.co.kr/*",
+      "http://www.google.co.kr/*",
+      "https://www.google.com.kw/*",
+      "http://www.google.com.kw/*",
+      "https://www.google.kz/*",
+      "http://www.google.kz/*",
+      "https://www.google.la/*",
+      "http://www.google.la/*",
+      "https://www.google.com.lb/*",
+      "http://www.google.com.lb/*",
+      "https://www.google.li/*",
+      "http://www.google.li/*",
+      "https://www.google.lk/*",
+      "http://www.google.lk/*",
+      "https://www.google.co.ls/*",
+      "http://www.google.co.ls/*",
+      "https://www.google.lt/*",
+      "http://www.google.lt/*",
+      "https://www.google.lu/*",
+      "http://www.google.lu/*",
+      "https://www.google.lv/*",
+      "http://www.google.lv/*",
+      "https://www.google.com.ly/*",
+      "http://www.google.com.ly/*",
+      "https://www.google.co.ma/*",
+      "http://www.google.co.ma/*",
+      "https://www.google.md/*",
+      "http://www.google.md/*",
+      "https://www.google.me/*",
+      "http://www.google.me/*",
+      "https://www.google.mg/*",
+      "http://www.google.mg/*",
+      "https://www.google.mk/*",
+      "http://www.google.mk/*",
+      "https://www.google.ml/*",
+      "http://www.google.ml/*",
+      "https://www.google.com.mm/*",
+      "http://www.google.com.mm/*",
+      "https://www.google.mn/*",
+      "http://www.google.mn/*",
+      "https://www.google.ms/*",
+      "http://www.google.ms/*",
+      "https://www.google.com.mt/*",
+      "http://www.google.com.mt/*",
+      "https://www.google.mu/*",
+      "http://www.google.mu/*",
+      "https://www.google.mv/*",
+      "http://www.google.mv/*",
+      "https://www.google.mw/*",
+      "http://www.google.mw/*",
+      "https://www.google.com.mx/*",
+      "http://www.google.com.mx/*",
+      "https://www.google.com.my/*",
+      "http://www.google.com.my/*",
+      "https://www.google.co.mz/*",
+      "http://www.google.co.mz/*",
+      "https://www.google.com.na/*",
+      "http://www.google.com.na/*",
+      "https://www.google.com.ng/*",
+      "http://www.google.com.ng/*",
+      "https://www.google.com.ni/*",
+      "http://www.google.com.ni/*",
+      "https://www.google.ne/*",
+      "http://www.google.ne/*",
+      "https://www.google.nl/*",
+      "http://www.google.nl/*",
+      "https://www.google.no/*",
+      "http://www.google.no/*",
+      "https://www.google.com.np/*",
+      "http://www.google.com.np/*",
+      "https://www.google.nr/*",
+      "http://www.google.nr/*",
+      "https://www.google.nu/*",
+      "http://www.google.nu/*",
+      "https://www.google.co.nz/*",
+      "http://www.google.co.nz/*",
+      "https://www.google.com.om/*",
+      "http://www.google.com.om/*",
+      "https://www.google.com.pa/*",
+      "http://www.google.com.pa/*",
+      "https://www.google.com.pe/*",
+      "http://www.google.com.pe/*",
+      "https://www.google.com.pg/*",
+      "http://www.google.com.pg/*",
+      "https://www.google.com.ph/*",
+      "http://www.google.com.ph/*",
+      "https://www.google.com.pk/*",
+      "http://www.google.com.pk/*",
+      "https://www.google.pl/*",
+      "http://www.google.pl/*",
+      "https://www.google.pn/*",
+      "http://www.google.pn/*",
+      "https://www.google.com.pr/*",
+      "http://www.google.com.pr/*",
+      "https://www.google.ps/*",
+      "http://www.google.ps/*",
+      "https://www.google.pt/*",
+      "http://www.google.pt/*",
+      "https://www.google.com.py/*",
+      "http://www.google.com.py/*",
+      "https://www.google.com.qa/*",
+      "http://www.google.com.qa/*",
+      "https://www.google.ro/*",
+      "http://www.google.ro/*",
+      "https://www.google.ru/*",
+      "http://www.google.ru/*",
+      "https://www.google.rw/*",
+      "http://www.google.rw/*",
+      "https://www.google.com.sa/*",
+      "http://www.google.com.sa/*",
+      "https://www.google.com.sb/*",
+      "http://www.google.com.sb/*",
+      "https://www.google.sc/*",
+      "http://www.google.sc/*",
+      "https://www.google.se/*",
+      "http://www.google.se/*",
+      "https://www.google.com.sg/*",
+      "http://www.google.com.sg/*",
+      "https://www.google.sh/*",
+      "http://www.google.sh/*",
+      "https://www.google.si/*",
+      "http://www.google.si/*",
+      "https://www.google.sk/*",
+      "http://www.google.sk/*",
+      "https://www.google.com.sl/*",
+      "http://www.google.com.sl/*",
+      "https://www.google.sn/*",
+      "http://www.google.sn/*",
+      "https://www.google.so/*",
+      "http://www.google.so/*",
+      "https://www.google.sm/*",
+      "http://www.google.sm/*",
+      "https://www.google.sr/*",
+      "http://www.google.sr/*",
+      "https://www.google.st/*",
+      "http://www.google.st/*",
+      "https://www.google.com.sv/*",
+      "http://www.google.com.sv/*",
+      "https://www.google.td/*",
+      "http://www.google.td/*",
+      "https://www.google.tg/*",
+      "http://www.google.tg/*",
+      "https://www.google.co.th/*",
+      "http://www.google.co.th/*",
+      "https://www.google.com.tj/*",
+      "http://www.google.com.tj/*",
+      "https://www.google.tl/*",
+      "http://www.google.tl/*",
+      "https://www.google.tm/*",
+      "http://www.google.tm/*",
+      "https://www.google.tn/*",
+      "http://www.google.tn/*",
+      "https://www.google.to/*",
+      "http://www.google.to/*",
+      "https://www.google.com.tr/*",
+      "http://www.google.com.tr/*",
+      "https://www.google.tt/*",
+      "http://www.google.tt/*",
+      "https://www.google.com.tw/*",
+      "http://www.google.com.tw/*",
+      "https://www.google.co.tz/*",
+      "http://www.google.co.tz/*",
+      "https://www.google.com.ua/*",
+      "http://www.google.com.ua/*",
+      "https://www.google.co.ug/*",
+      "http://www.google.co.ug/*",
+      "https://www.google.co.uk/*",
+      "http://www.google.co.uk/*",
+      "https://www.google.com.uy/*",
+      "http://www.google.com.uy/*",
+      "https://www.google.co.uz/*",
+      "http://www.google.co.uz/*",
+      "https://www.google.com.vc/*",
+      "http://www.google.com.vc/*",
+      "https://www.google.co.ve/*",
+      "http://www.google.co.ve/*",
+      "https://www.google.vg/*",
+      "http://www.google.vg/*",
+      "https://www.google.co.vi/*",
+      "http://www.google.co.vi/*",
+      "https://www.google.com.vn/*",
+      "http://www.google.com.vn/*",
+      "https://www.google.vu/*",
+      "http://www.google.vu/*",
+      "https://www.google.ws/*",
+      "http://www.google.ws/*",
+      "https://www.google.rs/*",
+      "http://www.google.rs/*",
+      "https://www.google.co.za/*",
+      "http://www.google.co.za/*",
+      "https://www.google.co.zm/*",
+      "http://www.google.co.zm/*",
+      "https://www.google.co.zw/*",
+      "http://www.google.co.zw/*",
+      "https://www.google.cat/*",
+      "http://www.google.cat/*"
+     ],
+     "host_permissions": [],
+     "data_collection_permissions": [
+      "none"
+     ]
+    }
+   }
+  },
+  {
+   "guid": "addon@darkreader.org",
+   "name": {
+    "en-US": "Dark Reader"
+   },
+   "summary": {
+    "en-US": "Dark mode for every website. Take care of your eyes, use dark theme for night and daily browsing."
+   },
+   "average_daily_users": 1331932,
+   "categories": [
+    "web-development",
+    "appearance",
+    "other"
+   ],
+   "icon_url": "https://addons.mozilla.org/user-media/addon_icons/855/855413-64.png?modified=3f34e276",
+   "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/855/855413-32.png?modified=3f34e276",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/855/855413-64.png?modified=3f34e276",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/855/855413-128.png?modified=3f34e276"
+   },
+   "promoted": [
+    {
+     "category": "recommended",
+     "apps": [
+      "firefox",
+      "android"
+     ]
+    }
+   ],
+   "type": "extension",
+   "authors": [
+    {
+     "name": "Dark Reader Ltd"
+    }
+   ],
+   "url": "https://addons.mozilla.org/en-US/firefox/addon/darkreader/",
+   "current_version": {
+    "version": "4.9.138",
+    "license": {
+     "slug": "MIT"
+    },
+    "file": {
+     "size": 918436,
+     "url": "https://addons.mozilla.org/firefox/downloads/file/5448875/darkreader-4.9.138.xpi",
+     "permissions": [
+      "alarms",
+      "contextMenus",
+      "storage",
+      "tabs",
+      "theme",
+      "<all_urls>"
+     ],
+     "host_permissions": [],
+     "data_collection_permissions": []
+    }
+   }
+  },
+  {
+   "guid": "firefox@ghostery.com",
+   "name": {
+    "en-US": "Ghostery – Privacy Ad Blocker"
+   },
+   "summary": {
+    "en-US": "The best privacy tool and ad blocker extension for Firefox. Stop trackers, speed up websites and block ads everywhere including YouTube and Facebook."
+   },
+   "average_daily_users": 993220,
+   "categories": [
+    "web-development",
+    "privacy-security"
+   ],
+   "icon_url": "https://addons.mozilla.org/user-media/addon_icons/9/9609-64.png?modified=3e27332a",
+   "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/9/9609-32.png?modified=3e27332a",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/9/9609-64.png?modified=3e27332a",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/9/9609-128.png?modified=3e27332a"
+   },
+   "promoted": [
+    {
+     "category": "recommended",
+     "apps": [
+      "firefox",
+      "android"
+     ]
+    }
+   ],
+   "type": "extension",
+   "authors": [
+    {
+     "name": "Ghostery"
+    }
+   ],
+   "url": "https://addons.mozilla.org/en-US/firefox/addon/ghostery/",
+   "current_version": {
+    "version": "10.6.18",
+    "license": {
+     "slug": "GPL-3.0-only"
+    },
+    "file": {
+     "size": 5289418,
+     "url": "https://addons.mozilla.org/firefox/downloads/file/5415930/ghostery-10.6.18.xpi",
+     "permissions": [
+      "alarms",
+      "contextMenus",
+      "cookies",
+      "storage",
+      "scripting",
+      "tabs",
+      "activeTab",
+      "webNavigation",
+      "webRequest",
+      "webRequestBlocking",
+      "unlimitedStorage",
+      "http://*/*",
+      "https://*/*",
+      "ws://*/*",
+      "wss://*/*",
+      "*://www.youtube.com/*",
+      "*://m.youtube.com/*"
+     ],
+     "host_permissions": [],
+     "data_collection_permissions": []
+    }
+   }
+  },
+  {
+   "guid": "sponsorBlocker@ajay.app",
+   "name": {
+    "en-US": "SponsorBlock - Skip Sponsorships on YouTube"
+   },
+   "summary": {
+    "en-US": "Easily skip YouTube video sponsors. When you visit a YouTube video, the extension will check the database for reported sponsors and automatically skip known sponsors. You can also report sponsors in videos. Other browsers: https://sponsor.ajay.app"
+   },
+   "average_daily_users": 794660,
+   "categories": [
+    "appearance",
+    "games-entertainment"
+   ],
+   "icon_url": "https://addons.mozilla.org/user-media/addon_icons/2590/2590937-64.png?modified=d215907f",
+   "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/2590/2590937-32.png?modified=d215907f",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/2590/2590937-64.png?modified=d215907f",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/2590/2590937-128.png?modified=d215907f"
+   },
+   "promoted": [
+    {
+     "category": "recommended",
+     "apps": [
+      "firefox",
+      "android"
+     ]
+    }
+   ],
+   "type": "extension",
+   "authors": [
+    {
+     "name": "Ajay (SponsorBlock)"
+    }
+   ],
+   "url": "https://addons.mozilla.org/en-US/firefox/addon/sponsorblock/",
+   "current_version": {
+    "version": "6.1.7",
+    "license": {
+     "slug": "LGPL-3.0-only"
+    },
+    "file": {
+     "size": 1871121,
+     "url": "https://addons.mozilla.org/firefox/downloads/file/4897574/sponsorblock-6.1.7.xpi",
+     "permissions": [
+      "storage",
+      "scripting",
+      "unlimitedStorage",
+      "https://sponsor.ajay.app/*",
+      "https://*.youtube.com/*",
+      "https://www.youtube-nocookie.com/embed/*"
+     ],
+     "host_permissions": [],
+     "data_collection_permissions": []
+    }
+   }
+  },
+  {
+   "guid": "{74145f27-f039-47ce-a470-a662b129930a}",
+   "name": {
+    "en-US": "ClearURLs"
+   },
+   "summary": {
+    "en-US": "Automatically removes tracking parameters from URLs"
+   },
+   "average_daily_users": 483251,
+   "categories": [
+    "privacy-security"
+   ],
+   "icon_url": "https://addons.mozilla.org/user-media/addon_icons/839/839767-64.png?modified=b06fa7ed",
+   "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/839/839767-32.png?modified=b06fa7ed",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/839/839767-64.png?modified=b06fa7ed",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/839/839767-128.png?modified=b06fa7ed"
+   },
+   "promoted": [
+    {
+     "category": "recommended",
+     "apps": [
+      "firefox",
+      "android"
+     ]
+    }
+   ],
+   "type": "extension",
+   "authors": [
+    {
+     "name": "Kevin"
+    }
+   ],
+   "url": "https://addons.mozilla.org/en-US/firefox/addon/clearurls/",
+   "current_version": {
+    "version": "1.28.0",
+    "license": {
+     "slug": "LGPL-3.0-only"
+    },
+    "file": {
+     "size": 1226057,
+     "url": "https://addons.mozilla.org/firefox/downloads/file/5286652/clearurls-1.28.0.xpi",
+     "permissions": [
+      "<all_urls>",
+      "webRequest",
+      "webRequestBlocking",
+      "storage",
+      "unlimitedStorage",
+      "contextMenus",
+      "webNavigation",
+      "tabs",
+      "downloads",
+      "*://*.google.com/*",
+      "*://*.google.ad/*",
+      "*://*.google.ae/*",
+      "*://*.google.com.af/*",
+      "*://*.google.com.ag/*",
+      "*://*.google.com.ai/*",
+      "*://*.google.al/*",
+      "*://*.google.am/*",
+      "*://*.google.co.ao/*",
+      "*://*.google.com.ar/*",
+      "*://*.google.as/*",
+      "*://*.google.at/*",
+      "*://*.google.com.au/*",
+      "*://*.google.az/*",
+      "*://*.google.ba/*",
+      "*://*.google.com.bd/*",
+      "*://*.google.be/*",
+      "*://*.google.bf/*",
+      "*://*.google.bg/*",
+      "*://*.google.com.bh/*",
+      "*://*.google.bi/*",
+      "*://*.google.bj/*",
+      "*://*.google.com.bn/*",
+      "*://*.google.com.bo/*",
+      "*://*.google.com.br/*",
+      "*://*.google.bs/*",
+      "*://*.google.bt/*",
+      "*://*.google.co.bw/*",
+      "*://*.google.by/*",
+      "*://*.google.com.bz/*",
+      "*://*.google.ca/*",
+      "*://*.google.cd/*",
+      "*://*.google.cf/*",
+      "*://*.google.cg/*",
+      "*://*.google.ch/*",
+      "*://*.google.ci/*",
+      "*://*.google.co.ck/*",
+      "*://*.google.cl/*",
+      "*://*.google.cm/*",
+      "*://*.google.cn/*",
+      "*://*.google.com.co/*",
+      "*://*.google.co.cr/*",
+      "*://*.google.com.cu/*",
+      "*://*.google.cv/*",
+      "*://*.google.com.cy/*",
+      "*://*.google.cz/*",
+      "*://*.google.de/*",
+      "*://*.google.dj/*",
+      "*://*.google.dk/*",
+      "*://*.google.dm/*",
+      "*://*.google.com.do/*",
+      "*://*.google.dz/*",
+      "*://*.google.com.ec/*",
+      "*://*.google.ee/*",
+      "*://*.google.com.eg/*",
+      "*://*.google.es/*",
+      "*://*.google.com.et/*",
+      "*://*.google.fi/*",
+      "*://*.google.com.fj/*",
+      "*://*.google.fm/*",
+      "*://*.google.fr/*",
+      "*://*.google.ga/*",
+      "*://*.google.ge/*",
+      "*://*.google.gg/*",
+      "*://*.google.com.gh/*",
+      "*://*.google.com.gi/*",
+      "*://*.google.gl/*",
+      "*://*.google.gm/*",
+      "*://*.google.gp/*",
+      "*://*.google.gr/*",
+      "*://*.google.com.gt/*",
+      "*://*.google.gy/*",
+      "*://*.google.com.hk/*",
+      "*://*.google.hn/*",
+      "*://*.google.hr/*",
+      "*://*.google.ht/*",
+      "*://*.google.hu/*",
+      "*://*.google.co.id/*",
+      "*://*.google.ie/*",
+      "*://*.google.co.il/*",
+      "*://*.google.im/*",
+      "*://*.google.co.in/*",
+      "*://*.google.iq/*",
+      "*://*.google.is/*",
+      "*://*.google.it/*",
+      "*://*.google.je/*",
+      "*://*.google.com.jm/*",
+      "*://*.google.jo/*",
+      "*://*.google.co.jp/*",
+      "*://*.google.co.ke/*",
+      "*://*.google.com.kh/*",
+      "*://*.google.ki/*",
+      "*://*.google.kg/*",
+      "*://*.google.co.kr/*",
+      "*://*.google.com.kw/*",
+      "*://*.google.kz/*",
+      "*://*.google.la/*",
+      "*://*.google.com.lb/*",
+      "*://*.google.li/*",
+      "*://*.google.lk/*",
+      "*://*.google.co.ls/*",
+      "*://*.google.lt/*",
+      "*://*.google.lu/*",
+      "*://*.google.lv/*",
+      "*://*.google.com.ly/*",
+      "*://*.google.co.ma/*",
+      "*://*.google.md/*",
+      "*://*.google.me/*",
+      "*://*.google.mg/*",
+      "*://*.google.mk/*",
+      "*://*.google.ml/*",
+      "*://*.google.com.mm/*",
+      "*://*.google.mn/*",
+      "*://*.google.ms/*",
+      "*://*.google.com.mt/*",
+      "*://*.google.mu/*",
+      "*://*.google.mv/*",
+      "*://*.google.mw/*",
+      "*://*.google.com.mx/*",
+      "*://*.google.com.my/*",
+      "*://*.google.co.mz/*",
+      "*://*.google.com.na/*",
+      "*://*.google.com.nf/*",
+      "*://*.google.com.ng/*",
+      "*://*.google.com.ni/*",
+      "*://*.google.ne/*",
+      "*://*.google.nl/*",
+      "*://*.google.no/*",
+      "*://*.google.com.np/*",
+      "*://*.google.nr/*",
+      "*://*.google.nu/*",
+      "*://*.google.co.nz/*",
+      "*://*.google.com.om/*",
+      "*://*.google.com.pa/*",
+      "*://*.google.com.pe/*",
+      "*://*.google.com.pg/*",
+      "*://*.google.com.ph/*",
+      "*://*.google.com.pk/*",
+      "*://*.google.pl/*",
+      "*://*.google.pn/*",
+      "*://*.google.com.pr/*",
+      "*://*.google.ps/*",
+      "*://*.google.pt/*",
+      "*://*.google.com.py/*",
+      "*://*.google.com.qa/*",
+      "*://*.google.ro/*",
+      "*://*.google.ru/*",
+      "*://*.google.rw/*",
+      "*://*.google.com.sa/*",
+      "*://*.google.com.sb/*",
+      "*://*.google.sc/*",
+      "*://*.google.se/*",
+      "*://*.google.com.sg/*",
+      "*://*.google.sh/*",
+      "*://*.google.si/*",
+      "*://*.google.sk/*",
+      "*://*.google.com.sl/*",
+      "*://*.google.sn/*",
+      "*://*.google.so/*",
+      "*://*.google.sm/*",
+      "*://*.google.sr/*",
+      "*://*.google.st/*",
+      "*://*.google.com.sv/*",
+      "*://*.google.td/*",
+      "*://*.google.tg/*",
+      "*://*.google.co.th/*",
+      "*://*.google.com.tj/*",
+      "*://*.google.tk/*",
+      "*://*.google.tl/*",
+      "*://*.google.tm/*",
+      "*://*.google.tn/*",
+      "*://*.google.to/*",
+      "*://*.google.com.tr/*",
+      "*://*.google.tt/*",
+      "*://*.google.com.tw/*",
+      "*://*.google.co.tz/*",
+      "*://*.google.com.ua/*",
+      "*://*.google.co.ug/*",
+      "*://*.google.co.uk/*",
+      "*://*.google.com.uy/*",
+      "*://*.google.co.uz/*",
+      "*://*.google.com.vc/*",
+      "*://*.google.co.ve/*",
+      "*://*.google.vg/*",
+      "*://*.google.co.vi/*",
+      "*://*.google.com.vn/*",
+      "*://*.google.vu/*",
+      "*://*.google.ws/*",
+      "*://*.google.rs/*",
+      "*://*.google.co.za/*",
+      "*://*.google.co.zm/*",
+      "*://*.google.co.zw/*",
+      "*://*.google.cat/*",
+      "*://*.yandex.ru/*",
+      "*://*.yandex.com/*",
+      "*://*.ya.ru/*"
+     ],
+     "host_permissions": [],
+     "data_collection_permissions": [
+      "none"
+     ]
+    }
+   }
+  },
+  {
+   "guid": "{2e5ff8c8-32fe-46d0-9fc8-6b8986621f3c}",
+   "name": {
+    "en-US": "Search by Image"
+   },
+   "summary": {
+    "en-US": "A powerful reverse image search tool, with support for various search engines, such as Google, Bing, Yandex, Baidu and TinEye."
+   },
+   "average_daily_users": 447686,
+   "categories": [
+    "search-tools",
+    "photos-music-videos",
+    "shopping"
+   ],
+   "icon_url": "https://addons.mozilla.org/user-media/addon_icons/824/824288-64.png?modified=39d0cb7b",
+   "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/824/824288-32.png?modified=39d0cb7b",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/824/824288-64.png?modified=39d0cb7b",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/824/824288-128.png?modified=39d0cb7b"
+   },
+   "promoted": [
+    {
+     "category": "recommended",
+     "apps": [
+      "firefox",
+      "android"
+     ]
+    }
+   ],
+   "type": "extension",
+   "authors": [
+    {
+     "name": "Armin Sebastian"
+    }
+   ],
+   "url": "https://addons.mozilla.org/en-US/firefox/addon/search_by_image/",
+   "current_version": {
+    "version": "8.5.3",
+    "license": {
+     "slug": "GPL-3.0-only"
+    },
+    "file": {
+     "size": 915206,
+     "url": "https://addons.mozilla.org/firefox/downloads/file/4840197/search_by_image-8.5.3.xpi",
+     "permissions": [
+      "alarms",
+      "contextMenus",
+      "storage",
+      "unlimitedStorage",
+      "tabs",
+      "activeTab",
+      "notifications",
+      "webRequest",
+      "webRequestBlocking",
+      "<all_urls>",
+      "scripting",
+      "http://*/*",
+      "https://*/*",
+      "file:///*"
+     ],
+     "host_permissions": [],
+     "data_collection_permissions": []
+    }
+   }
+  }
+ ]
+}

@@ -37,6 +37,10 @@ class BrowserApp : Application() {
     private fun make(hidden: Boolean) = BrowserModel(hidden, ::old, ::keep, System::currentTimeMillis, ZoneId.systemDefault(), { GeckoFrame(this, it) }) { id -> main.post { drop(id) } }
     private val open by lazy { make(false) }; private var secret: BrowserModel? = null
     fun model(hidden: Boolean) = if (hidden) secret ?: make(true).also { secret = it } else open
+    val works by lazy { GeckoWorks(this) }; val extras by lazy { works.start(); Extras(works, ::old, ::keep, System::currentTimeMillis).also { x -> main.postDelayed({ if (!getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) x.daily() }, 60_000) } }
+    private val words by lazy { Vault(org.yiuos.shared.PhoneSafe("passwords"), ::old, ::keep, System::currentTimeMillis) }
+    fun vault() = words
+    fun models() = listOfNotNull(open, secret); /** The private pages were on the screen last. */ var front = false
     fun screen(hidden: Boolean) = screens[if (hidden) 1 else 0]; fun screen(hidden: Boolean, now: BrowserActivity?) { screens[if (hidden) 1 else 0] = now }
     /** The private pages wait behind the phone's own lock. */ var locked by mutableStateOf(false)
     val loads by lazy { Loads(::old, ::keep, System::currentTimeMillis, Downloads(this), { act -> scope.launch(Dispatchers.IO) { act() } }, { main.post(it) }) { l, from, done -> val r = WebRequest.Builder(l.link).apply { if (from > 0) addHeader("Range", "bytes=$from-") }.build(); GeckoWebExecutor(gecko.runtime).fetch(r, if (l.private) GeckoWebExecutor.FETCH_FLAGS_PRIVATE else 0).tell { a -> done(a?.coming()) } } }
@@ -50,7 +54,7 @@ class BrowserApp : Application() {
     private fun old(name: String): String = waiting[name] ?: try { File(folder, name).readText() } catch (_: IOException) { "" }
     fun fresh(name: String): String = old(name)
     /** Does [act] beside the screen and gives the answer to it. */ fun <T> beside(act: () -> T, done: (T) -> Unit) { scope.launch { done(withContext(Dispatchers.IO) { act() }) } }
-    private fun keep(name: String, text: String) { if (waiting.put(name, text) == null) writer.postDelayed({ val now = waiting.remove(name) ?: return@postDelayed; try { val new = File(folder, "$name.new"); new.writeText(now); new.renameTo(File(folder, name)) } catch (_: IOException) { } }, if (name == "options" || name == "secret") 0 else 400) }
+    private fun keep(name: String, text: String) { if (waiting.put(name, text) == null) writer.postDelayed({ val now = waiting.remove(name) ?: return@postDelayed; try { val new = File(folder, "$name.new"); new.writeText(now); new.renameTo(File(folder, name)) } catch (_: IOException) { } }, if (name == "options" || name == "secret" || name == "vault") 0 else 400) }
     private fun drop(id: String) { File(pages, "$id.html").delete(); File(pages, "$id.jpg").delete() }
 
     fun forgetAll() { open.forget(0); gecko.forget(); keep("forgot", "${System.currentTimeMillis()}") }

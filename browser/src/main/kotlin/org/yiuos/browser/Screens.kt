@@ -51,11 +51,13 @@ data class Copied(val text: String?, val at: Long)
 interface Outside {
     val hidden: Boolean; val h24: Boolean; val listsAt: Long; val renewing: Boolean; val speaking: Int?; fun tell(text: String); fun share(link: String, name: String); fun copy(link: String); fun other(at: String, link: String? = null); fun leavePrivate(); fun hasPin(): Boolean; fun guard(); fun toHome(mark: Mark, color: Long); fun picture(link: String)
     fun downloads(): List<Got>; fun openGot(got: Got); fun waitGot(got: Got); fun goOnGot(got: Got); fun dropGot(got: Got); fun thumb(id: String): ImageBitmap?; fun bringMarks(); fun saveMarks(); fun copied(): Copied?; fun paste(): String?; fun main(): Boolean; fun makeMain(); fun forgetAll(); fun forgetSite(link: String); fun renew(); fun speak(article: Article, from: Int); fun quiet()
-    @Composable fun Web(page: Page, modifier: Modifier)
+    val extras: Extras; fun picture(link: String, done: (ImageBitmap?) -> Unit); fun addFile()
+    val vault: Vault; /** Asks for the phone PIN, once until Browser is left. */ fun unlock(why: String, done: (Boolean) -> Unit); fun copyWord(word: String); fun bringWords(); /** Keeps a screen out of pictures. */ fun cover(on: Boolean)
+    @Composable fun Web(page: Page, modifier: Modifier); /** What an extension draws. */ @Composable fun Drawn(window: Window, modifier: Modifier)
 }
 class Stage(val model: BrowserModel, val outside: Outside, val go: (String) -> Unit, val back: () -> Unit, val page: () -> Unit, val sheet: (Asked?) -> Unit)
 val LocalStage = staticCompositionLocalOf<Stage> { error("no stage") }
-sealed interface Asked { data object Menu : Asked; data object Blocked : Asked; data object NewSite : Asked; data class OfSite(val mark: Mark) : Asked; data class OfMark(val mark: Mark) : Asked; data class OfKept(val kept: Kept) : Asked; data class OfGot(val got: Got) : Asked; data object Own : Asked; data object Everything : Asked; data class One(val question: Question) : Asked }
+sealed interface Asked { data object Menu : Asked; data object Blocked : Asked; data object NewSite : Asked; data class OfSite(val mark: Mark) : Asked; data class OfMark(val mark: Mark) : Asked; data class OfKept(val kept: Kept) : Asked; data class OfGot(val got: Got) : Asked; data object Own : Asked; data object Everything : Asked; data class One(val question: Question) : Asked; data class Add(val wish: Wish) : Asked; data class Out(val ext: Ext) : Asked; data class Rights(val ext: Ext) : Asked; data class About(val ext: Ext) : Asked; data class Word(val entry: Entry?) : Asked; data object Anew : Asked }
 
 val SecretColors = DarkColors.copy(background = Color(0xFF160F26), surface = Color(0xFF251B3D), control = Color(0xFF33264F), line = Color(0xFF3A2D58), accentInk = Color(0xFFCDB4FF))
 internal val tiles = listOf(0xFF1F6F8B, 0xFF2A5FA8, 0xFF4A4D5A, 0xFF2C7A52, 0xFF7A1745, 0xFF46297F, 0xFF8A4B00, 0xFF9A3A3A)
@@ -69,21 +71,23 @@ fun BrowserScreens(model: BrowserModel, outside: Outside, open: MutableState<Str
     val kept = rememberPlaces(way); val stage = remember(model, outside) { Stage(model, outside, { if (it == "page") page() else { forward = true; way = way - it + it } }, ::back, ::page) { asked = it } }
     LaunchedEffect(open.value) { val to = open.value ?: return@LaunchedEffect; open.value = null; asked = null; stage.go(to) }
     LaunchedEffect(model.question) { val q = model.question; if (q != null) asked = Asked.One(q) else if (asked is Asked.One) asked = null }
+    val extras = outside.extras; LaunchedEffect(extras.wish) { val w = extras.wish; if (w != null) asked = Asked.Add(w) else if (asked is Asked.Add) asked = null }; LaunchedEffect(extras.said) { extras.said?.let { extras.said = null; model.say(it) } }
     CompositionLocalProvider(LocalStage provides stage, LocalCovered provides covered) {
         Box(Modifier.fillMaxSize().background(Yiu.colors.background)) {
             BackHandler(way.size > 1) { back() }
             AnimatedContent(way.last(), Modifier.fillMaxSize(), transitionSpec = { val up = targetState == "search" || targetState == "tabs"; val down = (initialState == "search" || initialState == "tabs") && !forward
                 (if (up && forward) slideInVertically(tween(Motion.SCREEN, easing = Motion.settle)) { it / 6 } + fadeIn(tween(Motion.QUICK)) togetherWith fadeOut(tween(Motion.QUICK)) else if (down) fadeIn(tween(Motion.QUICK)) togetherWith slideOutVertically(tween(Motion.QUICK)) { it / 6 } + fadeOut(tween(Motion.QUICK)) else Motion.screenIn(forward) togetherWith Motion.screenOut(forward)) using null }, label = "screen") { place ->
-                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) { val rest = place.substringAfter(' ', ""); when (place.substringBefore(' ')) { "page" -> PageScreen(); "search" -> SearchScreen(rest); "tabs" -> TabsScreen(); "read" -> ReadScreen(); "saved" -> SavedScreen(rest); "history" -> HistoryScreen(); "settings" -> SettingsScreen() } } }
+                Box(Modifier.fillMaxSize().background(Yiu.colors.background).onlyWhile { way.last() == place }) { kept.SaveableStateProvider(place) { val rest = place.substringAfter(' ', ""); when (place.substringBefore(' ')) { "page" -> PageScreen(); "search" -> SearchScreen(rest); "tabs" -> TabsScreen(); "read" -> ReadScreen(); "saved" -> SavedScreen(rest); "history" -> HistoryScreen(); "settings" -> SettingsScreen(); "extensions" -> ExtrasScreen(); "get" -> GetScreen(); "one" -> OneScreen(rest); "passwords" -> PassScreen(); "me" -> MeScreen() } } }
             }
             val said = model.said; val shown = remember { mutableStateOf<Pair<String, (() -> Unit)?>?>(null) }; if (said != null) shown.value = said
             if (said?.second != null) UndoBar(said.first, { said.second!!(); model.said = null }, 124.dp) { if (model.said === said) model.said = null } else if (said != null) Told(said.first) { if (model.said === said) model.said = null }
-            Sheets(asked, { val q = asked; asked = null; if (q is Asked.One) { no(q.question); model.question = null } }) { SheetFor(it) }
+            extras.window?.takeIf { it.hidden == outside.hidden }?.let { ExtraWindow(it) }
+            Sheets(asked, { val q = asked; asked = null; if (q is Asked.Add) q.wish.answer(false, false); if (q is Asked.One) { no(q.question); model.question = null } }) { SheetFor(it) }
         }
     }
 }
 /** Closing the card is a no. */
-private fun no(q: Question) { when (q) { is Question.Tell -> q.done(if (q.ask) null else ""); is Question.May -> q.done(false); is Question.Login -> q.no(); is Question.Choose -> q.done(null); is Question.Date -> q.done(null); is Question.Paint -> q.done(null); else -> Unit } }
+private fun no(q: Question) { when (q) { is Question.Tell -> q.done(if (q.ask) null else ""); is Question.May -> q.done(false); is Question.Login -> q.no(); is Question.Choose -> q.done(null); is Question.Fill -> q.done(null); is Question.Date -> q.done(null); is Question.Paint -> q.done(null); else -> Unit } }
 @Composable private fun BoxScope.Told(text: String, gone: () -> Unit) { LaunchedEffect(text) { delay(2600); gone() }; Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 124.dp).appear().clip(CircleShape).background(Yiu.colors.ink).padding(horizontal = 20.dp, vertical = 13.dp)) { Label(text, Yiu.button, Yiu.colors.background, lines = 2) } }
 
 // Parts
@@ -156,6 +160,8 @@ internal fun ago(ms: Long) = when { ms < 0 || ms > 86_400_000 -> "Copied"; ms < 
             SwitchRow("Say no to cookie questions", "", o.cookies) { v -> model.set { it.copy(cookies = v) } }; SwitchRow("Encrypted pages only", "Asks before it opens others", o.secure) { v -> model.set { it.copy(secure = v) } }; SwitchRow("Clean links", "Takes the tracking part out when you share", o.clean) { v -> model.set { it.copy(clean = v) } }
             Choices("Forget everything", if (o.forget == Forget.Never) "" else "Pages, searches and cookies. Bookmarks stay", Forget.entries.map { it.shown to it }, o.forget, true) { f -> model.set { it.copy(forget = f) } } }
         SectionTitle("Pages"); YiuCard { SwitchRow("Dark pages at night", "", o.dark) { v -> model.set { it.copy(dark = v) } }; SwitchRow("Reading view by itself", "For long articles", o.reader) { v -> model.set { it.copy(reader = v) } }; Choices("Text size", "", Size.entries.map { it.shown to it }, o.size) { v -> model.set { it.copy(size = v) } }; Choices("Address", "", listOf("Bottom" to false, "Top" to true), o.top, true) { v -> model.set { it.copy(top = v) } } }
+        SectionTitle("Extensions"); YiuCard { LinkRow("Extensions", outside.extras.short, symbol = Symbols.Puzzle, last = true) { stage.go("extensions") } }
+        SectionTitle("Passwords"); YiuCard { LinkRow("Passwords and forms", "Locked on this phone only", symbol = Symbols.Lock, last = true) { stage.go("passwords") } }
         SectionTitle("Search with"); YiuCard { Engine.entries.forEachIndexed { i, e -> PickRow(e.shown, o.engine == e, i == Engine.entries.lastIndex, if (e == Engine.Own) o.own.ifEmpty { "Any search page" } else "") { if (e == Engine.Own) stage.sheet(Asked.Own) else model.set { it.copy(engine = e) } } } }
         SectionTitle("Block lists"); YiuCard { LinkRow("EasyList, EasyPrivacy", if (outside.renewing) "Fetching new ones" else if (outside.listsAt == 0L) "The ones that came with Browser" else "Renewed ${Say.small(Say.day(outside.listsAt, model.now(), model.zone))}", end = if (outside.renewing) "" else "Renew", last = true) { outside.renew() } }
         Small("New lists come over Wi-Fi every few days, straight from their makers. With them are EasyList Cookie and Greek AdBlock Filter.", Modifier.padding(top = 10.dp)); Small("No account, no sync, no numbers sent to anyone. Pages are drawn by GeckoView, the open engine by Mozilla. YiuOS Browser is not Firefox and not made by Mozilla.", Modifier.padding(top = 14.dp))

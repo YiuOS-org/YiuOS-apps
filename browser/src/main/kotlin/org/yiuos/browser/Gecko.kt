@@ -20,7 +20,7 @@ class Gecko(private val app: BrowserApp) {
     val guard = Guard({ app.lists.ads() }, { app.lists.cookies() }, app::model)
     val runtime: GeckoRuntime = GeckoRuntime.create(app, GeckoRuntimeSettings.Builder().configFilePath(quiet().path)
         .contentBlocking(Quiet.blocking().build())
-        .globalPrivacyControlEnabled(true).lowMemoryDetection(true).extensionsProcessEnabled(true).automaticFontSizeAdjustment(false).aboutConfigEnabled(false).build())
+        .globalPrivacyControlEnabled(true).lowMemoryDetection(true).extensionsProcessEnabled(true).automaticFontSizeAdjustment(false).aboutConfigEnabled(false).loginAutofillEnabled(false).build()).also { it.setAutocompleteStorageDelegate(Forms(app::vault)) }
 
     private fun quiet() = File(app.filesDir, "engine.yaml").also { f -> val text = Quiet.text(); if (!f.exists() || f.readText() != text) f.writeText(text) }
 

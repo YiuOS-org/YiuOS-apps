@@ -11,7 +11,9 @@ object Quiet {
         "browser.safebrowsing.downloads.enabled" to false, "browser.safebrowsing.downloads.remote.enabled" to false, "browser.safebrowsing.downloads.remote.url" to "", "browser.safebrowsing.features.malware.update" to false, "browser.safebrowsing.features.phishing.update" to false,
         "browser.safebrowsing.provider.google.updateURL" to "", "browser.safebrowsing.provider.google.gethashURL" to "", "browser.safebrowsing.provider.google4.updateURL" to "", "browser.safebrowsing.provider.google4.gethashURL" to "", "browser.safebrowsing.provider.google5.updateURL" to "", "browser.safebrowsing.provider.google5.gethashURL" to "", "browser.safebrowsing.provider.google5.enabled" to false,
         // Passkeys would go through Google's library, which is left out. A page is told that there are none.
-        "security.webauth.webauthn" to false)
+        "security.webauth.webauthn" to false,
+        // What was typed into forms is not written down. Passwords and the address go through the vault, cards do not exist.
+        "browser.formfill.enable" to false, "signon.firefoxRelay.feature" to "disabled", "extensions.formautofill.addresses.supported" to "on", "extensions.formautofill.addresses.capture.enabled" to false, "extensions.formautofill.creditCards.supported" to "off", "extensions.formautofill.creditCards.enabled" to false)
     fun text() = "prefs:\n" + off.entries.joinToString("") { (k, v) -> "  $k: ${if (v is String) "\"$v\"" else v}\n" }
 
     fun blocking(): ContentBlocking.Settings.Builder = ContentBlocking.Settings.Builder().safeBrowsing(ContentBlocking.SafeBrowsing.NONE).safeBrowsingProviders().safeBrowsingMalwareTable(emptyArray()).safeBrowsingPhishingTable(emptyArray()).safeBrowsingRealTimeEnabled(false).safeBrowsingRealTimeSimulationEnabled(false).safeBrowsingGlobalCacheEnabled(false)

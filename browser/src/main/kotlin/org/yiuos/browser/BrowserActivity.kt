@@ -61,15 +61,15 @@ import java.util.Locale
 
 open class BrowserActivity : ComponentActivity(), Outside {
     private val app get() = application as BrowserApp; private val model get() = app.model(hidden); override val hidden get() = false; private val open = mutableStateOf<String?>(null); private var own = false
-    override fun onCreate(state: Bundle?) { wholeScreen(); super.onCreate(state); app.screen(hidden, this); app.gecko; if (state == null) take(intent); guard()
+    override fun onCreate(state: Bundle?) { wholeScreen(); super.onCreate(state); app.screen(hidden, this); app.front = hidden; app.gecko; app.extras; if (state == null) take(intent); guard()
         setContent { if (hidden) YiuTheme(SecretColors) { if (app.locked) LockedScreen(::unlock) else BrowserScreens(model, this, open) } else YiuTheme { BrowserScreens(model, this, open) } } }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
     private fun take(intent: Intent) { intent.getStringExtra("open")?.let { open.value = it; intent.removeExtra("open") }; val link = when (intent.action) { Intent.ACTION_VIEW -> intent.dataString; Intent.ACTION_WEB_SEARCH -> intent.getStringExtra(android.app.SearchManager.QUERY); else -> null } ?: return; if (link.isBlank()) return; intent.action = null; if (Address.isLink(link)) model.visit(Address.read(link, "")) else { if (!model.page.empty) model.fresh(); model.go(link) }; open.value = "page" }
-    override fun onStart() { super.onStart(); app.screen(hidden, this); own = false; model.again(app.fresh("options")); ticks++ }
+    override fun onStart() { super.onStart(); app.screen(hidden, this); app.front = hidden; app.works.awake(); if (System.currentTimeMillis() - left > 60_000) app.vault().open = false; own = false; wipe(); model.again(app.fresh("options")); ticks++ }
     override fun onResume() { super.onResume(); for (p in model.pages) p.frame?.show(p === model.page) }
     override fun onPause() { super.onPause(); for (p in model.pages) if (p !== model.page || !playing()) p.frame?.show(false) }
     private fun playing() = false
-    override fun onStop() { super.onStop(); model.store(); if (hidden && !own && model.options.lock && hasPin() && model.some.isNotEmpty()) app.locked = true }
+    private var left = Long.MAX_VALUE; override fun onStop() { super.onStop(); model.store(); left = System.currentTimeMillis(); if (!own) app.vault().open = false; if (hidden && !own && model.options.lock && hasPin() && model.some.isNotEmpty()) app.locked = true }
     override fun onDestroy() { super.onDestroy(); voice?.shutdown(); voice = null; if (app.screen(hidden) === this) { for (p in model.pages) p.frame?.show(false); if (isFinishing) app.closing(hidden); app.screen(hidden, null) } }
     /** Private pages stay out of pictures of the screen and of the list of open apps. */
     override fun guard() { if (!hidden) return; if (model.options.shots) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
@@ -96,6 +96,16 @@ open class BrowserActivity : ComponentActivity(), Outside {
         if (on) { bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; bars.hide(WindowInsetsCompat.Type.systemBars()); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR } else { bars.show(WindowInsetsCompat.Type.systemBars()); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED } }
 
     // The lock of the phone
+    private var known: ((Boolean) -> Unit)? = null; private val knower = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> val ok = r.resultCode == RESULT_OK; if (ok) app.vault().open = true; val k = known; known = null; k?.invoke(ok) }
+    override val vault get() = app.vault()
+    override fun unlock(why: String, done: (Boolean) -> Unit) { if (vault.open) return done(true); @Suppress("DEPRECATION") val i = getSystemService(KeyguardManager::class.java).createConfirmDeviceCredentialIntent(why, "Your phone PIN opens them"); if (i == null || !hasPin()) { vault.open = true; return done(true) }; known?.invoke(false); known = done; knower.go(i) }
+    override fun cover(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else if (hidden) guard() else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    private var copiedAt = 0L
+    /** Newer Android does not show it. It leaves the copy after a minute, or when Browser is opened again. */
+    override fun copyWord(word: String) { val clip = ClipData.newPlainText(WORD, word); clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }; getSystemService(ClipboardManager::class.java).setPrimaryClip(clip); copiedAt = System.currentTimeMillis(); app.main.postDelayed(::wipe, 61_000); if (Build.VERSION.SDK_INT < 33) tell("Copied for a minute") }
+    private fun wipe() { if (copiedAt == 0L || System.currentTimeMillis() - copiedAt < 60_000) return; val board = getSystemService(ClipboardManager::class.java); val about = board.primaryClipDescription ?: return; if (about.label == WORD) board.clearPrimaryClip(); copiedAt = 0 }
+    private val bringer = registerForActivityResult(ActivityResultContracts.OpenDocument()) { link -> if (link != null) app.beside({ try { contentResolver.openInputStream(link)?.use { it.readBytes().decodeToString() } } catch (_: IOException) { null } catch (_: RuntimeException) { null } }) { t -> val n = t?.let(vault::bring) ?: 0; tell(if (n == 0) "There are no new passwords in this file" else (if (n == 1) "1 password is" else "$n passwords are") + " here now. Delete the file: anyone can read it") } }
+    override fun bringWords() = bringer.go(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"))
     override fun hasPin() = getSystemService(KeyguardManager::class.java).isDeviceSecure
     private val unlocker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { if (it.resultCode == RESULT_OK) app.locked = false }
     private fun unlock() { @Suppress("DEPRECATION") val i = getSystemService(KeyguardManager::class.java).createConfirmDeviceCredentialIntent("Private pages", "Your phone PIN opens them again"); if (i == null) app.locked = false else unlocker.go(i) }
@@ -103,7 +113,11 @@ open class BrowserActivity : ComponentActivity(), Outside {
     // Files
     private var ticks by mutableIntStateOf(0); private val loads get() = app.loads
     /** A page gives a file instead of a page. The engine has it open already, so it waits for the answer. */
-    fun offer(r: WebResponse, page: Page) { val name = name(r); val go = { bring(r, name) }; if (r.skipConfirmation || model.question != null) go() else model.question = Question.Load(Address.shown(if (r.uri.startsWith("http")) r.uri else page.link), name, r.long("content-length")) { go() } }
+    fun offer(r: WebResponse, page: Page) { if (r.uri.startsWith(Offer.HOME) && r.head("content-type").orEmpty().startsWith("application/x-xpinstall")) { r.body?.close(); return app.extras.add(r.uri, false) }; val name = name(r); val go = { bring(r, name) }; if (r.skipConfirmation || model.question != null) go() else model.question = Question.Load(Address.shown(if (r.uri.startsWith("http")) r.uri else page.link), name, r.long("content-length")) { go() } }
+    /** A file from an extension. */ fun take(r: WebResponse, called: String?): String { val name = called?.ifEmpty { null }?.let { Names.of("", "filename=\"${it.replace("\"", "'")}\"", null) } ?: name(r); bring(r, name); return name }
+    fun toPage() { open.value = "page" }
+    override val extras get() = app.extras; override fun picture(link: String, done: (ImageBitmap?) -> Unit) = app.works.picture(link, done)
+    override fun addFile() = choose(listOf("*/*"), false) { all -> if (all.isNotEmpty()) app.beside({ app.lent.take(all, false) }) { l -> l.firstOrNull()?.let { app.extras.add("$it", true) } } }
     private fun name(r: WebResponse) = Names.of(r.uri, r.head("content-disposition"), r.head("content-type")) { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
     private fun bring(r: WebResponse, name: String) { val c = r.coming(); val good = c != null && loads.start(r.uri, name, r.head("content-type").orEmpty().substringBefore(';').trim(), hidden, c); model.say(if (good) "Downloading $name" else "This file cannot be downloaded"); if (good) LoadService.begin(this) }
     override fun picture(link: String) { if (link.startsWith("data:")) keepData(link) else GeckoWebExecutor(app.gecko.runtime).fetch(WebRequest.Builder(link).referrer(model.page.link).build(), if (hidden) GeckoWebExecutor.FETCH_FLAGS_PRIVATE else 0).tell { r -> if (r == null || r.statusCode !in 200..299) model.say("This file cannot be downloaded") else bring(r, name(r)) } }
@@ -149,7 +163,10 @@ open class BrowserActivity : ComponentActivity(), Outside {
 
     @Composable override fun Web(page: Page, modifier: Modifier) { val frame = page.frame as? GeckoFrame ?: return; val back = Yiu.colors.background.toArgb()
         AndroidView({ c -> GeckoView(c).apply { setActivityContextDelegate { this@BrowserActivity }; coverUntilFirstPaint(back) } }, modifier, update = { v -> if (v.session !== frame.session) show(v, frame) }, onRelease = { it.releaseSession() }); DisposableEffect(page.id, frame) { frame.show(true); onDispose { if (page.frame === frame) frame.show(false) } } }
+    @Composable override fun Drawn(window: Window, modifier: Modifier) { val w = window.session as GeckoWindow; AndroidView({ c -> GeckoView(c).apply { setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW); setActivityContextDelegate { this@BrowserActivity }; coverUntilFirstPaint(-1) } }, modifier, update = { v -> if (v.session !== w.session) draw(v, w) }, onRelease = { it.releaseSession() }) }
+    private fun draw(v: GeckoView, w: GeckoWindow) { if (app.extras.window?.session !== w) return; if (!w.session.isOpen) { v.postDelayed({ if (v.isAttachedToWindow) draw(v, w) }, 30); return }; v.setSession(w.session); w.session.setActive(true); w.session.setFocused(true) }
     /** A page that another page opened belongs to the engine for a moment longer. */
     private fun show(v: GeckoView, f: GeckoFrame) { if (!f.session.isOpen) { v.postDelayed({ if (v.isAttachedToWindow && model.page.frame === f) show(v, f) }, 30); return }; v.releaseSession(); f.view?.let { if (it !== v && it.session === f.session) it.releaseSession() }; v.setSession(f.session); f.view = v; f.show(true) }
 }
+private const val WORD = "Password"
 class PrivateActivity : BrowserActivity() { override val hidden get() = true }

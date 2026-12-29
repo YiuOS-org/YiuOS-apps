@@ -42,11 +42,16 @@ Test pictures of the screens are in `*/build/screens/`.
 
 ## What Browser contacts
 
-The sites you open, and nothing of ours or of Google. The engine's reports, tests, place service, push service and checks of the network are off (see `quiet` in `Gecko.kt`). By itself, Browser still asks:
+The sites you open, and nothing of ours or of Google. The engine's reports, tests, place service, push service and checks of the network are off (see `Quiet.kt`). By itself, Browser still asks:
 
 - Mozilla (`firefox.settings.services.mozilla.com` and its files) for security settings: withdrawn certificates, unsafe extensions and lists of trackers.
 - The makers of the block lists for newer lists, every four days over Wi-Fi.
 - The search you chose, when you search.
+- Mozilla (`addons.mozilla.org`) for extensions: its list while "Get more" is open, the words you look for there, and once a day over Wi-Fi whether yours have a newer version. For that it hears which extensions you have. Without extensions it is not asked.
+
+Passwords, and your name and address for forms, stay on the phone. They are locked with a key that only the phone holds and are never sent anywhere. The web engine sees a password only after you chose to fill it in, and private pages never save one.
+
+What an extension itself contacts is up to its maker. Browser shows its rights before it is added, and never lets it send reports about use.
 
 The built-in helper in `browser/src/main/assets/guard` blocks requests, says no to cookie questions and finds the text of an article. It talks only to the app. Raise the version in its `manifest.json` after each change, or phones keep the old one.
 

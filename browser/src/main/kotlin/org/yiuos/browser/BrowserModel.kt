@@ -23,6 +23,8 @@ sealed interface Question { val site: String
     class Load(override val site: String, val name: String, val bytes: Long, val go: () -> Unit) : Question
     class Leave(override val site: String, val link: String, val go: () -> Unit) : Question
     class Login(override val site: String, val done: (String, String) -> Unit, val no: () -> Unit) : Question
+    class Keep(override val site: String, val name: String, val new: Boolean, val never: () -> Unit, /** Set if the page told no name. */ val apart: (() -> Unit)? = null, val done: (Boolean) -> Unit) : Question
+    class Fill(override val site: String, val title: String, val all: List<Choice>, val safe: Boolean, val person: Boolean = false, val done: (Choice?) -> Unit) : Question
     class Choose(override val site: String, val title: String, val all: List<Pick>, val many: Boolean, val done: (List<String>?) -> Unit) : Question
     class Date(override val site: String, val kind: When.Kind, val start: String, val done: (String?) -> Unit) : Question
     class Paint(override val site: String, val start: String, val done: (String?) -> Unit) : Question
