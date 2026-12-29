@@ -1,14 +1,13 @@
 package org.yiuos.browser
 
-import android.app.DownloadManager
 import android.app.KeyguardManager
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
-import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
@@ -20,23 +19,14 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.MediaStore
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.text.format.DateFormat
-import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.textclassifier.TextClassifier
-import android.webkit.CookieManager
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebStorage
-import android.widget.FrameLayout
+import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -56,6 +47,11 @@ import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.GeckoWebExecutor
+import org.mozilla.geckoview.WebRequest
+import org.mozilla.geckoview.WebResponse
+import org.yiuos.shared.Yiu
 import org.yiuos.shared.YiuTheme
 import org.yiuos.shared.wholeScreen
 import java.io.File
@@ -64,17 +60,17 @@ import java.util.Base64
 import java.util.Locale
 
 open class BrowserActivity : ComponentActivity(), Outside {
-    private val app get() = application as BrowserApp; private val model get() = app.model; override val hidden get() = app.hidden; private val open = mutableStateOf<String?>(null); private var own = false
-    override fun onCreate(state: Bundle?) { wholeScreen(); super.onCreate(state); app.activity = this; if (state == null) take(intent); guard(); onBackPressedDispatcher.addCallback(this, wholeBack)
+    private val app get() = application as BrowserApp; private val model get() = app.model(hidden); override val hidden get() = false; private val open = mutableStateOf<String?>(null); private var own = false
+    override fun onCreate(state: Bundle?) { wholeScreen(); super.onCreate(state); app.screen(hidden, this); app.gecko; if (state == null) take(intent); guard()
         setContent { if (hidden) YiuTheme(SecretColors) { if (app.locked) LockedScreen(::unlock) else BrowserScreens(model, this, open) } else YiuTheme { BrowserScreens(model, this, open) } } }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
     private fun take(intent: Intent) { intent.getStringExtra("open")?.let { open.value = it; intent.removeExtra("open") }; val link = when (intent.action) { Intent.ACTION_VIEW -> intent.dataString; Intent.ACTION_WEB_SEARCH -> intent.getStringExtra(android.app.SearchManager.QUERY); else -> null } ?: return; if (link.isBlank()) return; intent.action = null; if (Address.isLink(link)) model.visit(Address.read(link, "")) else { if (!model.page.empty) model.fresh(); model.go(link) }; open.value = "page" }
-    override fun onStart() { super.onStart(); app.activity = this; own = false; model.again(app.fresh("options")); ticks++ }
+    override fun onStart() { super.onStart(); app.screen(hidden, this); own = false; model.again(app.fresh("options")); ticks++ }
     override fun onResume() { super.onResume(); for (p in model.pages) p.frame?.show(p === model.page) }
     override fun onPause() { super.onPause(); for (p in model.pages) if (p !== model.page || !playing()) p.frame?.show(false) }
     private fun playing() = false
-    override fun onStop() { super.onStop(); model.store(); CookieManager.getInstance().flush(); if (hidden && !own && model.options.lock && hasPin() && model.some.isNotEmpty()) app.locked = true }
-    override fun onDestroy() { super.onDestroy(); voice?.shutdown(); voice = null; if (app.activity === this) { app.activity = null; for (p in model.pages) p.frame?.show(false) }; if (isFinishing) app.closing() }
+    override fun onStop() { super.onStop(); model.store(); if (hidden && !own && model.options.lock && hasPin() && model.some.isNotEmpty()) app.locked = true }
+    override fun onDestroy() { super.onDestroy(); voice?.shutdown(); voice = null; if (app.screen(hidden) === this) { for (p in model.pages) p.frame?.show(false); if (isFinishing) app.closing(hidden); app.screen(hidden, null) } }
     /** Private pages stay out of pictures of the screen and of the list of open apps. */
     override fun guard() { if (!hidden) return; if (model.options.shots) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
 
@@ -89,16 +85,15 @@ open class BrowserActivity : ComponentActivity(), Outside {
     fun leave(link: String, page: Page) { val intent = try { Intent.parseUri(link, if (link.startsWith("intent:")) Intent.URI_INTENT_SCHEME else 0) } catch (_: java.net.URISyntaxException) { return }; intent.addCategory(Intent.CATEGORY_BROWSABLE); intent.component = null; intent.selector = null; intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK; val back = Address.fallback(link)
         val to = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY); if (to == null || to.activityInfo.packageName == packageName) { if (back != null) model.load(back, page) else tell("No app on this phone opens this"); return }; if (model.question == null) model.question = Question.Leave(Address.shown(page.link), if (to.activityInfo.packageName == "android") "another app" else "${to.loadLabel(packageManager)}") { go(intent) } }
 
-    private var chosen: ValueCallback<Array<Uri>>? = null; private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> val d = r.data; val all = d?.clipData?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } } ?: listOfNotNull(d?.data); chosen?.onReceiveValue(all.filter { it.scheme == "content" }.toTypedArray().takeIf { r.resultCode == RESULT_OK && it.isNotEmpty() }); chosen = null }
-    fun choose(what: WebChromeClient.FileChooserParams, done: ValueCallback<Array<Uri>>) { chosen?.onReceiveValue(null); chosen = done; val types = what.acceptTypes.flatMap { it.split(',') }.map { it.trim() }.mapNotNull { if (it.startsWith(".")) android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.drop(1).lowercase()) else it.takeIf { t -> '/' in t } }.distinct()
-        val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(types.singleOrNull() ?: "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, what.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE); if (types.size > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray()); try { own = true; chooser.launch(i) } catch (_: ActivityNotFoundException) { chosen = null; done.onReceiveValue(null); tell("No app on this phone can do that") } }
+    private var chosen: ((List<Uri>) -> Unit)? = null; private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> val d = r.data; val all = d?.clipData?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } } ?: listOfNotNull(d?.data); val back = chosen; chosen = null; back?.invoke(if (r.resultCode == RESULT_OK) all.filter { it.scheme == "content" } else emptyList()) }
+    fun choose(what: List<String>, many: Boolean, done: (List<Uri>) -> Unit) { chosen?.invoke(emptyList()); chosen = done; val types = what.flatMap { it.split(',') }.map { it.trim() }.mapNotNull { if (it.startsWith(".")) MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.drop(1).lowercase()) else it.takeIf { t -> '/' in t } }.distinct()
+        val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(types.singleOrNull() ?: "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many); if (types.size > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray()); try { own = true; chooser.launch(i) } catch (_: ActivityNotFoundException) { chosen = null; done(emptyList()); tell("No app on this phone can do that") } }
     private var permitted: (Boolean) -> Unit = {}; private val permits = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> permitted(r.values.all { it }); permitted = {} }
     fun permit(all: List<String>, done: (Boolean) -> Unit) { if (all.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) done(true) else { permitted = done; permits.go(all.toTypedArray()) } }
 
     // A video over the whole screen
-    private var big: View? = null; private var bigDone: () -> Unit = {}; private val wholeBack = object : OnBackPressedCallback(false) { override fun handleOnBackPressed() { val d = bigDone; whole(null) {}; d() } }
-    fun whole(v: View?, done: () -> Unit) { val deck = window.decorView as ViewGroup; val bars = WindowCompat.getInsetsController(window, window.decorView); big?.let(deck::removeView); big = v; bigDone = done; wholeBack.isEnabled = v != null
-        if (v != null) { v.setBackgroundColor(android.graphics.Color.BLACK); deck.addView(v, FrameLayout.LayoutParams(-1, -1)); bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; bars.hide(WindowInsetsCompat.Type.systemBars()); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR } else { bars.show(WindowInsetsCompat.Type.systemBars()); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED } }
+    fun whole(on: Boolean) { val bars = WindowCompat.getInsetsController(window, window.decorView)
+        if (on) { bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; bars.hide(WindowInsetsCompat.Type.systemBars()); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR } else { bars.show(WindowInsetsCompat.Type.systemBars()); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED } }
 
     // The lock of the phone
     override fun hasPin() = getSystemService(KeyguardManager::class.java).isDeviceSecure
@@ -106,14 +101,19 @@ open class BrowserActivity : ComponentActivity(), Outside {
     private fun unlock() { @Suppress("DEPRECATION") val i = getSystemService(KeyguardManager::class.java).createConfirmDeviceCredentialIntent("Private pages", "Your phone PIN opens them again"); if (i == null) app.locked = false else unlocker.go(i) }
 
     // Files
-    private val manager get() = getSystemService(DownloadManager::class.java); private var ticks by mutableIntStateOf(0)
-    fun load(link: String, name: String, type: String?, agent: String, from: String, frame: WebFrame) { when { link.startsWith("http") -> try { val r = DownloadManager.Request(Uri.parse(link)).setTitle(name).setMimeType(type?.takeIf { '/' in it }).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name).addRequestHeader("User-Agent", agent); CookieManager.getInstance().getCookie(link)?.let { r.addRequestHeader("Cookie", it) }; if (Address.site(Address.host(from)) == Address.site(Address.host(link))) r.addRequestHeader("Referer", from); manager.enqueue(r); ticks++; model.say("Downloading $name") } catch (_: RuntimeException) { model.say("This file cannot be downloaded") }
-        link.startsWith("data:") -> keepData(link, name); else -> frame.carry(link) { if (it == null) model.say("This file cannot be downloaded") else keepData(it, name) } } }
-    private fun keepData(data: String, name: String) = app.scope.launch { val ok = withContext(Dispatchers.IO) { try { val head = data.substringBefore(','); val rest = data.substringAfter(','); val bytes = if (head.endsWith(";base64")) Base64.getMimeDecoder().decode(rest.replace("%3D", "=")) else Uri.decode(rest).toByteArray(); val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, head.removePrefix("data:").substringBefore(';').ifEmpty { "application/octet-stream" }) }; val to = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)!!; contentResolver.openOutputStream(to)!!.use { it.write(bytes) }; true } catch (_: RuntimeException) { false } catch (_: IOException) { false } }; model.say(if (ok) "$name is in Downloads" else "This file cannot be downloaded") }
-    override fun picture(link: String) { val f = model.page.frame as? WebFrame ?: return; load(link, android.webkit.URLUtil.guessFileName(link, null, if (link.startsWith("data:")) link.substringAfter(':').substringBefore(';') else null), null, f.view.settings.userAgentString, model.page.link, f) }
-    override fun downloads(): List<Got> { ticks; return try { manager.query(DownloadManager.Query())?.use { c -> fun n(k: String): Int { return c.getColumnIndexOrThrow(k) }; buildList<Got> { while (c.moveToNext()) { val all = c.getLong(n(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)); val now = c.getLong(n(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)); val s = c.getInt(n(DownloadManager.COLUMN_STATUS)); add(Got(c.getLong(n(DownloadManager.COLUMN_ID)), c.getString(n(DownloadManager.COLUMN_TITLE)).orEmpty(), if (s == DownloadManager.STATUS_SUCCESSFUL) maxOf(all, now) else all, when (s) { DownloadManager.STATUS_SUCCESSFUL -> null; DownloadManager.STATUS_FAILED -> -1; else -> if (all > 0) (now * 100 / all).toInt() else 0 }, c.getLong(n(DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP)))) } }.sortedByDescending { it.at } }.orEmpty() } catch (_: RuntimeException) { emptyList() } }
-    override fun openGot(got: Got) { val link = manager.getUriForDownloadedFile(got.id) ?: return tell("The file is not there any more"); go(Intent(Intent.ACTION_VIEW).setDataAndType(link, manager.getMimeTypeForDownloadedFile(got.id)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-    override fun dropGot(got: Got) { manager.remove(got.id); ticks++ }
+    private var ticks by mutableIntStateOf(0); private val loads get() = app.loads
+    /** A page gives a file instead of a page. The engine has it open already, so it waits for the answer. */
+    fun offer(r: WebResponse, page: Page) { val name = name(r); val go = { bring(r, name) }; if (r.skipConfirmation || model.question != null) go() else model.question = Question.Load(Address.shown(if (r.uri.startsWith("http")) r.uri else page.link), name, r.long("content-length")) { go() } }
+    private fun name(r: WebResponse) = Names.of(r.uri, r.head("content-disposition"), r.head("content-type")) { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+    private fun bring(r: WebResponse, name: String) { val c = r.coming(); val good = c != null && loads.start(r.uri, name, r.head("content-type").orEmpty().substringBefore(';').trim(), hidden, c); model.say(if (good) "Downloading $name" else "This file cannot be downloaded"); if (good) LoadService.begin(this) }
+    override fun picture(link: String) { if (link.startsWith("data:")) keepData(link) else GeckoWebExecutor(app.gecko.runtime).fetch(WebRequest.Builder(link).referrer(model.page.link).build(), if (hidden) GeckoWebExecutor.FETCH_FLAGS_PRIVATE else 0).tell { r -> if (r == null || r.statusCode !in 200..299) model.say("This file cannot be downloaded") else bring(r, name(r)) } }
+    private fun keepData(data: String) { val head = data.substringBefore(','); val rest = data.substringAfter(','); val type = head.removePrefix("data:").substringBefore(';'); val bytes = try { if (head.endsWith(";base64")) Base64.getMimeDecoder().decode(rest.replace("%3D", "=")) else Uri.decode(rest).toByteArray() } catch (_: IllegalArgumentException) { return model.say("This file cannot be downloaded") }; val name = "picture." + (MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "png"); model.say(if (loads.start("", name, type, hidden, Coming(bytes.inputStream(), bytes.size.toLong(), false))) "Downloading $name" else "This file cannot be downloaded") }
+    override fun downloads(): List<Got> = loads.all.filter { hidden || !it.private }.map { Got(it.id, it.name, it.size, when (it.state) { State.Done -> null; State.Failed -> -1; else -> it.part }, it.begun, it.state == State.Paused, it.have) }
+    private fun of(got: Got) = loads.all.firstOrNull { it.id == got.id }
+    override fun waitGot(got: Got) { of(got)?.let(loads::pause) }
+    override fun goOnGot(got: Got) { of(got)?.let { if (it.link.startsWith("http")) { loads.more(it); LoadService.begin(this) } else tell("The page has to give this file again") } }
+    override fun openGot(got: Got) { val l = of(got) ?: return; val link = Uri.parse(l.at); if (try { contentResolver.openFileDescriptor(link, "r")?.close(); false } catch (_: IOException) { true } catch (_: SecurityException) { true }) return tell("The file is not there any more"); go(Intent(Intent.ACTION_VIEW).setDataAndType(link, l.type.ifEmpty { contentResolver.getType(link) ?: "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+    override fun dropGot(got: Got) { of(got)?.let(loads::drop) }
     override fun thumb(id: String): ImageBitmap? = try { BitmapFactory.decodeFile(File(app.pages, "$id.jpg").path)?.asImageBitmap() } catch (_: OutOfMemoryError) { null }
 
     private val bring = registerForActivityResult(ActivityResultContracts.OpenDocument()) { link -> if (link != null) app.scope.launch { val t = withContext(Dispatchers.IO) { try { contentResolver.openInputStream(link)?.use { it.readBytes().decodeToString() } } catch (_: IOException) { null } catch (_: RuntimeException) { null } }; val n = t?.let(model::bring) ?: 0; tell(if (n == 0) "There are no new bookmarks in this file" else if (n == 1) "1 bookmark is here now" else "$n bookmarks are here now") } }
@@ -134,7 +134,7 @@ open class BrowserActivity : ComponentActivity(), Outside {
     private val role = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { ticks++; if (!main() && it.resultCode != RESULT_OK) tell("You can choose it in the settings of Android too") }
     override fun makeMain() { val r = getSystemService(RoleManager::class.java); if (r.isRoleAvailable(RoleManager.ROLE_BROWSER) && !main()) role.go(r.createRequestRoleIntent(RoleManager.ROLE_BROWSER)) else go(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
     override fun forgetAll() = app.forgetAll()
-    override fun forgetSite(link: String) { val c = CookieManager.getInstance(); val host = Address.host(link); val site = Address.site(host); for (at in setOf("https://$host/", "http://$host/", "https://$site/", "https://www.$site/", link)) c.getCookie(at)?.split(';')?.map { it.substringBefore('=').trim() }?.forEach { n -> for (d in listOf("", "; Domain=$host", "; Domain=$site")) c.setCookie(at, "$n=; Max-Age=0; Path=/$d") }; c.flush(); for (o in listOf("https://$host", "http://$host", "https://$site", "https://www.$site")) WebStorage.getInstance().deleteOrigin(o); model.forgetSite(link); model.say("$site is forgotten"); model.reload() }
+    override fun forgetSite(link: String) { val site = Address.site(Address.host(link)); model.forgetSite(link); app.gecko.forget(site) { model.say("$site is forgotten"); model.reload() } }
     override val listsAt get() = app.lists.at; override var renewing by mutableStateOf(false)
     override fun renew() { if (renewing) return; renewing = true; app.scope.launch { val ok = withContext(Dispatchers.IO) { app.lists.renew(must = true) }; renewing = false; tell(if (ok) "The lists are new" else "The lists did not all answer. Try again later") } }
     fun readNow() { model.page.frame?.read { a -> if (a != null) { model.article = a; open.value = "read" } } }
@@ -147,6 +147,9 @@ open class BrowserActivity : ComponentActivity(), Outside {
         val v = voice; if (v != null) begin(v) else voice = TextToSpeech(this) { s -> app.main.post { val now = voice; if (s == TextToSpeech.SUCCESS && now != null) begin(now) else { voice?.shutdown(); voice = null; tell("There is no voice on this phone. An app like SherpaTTS in Store adds one") } } } }
     override fun quiet() { voice?.stop(); speaking = null }
 
-    @Composable override fun Web(page: Page, modifier: Modifier) { val frame = page.frame as? WebFrame ?: return; AndroidView({ c -> FrameLayout(c) }, modifier, update = { box -> val v = frame.view; if (v.parent !== box) { (v.parent as? ViewGroup)?.removeView(v); box.removeAllViews(); box.addView(v) } }, onRelease = { it.removeAllViews() }); DisposableEffect(page.id, frame) { frame.show(true); onDispose { if (page.frame === frame) frame.show(false) } } }
+    @Composable override fun Web(page: Page, modifier: Modifier) { val frame = page.frame as? GeckoFrame ?: return; val back = Yiu.colors.background.toArgb()
+        AndroidView({ c -> GeckoView(c).apply { setActivityContextDelegate { this@BrowserActivity }; coverUntilFirstPaint(back) } }, modifier, update = { v -> if (v.session !== frame.session) show(v, frame) }, onRelease = { it.releaseSession() }); DisposableEffect(page.id, frame) { frame.show(true); onDispose { if (page.frame === frame) frame.show(false) } } }
+    /** A page that another page opened belongs to the engine for a moment longer. */
+    private fun show(v: GeckoView, f: GeckoFrame) { if (!f.session.isOpen) { v.postDelayed({ if (v.isAttachedToWindow && model.page.frame === f) show(v, f) }, 30); return }; v.releaseSession(); f.view?.let { if (it !== v && it.session === f.session) it.releaseSession() }; v.setSession(f.session); f.view = v; f.show(true) }
 }
-class PrivateActivity : BrowserActivity()
+class PrivateActivity : BrowserActivity() { override val hidden get() = true }

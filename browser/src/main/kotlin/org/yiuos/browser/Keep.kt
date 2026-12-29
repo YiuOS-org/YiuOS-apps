@@ -39,7 +39,9 @@ data class Count(val days: Map<LocalDate, Int> = emptyMap()) {
 }
 
 object Say {
-    private val months = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+    /** Which of how many. Null while the engine has found something and not counted it yet. */
+    fun found(any: Boolean, at: Int, all: Int): Pair<Int, Int>? = if (!any) 0 to 0 else if (all <= 0) null else at.coerceAtLeast(1) to all
+    val months = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
     fun day(at: Long, now: Long, zone: ZoneId): String { val d = Instant.ofEpochMilli(at).atZone(zone).toLocalDate(); val n = Instant.ofEpochMilli(now).atZone(zone).toLocalDate(); return when (d) { n -> "Today"; n.minusDays(1) -> "Yesterday"; else -> "${d.dayOfMonth} ${months[d.monthValue - 1]}" + if (d.year != n.year) " ${d.year}" else "" } }
     fun small(day: String) = if (day == "Today" || day == "Yesterday") day.lowercase() else day
     fun time(at: Long, zone: ZoneId, h24: Boolean): String { val t = Instant.ofEpochMilli(at).atZone(zone); return if (h24) "%d:%02d".format(t.hour, t.minute) else "%d:%02d %s".format((t.hour + 11) % 12 + 1, t.minute, if (t.hour < 12) "AM" else "PM") }

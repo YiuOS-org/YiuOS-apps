@@ -1,16 +1,11 @@
 package org.yiuos.browser
 
-import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentCallbacks2
-import android.content.Context
 import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
-import android.webkit.CookieManager
-import android.webkit.WebStorage
-import android.webkit.WebView
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -20,6 +15,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.mozilla.geckoview.GeckoWebExecutor
+import org.mozilla.geckoview.WebRequest
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -31,34 +29,37 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
-/** Private pages run in a process of their own. Their cookies and files lie in a folder that is deleted afterwards. */
+/** Private pages have a model of their own that writes nothing down, and the engine keeps their cookies in memory only. */
 class BrowserApp : Application() {
-    val hidden by lazy { getProcessName().endsWith(SECRET) }; val scope: CoroutineScope = MainScope(); val main = Handler(Looper.getMainLooper()); val lists by lazy { Lists(this) }; var activity: BrowserActivity? = null
+    val scope: CoroutineScope = MainScope(); val main = Handler(Looper.getMainLooper()); val lists by lazy { Lists(this) }; private val screens = arrayOfNulls<BrowserActivity>(2)
     private val folder by lazy { File(filesDir, "kept").apply { mkdirs() } }; val pages by lazy { File(filesDir, "pages").apply { mkdirs() } }
-    val model by lazy { BrowserModel(hidden, ::old, ::keep, System::currentTimeMillis, ZoneId.systemDefault(), { WebFrame(this, it) }) { id -> main.post { drop(id) } } }
+    val gecko by lazy { Gecko(this) }; val lent by lazy { Lent(contentResolver, File(cacheDir, "lent")) }
+    private fun make(hidden: Boolean) = BrowserModel(hidden, ::old, ::keep, System::currentTimeMillis, ZoneId.systemDefault(), { GeckoFrame(this, it) }) { id -> main.post { drop(id) } }
+    private val open by lazy { make(false) }; private var secret: BrowserModel? = null
+    fun model(hidden: Boolean) = if (hidden) secret ?: make(true).also { secret = it } else open
+    fun screen(hidden: Boolean) = screens[if (hidden) 1 else 0]; fun screen(hidden: Boolean, now: BrowserActivity?) { screens[if (hidden) 1 else 0] = now }
     /** The private pages wait behind the phone's own lock. */ var locked by mutableStateOf(false)
+    val loads by lazy { Loads(::old, ::keep, System::currentTimeMillis, Downloads(this), { act -> scope.launch(Dispatchers.IO) { act() } }, { main.post(it) }) { l, from, done -> val r = WebRequest.Builder(l.link).apply { if (from > 0) addHeader("Range", "bytes=$from-") }.build(); GeckoWebExecutor(gecko.runtime).fetch(r, if (l.private) GeckoWebExecutor.FETCH_FLAGS_PRIVATE else 0).tell { a -> done(a?.coming()) } } }
 
-    override fun onCreate() { super.onCreate(); if (hidden) { wipe(this); WebView.setDataDirectorySuffix(FOLDER) } else if (!secretRuns()) wipe(this)
-        if (!getProcessName().contains(':')) { val o = Options.read(old("options")); val last = old("forgot").toLongOrNull() ?: 0; if (o.forget == Forget.Close && old("closed") != "yes" || o.forget == Forget.Week && System.currentTimeMillis() - last > 7 * 86_400_000L) forgetFiles(); keep("closed", ""); if (last == 0L) keep("forgot", "${System.currentTimeMillis()}"); scope.launch(Dispatchers.IO) { lists.renew() }; scope.launch(Dispatchers.IO) { pages.list()?.map { it.substringBefore('.') }?.distinct()?.let { all -> launch(Dispatchers.Main) { model.loose(all).forEach(::drop) } } } } }
-    private fun secretRuns() = getSystemService(ActivityManager::class.java).runningAppProcesses.orEmpty().any { it.processName.endsWith(SECRET) }
+    override fun onCreate() { super.onCreate(); if (!isMain()) return; val o = Options.read(old("options")); val last = old("forgot").toLongOrNull() ?: 0; if (o.forget == Forget.Close && old("closed") != "yes" || o.forget == Forget.Week && System.currentTimeMillis() - last > 7 * 86_400_000L) forgetFiles(); keep("closed", ""); if (last == 0L) keep("forgot", "${System.currentTimeMillis()}")
+        File(cacheDir, "shared").deleteRecursively(); lent.forget(true); lent.forget(false); scope.launch(Dispatchers.IO) { lists.renew() }; scope.launch(Dispatchers.IO) { pages.list()?.map { it.substringBefore('.') }?.distinct()?.let { all -> launch(Dispatchers.Main) { open.loose(all).forEach(::drop) } } } }
+    /** The engine runs its pages in other processes. They need nothing of this. */ private fun isMain() = getProcessName() == packageName
 
     // Small files, written behind the scenes
     private val waiting = ConcurrentHashMap<String, String>(); private val writer by lazy { Handler(HandlerThread("write").apply { start() }.looper) }
     private fun old(name: String): String = waiting[name] ?: try { File(folder, name).readText() } catch (_: IOException) { "" }
-    fun fresh(name: String): String = try { File(folder, name).readText() } catch (_: IOException) { "" }
+    fun fresh(name: String): String = old(name)
+    /** Does [act] beside the screen and gives the answer to it. */ fun <T> beside(act: () -> T, done: (T) -> Unit) { scope.launch { done(withContext(Dispatchers.IO) { act() }) } }
     private fun keep(name: String, text: String) { if (waiting.put(name, text) == null) writer.postDelayed({ val now = waiting.remove(name) ?: return@postDelayed; try { val new = File(folder, "$name.new"); new.writeText(now); new.renameTo(File(folder, name)) } catch (_: IOException) { } }, if (name == "options" || name == "secret") 0 else 400) }
-    private fun drop(id: String) { File(pages, "$id.mht").delete(); File(pages, "$id.jpg").delete() }
+    private fun drop(id: String) { File(pages, "$id.html").delete(); File(pages, "$id.jpg").delete() }
 
-    /** What a page kept in the web view: cookies, stores, copies of pictures. */
-    fun forgetWeb() { CookieManager.getInstance().run { removeAllCookies(null); flush() }; WebStorage.getInstance().deleteAllData(); val any = model.pages.firstNotNullOfOrNull { (it.frame as? WebFrame)?.view }; if (any != null) any.clearCache(true) else WebView(this).run { clearCache(true); destroy() } }
-    fun forgetAll() { model.forget(0); forgetWeb(); keep("forgot", "${System.currentTimeMillis()}") }
+    fun forgetAll() { open.forget(0); gecko.forget(); keep("forgot", "${System.currentTimeMillis()}") }
     /** Before the first page of this run opens. */
-    private fun forgetFiles() { for (n in listOf("visits", "searches", "pages")) { waiting.remove(n); File(folder, n).delete() }; File(dataDir, "app_webview").deleteRecursively(); File(cacheDir, "WebView").deleteRecursively(); keep("forgot", "${System.currentTimeMillis()}") }
-    fun closing() { if (hidden) { model.shut(model.pages); wipe(this); android.os.Process.killProcess(android.os.Process.myPid()) } else if (model.options.forget == Forget.Close) { model.shut(model.pages); model.said = null; forgetAll(); model.store(); keep("closed", "yes") } else model.store() }
-    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) for (p in model.pages) if (p !== model.page && p.frame != null) { p.old = p.frame?.close(); p.frame = null } }
+    private fun forgetFiles() { for (n in listOf("visits", "searches", "pages")) { waiting.remove(n); File(folder, n).delete() }; gecko.forget(); keep("forgot", "${System.currentTimeMillis()}") }
+    fun closing(hidden: Boolean) { val m = model(hidden); if (hidden) { m.shut(m.pages); secret = null; locked = false; loads.forgetHidden(); lent.forget(true) } else if (m.options.forget == Forget.Close) { m.shut(m.pages); m.said = null; forgetAll(); m.store(); keep("closed", "yes") } else m.store() }
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (isMain() && level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) for (m in listOfNotNull(open, secret)) for (p in m.pages) if (p !== m.page && p.frame != null) { p.old = p.frame?.close(); p.frame = null } }
     fun online() = getSystemService(ConnectivityManager::class.java).activeNetwork != null
     fun say(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
-    companion object { const val SECRET = ":private"; private const val FOLDER = "private"; private fun wipe(c: Context) { for (f in c.dataDir.listFiles().orEmpty()) if (f.name == "app_webview_$FOLDER") f.deleteRecursively(); File(c.cacheDir, "WebView_$FOLDER").deleteRecursively(); File(c.cacheDir, "shared").deleteRecursively() } }
 }
 
 /** The block lists: those that came with Browser, or newer ones from their makers. */
@@ -72,6 +73,7 @@ class Lists(private val app: BrowserApp) {
     fun ads(): Filters? { hold(); return ads }
     fun cookies(): Filters? { hold(); return cookies }
     private fun hold() { if (Looper.myLooper() != Looper.getMainLooper()) ready.await(15, TimeUnit.SECONDS) }
+    /** [act] runs on the screen once the lists are there. */ fun soon(act: () -> Unit) { Thread { ready.await(15, TimeUnit.SECONDS); app.main.post(act) }.start() }
     private fun renewed(pack: String) = File(folder, "$pack.new-lists").lastModified().takeIf { it > built } ?: 0
     private fun load() { ads = open("ads"); cookies = open("cookies") }
     private fun read(file: File) = try { file.inputStream().channel.use { Filters.open(it.map(FileChannel.MapMode.READ_ONLY, 0, it.size())) } } catch (_: IOException) { null }

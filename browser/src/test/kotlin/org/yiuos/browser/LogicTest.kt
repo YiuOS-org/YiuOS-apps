@@ -11,6 +11,7 @@ import java.util.zip.GZIPInputStream
 
 class LogicTest {
     private fun read(s: String) = Address.read(s, Engine.Duck.link)
+    @Test fun saysNoneOnlyWhenNothingIsThere() { assertEquals(3 to 18, Say.found(true, 3, 18)); assertEquals(0 to 0, Say.found(false, 0, 0)); assertNull(Say.found(true, 0, 0)); assertNull(Say.found(true, 0, -1)) }
     @Test fun tellsAddressesFromSearches() {
         assertEquals("https://island-notes.example", read(" island-notes.example ")); assertEquals("http://a.gr/x?y=1", read("http://a.gr/x?y=1")); assertEquals("https://taverna-avra.example/menu", read("taverna-avra.example/menu")); assertEquals("https://καφές.gr", read("καφές.gr"))
         assertEquals("http://192.168.1.1", read("192.168.1.1")); assertEquals("http://localhost:8080/a", read("localhost:8080/a")); assertEquals("https://a.gr:8443/x", read("a.gr:8443/x"))
@@ -48,14 +49,13 @@ class LogicTest {
         assertEquals(listOf(".mine", ".not-b"), f.hides("www.a.gr")); assertEquals(listOf(".mine"), f.hides("b.a.gr")); assertEquals(listOf(".ad-box", "#promo"), f.hides("x.gr", listOf(".ad-box", "#promo", ".other"))); assertEquals(listOf(".ad > .in"), f.hides("x.gr", listOf(".ad"))); assertTrue(f.hides("c.gr", listOf(".ad-box")).isEmpty()); assertTrue(f.hides("d.gr", listOf(".wide")).isEmpty())
         assertEquals(listOf("div[id^=\"ad\"]"), f.hides("x.gr", emptyList(), true)); assertEquals(setOf("generichide"), f.calm("https://www.calm.gr/a")); assertTrue(f.calm("https://a.gr/").isEmpty())
     }
-    @Test fun tellsWhatIsAsked() { assertEquals(Ask.FRAME, Ask.of("https://a.gr/", "text/html,application/xhtml+xml")); assertEquals(Ask.PICTURE, Ask.of("https://a.gr/x", "image/avif,image/webp,*/*")); assertEquals(Ask.STYLE, Ask.of("https://a.gr/x", "text/css,*/*;q=0.1")); assertEquals(Ask.SCRIPT, Ask.of("https://a.gr/x.js?v=2", "*/*")); assertEquals(0, Ask.of("https://a.gr/x", "*/*") and Ask.PICTURE) }
     /** The lists that come with Browser. */
     @Test fun knowsTheRealLists() {
         fun list(n: String) = GZIPInputStream(File("lists/$n.bin").inputStream()).bufferedReader()
         fun all() = listOf(Kind.Ads to list("easylist"), Kind.Trackers to list("easyprivacy"), Kind.Cookies to list("cookie"), Kind.Ads to list("greek"))
         val t = System.nanoTime(); val f = Filters.read(all()); println("read ${(System.nanoTime() - t) / 1_000_000} ms, ${f.size}"); assertTrue(f.size > 90_000)
         assertEquals(Kind.Trackers, f.check("https://www.google-analytics.com/analytics.js", "kathimerini.gr", Ask.SCRIPT)); assertNotNull(f.check("https://securepubads.g.doubleclick.net/tag/js/gpt.js", "in.gr", Ask.SCRIPT)); assertNotNull(f.check("https://connect.facebook.net/en_US/fbevents.js", "in.gr", Ask.SCRIPT)); assertNotNull(f.check("https://static.hotjar.com/c/hotjar-1.js?sv=6", "a.gr", Ask.SCRIPT))
-        for (ok in listOf("https://en.wikipedia.org/w/load.php?modules=startup", "https://upload.wikimedia.org/wikipedia/commons/a/a1/Naxos.jpg", "https://fonts.googleapis.com/css2?family=Figtree", "https://duckduckgo.com/?q=naxos", "https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js")) assertNull(ok, f.check(ok, "en.wikipedia.org", Ask.of(ok, "*/*")))
+        for (ok in listOf("https://en.wikipedia.org/w/load.php?modules=startup", "https://upload.wikimedia.org/wikipedia/commons/a/a1/Naxos.jpg", "https://fonts.googleapis.com/css2?family=Figtree", "https://duckduckgo.com/?q=naxos", "https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js")) assertNull(ok, f.check(ok, "en.wikipedia.org", Ask.ALL))
         val out = Filters.pack(all()); val t2 = System.nanoTime(); val again = Filters.open(java.nio.ByteBuffer.wrap(out))!!; println("again ${(System.nanoTime() - t2) / 1_000_000} ms, ${out.size}"); assertEquals(f.size, again.size); assertEquals(Kind.Trackers, again.check("https://www.google-analytics.com/analytics.js", "a.gr", Ask.SCRIPT))
         val t3 = System.nanoTime(); repeat(2000) { again.check("https://cdn.site$it.gr/static/js/main.$it.chunk.js?v=1&page=home", "site.gr", Ask.SCRIPT) }; println("check ${(System.nanoTime() - t3) / 2000 / 1000} us")
     }

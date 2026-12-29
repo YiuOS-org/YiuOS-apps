@@ -8,9 +8,8 @@ import java.util.concurrent.ConcurrentHashMap
 enum class Kind { Ads, Trackers, Cookies }
 /** What a page asks for. */
 object Ask { const val FRAME = 1; const val SCRIPT = 2; const val PICTURE = 4; const val STYLE = 8; const val DATA = 16; const val MEDIA = 32; const val FONT = 64; const val OTHER = 128; const val ALL = 255
-    private val ends = mapOf("js" to SCRIPT, "mjs" to SCRIPT, "css" to STYLE, "png" to PICTURE, "jpg" to PICTURE, "jpeg" to PICTURE, "gif" to PICTURE, "webp" to PICTURE, "avif" to PICTURE, "svg" to PICTURE, "ico" to PICTURE, "woff" to FONT, "woff2" to FONT, "ttf" to FONT, "otf" to FONT, "mp4" to MEDIA, "webm" to MEDIA, "mp3" to MEDIA, "m3u8" to (MEDIA or DATA), "ts" to (MEDIA or DATA), "json" to DATA)
-    /** The web view does not say what a link is for, so its headers and its ending must do. */
-    fun of(link: String, accept: String): Int { val a = accept.lowercase(); if ("text/html" in a) return FRAME; if (a.startsWith("text/css")) return STYLE; if (a.startsWith("image/")) return PICTURE; if ("application/json" in a) return DATA; return ends[link.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.', "").lowercase()] ?: (SCRIPT or DATA or MEDIA or FONT or OTHER) }
+    /** The words the engine uses. */
+    fun kind(name: String) = when (name) { "sub_frame", "object_subrequest" -> FRAME; "script" -> SCRIPT; "image", "imageset" -> PICTURE; "stylesheet" -> STYLE; "xmlhttprequest", "fetch" -> DATA; "media" -> MEDIA; "font" -> FONT; else -> OTHER }
 }
 
 /** The block lists, ready for fast questions. They lie sorted in one piece of [b] that is only read where a question leads, so even a slow phone opens them at once. Reads the way of writing of Adblock Plus. */

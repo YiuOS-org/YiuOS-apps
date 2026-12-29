@@ -2,6 +2,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- So that a file arrives whole when you do something else. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only when a page asks and you say yes. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -27,10 +31,6 @@
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
 
-        <!-- The web view sends no numbers to its maker and asks nobody about the pages you open. -->
-        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
-        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
-
         <activity android:name=".BrowserActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -49,6 +49,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <activity android:name=".PrivateActivity" android:process=":private" android:exported="false" android:label="Private page" android:launchMode="singleTask" android:taskAffinity="org.yiuos.browser.secret" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+        <activity android:name=".PrivateActivity" android:exported="false" android:label="Private page" android:launchMode="singleTask" android:taskAffinity="org.yiuos.browser.secret" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+        <service android:name=".LoadService" android:exported="false" android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

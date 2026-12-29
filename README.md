@@ -19,7 +19,6 @@ The apps that come with [YiuOS](https://github.com/YiuOS-org/YiuOS). They also r
 | `music` | The songs and spoken books on the phone: lists, words that follow the song, speed, an equalizer, a sleep timer and one loudness for all. It has no internet permission |
 | `browser` | Pages without ads, trackers and cookie questions, a reading view, pages for offline, and private pages that leave nothing behind. Nothing you do is sent to us or to Google |
 | `weather` | One sentence on what to take with you, rain by the hour, several places, notices and widgets. It sends only a rough place to Open-Meteo.com, without account or key |
-| `cgv` | A test: one browser with two engines, GeckoView and the Chromium of the phone. It shows which one is faster on a phone, and will become the inside of the new Browser |
 | `shared` | The look all apps share |
 
 ## Build
@@ -41,6 +40,18 @@ The Store takes two public settings in `gradle.properties`:
 
 Test pictures of the screens are in `*/build/screens/`.
 
+## What Browser contacts
+
+The sites you open, and nothing of ours or of Google. The engine's reports, tests, place service, push service and checks of the network are off (see `quiet` in `Gecko.kt`). By itself, Browser still asks:
+
+- Mozilla (`firefox.settings.services.mozilla.com` and its files) for security settings: withdrawn certificates, unsafe extensions and lists of trackers.
+- The makers of the block lists for newer lists, every four days over Wi-Fi.
+- The search you chose, when you search.
+
+The built-in helper in `browser/src/main/assets/guard` blocks requests, says no to cookie questions and finds the text of an article. It talks only to the app. Raise the version in its `manifest.json` after each change, or phones keep the old one.
+
+For a simulated phone, build with `-Pabi=x86_64`.
+
 ## Licences
 
-The sounds of the Clock were made for it. Its map is drawn from Natural Earth (public domain). Dates and calendar files follow the open standards iCalendar and CalDAV. Recorder uses whisper.cpp and a model of OpenAI Whisper (MIT License, see `recorder/src/main/assets/licences.txt`). Files reads PDF documents with PDFBox-Android (Apache License 2.0) and can use the Shizuku API (MIT License). Gallery finds faces with YuNet (MIT License), knows them again with SFace and names things with MobileNetV2 (both Apache License 2.0), all from the OpenCV Zoo, run by ONNX Runtime (MIT License). The names of places come from [GeoNames](https://www.geonames.org) (CC BY 4.0). Videos and what is written in photos are handled by AndroidX Media3 and ExifInterface (Apache License 2.0). Camera is built on CameraX, reads codes with ZXing and finds people with the Selfie Segmentation model of MediaPipe (all Apache License 2.0). Music plays with AndroidX Media3 (Apache License 2.0). The font is Figtree (SIL Open Font License, see `shared/licenses`). Browser shows pages with Android's own web view and AndroidX WebKit, and its reading view uses Readability by Mozilla (both Apache License 2.0). Its block lists are [EasyList and EasyPrivacy](https://easylist.to) (CC BY-SA 3.0), EasyList Cookie (CC BY 3.0) and the [Greek AdBlock Filter](https://www.void.gr/kargig/) by Leonidas Kargiotakis (CC BY-SA 4.0). The sorted forms of them stay under the same licences. CGV contains GeckoView by Mozilla (Mozilla Public License 2.0, [source](https://hg.mozilla.org/mozilla-unified)), unchanged and without Google's library for passkeys. It is not Firefox and not made by Mozilla. Weather shows data by Open-Meteo.com (CC BY 4.0), with air and pollen by the Copernicus Atmosphere Monitoring Service, and names of places by GeoNames (CC BY 4.0).
+The sounds of the Clock were made for it. Its map is drawn from Natural Earth (public domain). Dates and calendar files follow the open standards iCalendar and CalDAV. Recorder uses whisper.cpp and a model of OpenAI Whisper (MIT License, see `recorder/src/main/assets/licences.txt`). Files reads PDF documents with PDFBox-Android (Apache License 2.0) and can use the Shizuku API (MIT License). Gallery finds faces with YuNet (MIT License), knows them again with SFace and names things with MobileNetV2 (both Apache License 2.0), all from the OpenCV Zoo, run by ONNX Runtime (MIT License). The names of places come from [GeoNames](https://www.geonames.org) (CC BY 4.0). Videos and what is written in photos are handled by AndroidX Media3 and ExifInterface (Apache License 2.0). Camera is built on CameraX, reads codes with ZXing and finds people with the Selfie Segmentation model of MediaPipe (all Apache License 2.0). Music plays with AndroidX Media3 (Apache License 2.0). The font is Figtree (SIL Open Font License, see `shared/licenses`). Browser draws pages with GeckoView by Mozilla (Mozilla Public License 2.0, [source](https://hg.mozilla.org/mozilla-unified)), unchanged and without Google's library for passkeys. Some of its parts are under the LGPL and other open licences, listed in its source. YiuOS Browser is not Firefox and not made by Mozilla. Its reading view uses Readability by Mozilla (Apache License 2.0). Its block lists are [EasyList and EasyPrivacy](https://easylist.to) (CC BY-SA 3.0), EasyList Cookie (CC BY 3.0) and the [Greek AdBlock Filter](https://www.void.gr/kargig/) by Leonidas Kargiotakis (CC BY-SA 4.0). The sorted forms of them stay under the same licences. Weather shows data by Open-Meteo.com (CC BY 4.0), with air and pollen by the Copernicus Atmosphere Monitoring Service, and names of places by GeoNames (CC BY 4.0).

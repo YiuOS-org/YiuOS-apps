@@ -47,7 +47,8 @@ val LocalCovered = staticCompositionLocalOf<MutableState<Boolean>?> { null }
 /** A card that comes from the bottom while [sheet] says which one. */
 @Composable
 fun <T : Any> Sheets(sheet: T?, close: () -> Unit, content: @Composable ColumnScope.(T) -> Unit) {
-    BackHandler(sheet != null, close)
+    // It is made anew with each card, so that it comes before the handlers of the screen behind it.
+    if (sheet != null) BackHandler(onBack = close)
     val covered = LocalCovered.current
     if (covered != null && sheet != null) DisposableEffect(Unit) { covered.value = true; onDispose { covered.value = false } }
     AnimatedVisibility(sheet != null, enter = fadeIn(tween(Motion.QUICK)), exit = fadeOut(tween(200)), label = "ground") { Box(Modifier.fillMaxSize()) { Scrim(close) } }

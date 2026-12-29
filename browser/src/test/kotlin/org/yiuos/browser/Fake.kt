@@ -20,5 +20,6 @@ class FakeFrame(val page: Page) : Frame { val did = ArrayList<String>(); var art
     override fun picture(done: (ImageBitmap?) -> Unit) = done(null)
     override fun print() { did += "print" }
     override fun show(on: Boolean) {}
-    override fun close(): Any? { did += "close"; return "old" }
+    override fun small() { did += "small" }
+    override fun close(): String? { did += "close"; return "old" }
 }

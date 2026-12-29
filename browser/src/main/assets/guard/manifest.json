@@ -1,0 +1,10 @@
+{
+  "manifest_version": 2,
+  "name": "YiuOS Browser guard",
+  "version": "1.3",
+  "description": "Keeps ads and trackers out, answers cookie questions and finds the text of an article. It comes with Browser and talks only to it.",
+  "browser_specific_settings": { "gecko": { "id": "guard@yiuos.org" } },
+  "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons", "webRequest", "webRequestBlocking", "tabs", "<all_urls>"],
+  "background": { "scripts": ["back.js"], "persistent": true },
+  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["readerable.js", "no.js", "page.js"], "run_at": "document_start" }]
+}
