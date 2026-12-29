@@ -20,14 +20,14 @@ class Gecko(private val app: BrowserApp) {
     val guard = Guard({ app.lists.ads() }, { app.lists.cookies() }, app::model)
     val runtime: GeckoRuntime = GeckoRuntime.create(app, GeckoRuntimeSettings.Builder().configFilePath(quiet().path)
         .contentBlocking(Quiet.blocking().build())
-        .globalPrivacyControlEnabled(true).lowMemoryDetection(true).extensionsProcessEnabled(true).automaticFontSizeAdjustment(false).aboutConfigEnabled(false).loginAutofillEnabled(false).build()).also { it.setAutocompleteStorageDelegate(Forms(app::vault)) }
+        .globalPrivacyControlEnabled(true).lowMemoryDetection(true).extensionsProcessEnabled(true).automaticFontSizeAdjustment(false).translationsOfferPopup(false).aboutConfigEnabled(false).loginAutofillEnabled(false).build()).also { it.setAutocompleteStorageDelegate(Forms(app::vault)); it.setWebNotificationDelegate(app.allowed) }
 
     private fun quiet() = File(app.filesDir, "engine.yaml").also { f -> val text = Quiet.text(); if (!f.exists() || f.readText() != text) f.writeText(text) }
 
     init {
         runtime.webExtensionController.ensureBuiltIn("resource://android/assets/guard/", "guard@yiuos.org").accept({ e -> helper = e; if (e != null) { met.forEach { it(e) }; met.clear() }; e?.setMessageDelegate(object : WebExtension.MessageDelegate { override fun onConnect(port: WebExtension.Port) = connected(port) }, "browser") }, { go() })
         // Pages open even if the helper does not answer.
-        main.postDelayed(::go, 12_000)
+        main.postDelayed(::go, 12_000); app.allowed.soon()
     }
     private fun go() { if (ready) return; ready = true; early.forEach { it() }; early.clear() }
     /** The first page waits a moment, so that no ad slips through. */

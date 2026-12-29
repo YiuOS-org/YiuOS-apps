@@ -48,6 +48,7 @@ The sites you open, and nothing of ours or of Google. The engine's reports, test
 - The makers of the block lists for newer lists, every four days over Wi-Fi.
 - The search you chose, when you search.
 - Mozilla (`addons.mozilla.org`) for extensions: its list while "Get more" is open, the words you look for there, and once a day over Wi-Fi whether yours have a newer version. For that it hears which extensions you have. Without extensions it is not asked.
+- Mozilla for the two languages of a translation, once, after you tap Translate or if you chose "always" for a language (then only over Wi-Fi). The page itself is translated on the phone and is sent to nobody.
 
 Passwords, and your name and address for forms, stay on the phone. They are locked with a key that only the phone holds and are never sent anywhere. The web engine sees a password only after you chose to fill it in, and private pages never save one.
 

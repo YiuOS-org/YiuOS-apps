@@ -39,7 +39,7 @@ class BrowserApp : Application() {
     fun model(hidden: Boolean) = if (hidden) secret ?: make(true).also { secret = it } else open
     val works by lazy { GeckoWorks(this) }; val extras by lazy { works.start(); Extras(works, ::old, ::keep, System::currentTimeMillis).also { x -> main.postDelayed({ if (!getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) x.daily() }, 60_000) } }
     private val words by lazy { Vault(org.yiuos.shared.PhoneSafe("passwords"), ::old, ::keep, System::currentTimeMillis) }
-    fun vault() = words
+    fun vault() = words; val allowed by lazy { Allowed(this) }; fun metered() = getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
     fun models() = listOfNotNull(open, secret); /** The private pages were on the screen last. */ var front = false
     fun screen(hidden: Boolean) = screens[if (hidden) 1 else 0]; fun screen(hidden: Boolean, now: BrowserActivity?) { screens[if (hidden) 1 else 0] = now }
     /** The private pages wait behind the phone's own lock. */ var locked by mutableStateOf(false)

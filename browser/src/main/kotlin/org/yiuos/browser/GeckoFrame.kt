@@ -18,24 +18,28 @@ class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
     private val fresh = page.handed || page.old == null
 
     init {
-        session.navigationDelegate = Ways(); session.progressDelegate = Progress(); session.contentDelegate = Content(); session.promptDelegate = Asks(app, { model }, { page.link }, { model.page === page && page.kept == null }, { page.filled = true }) { model.blocked(page, Kind.Ads) }; session.permissionDelegate = Rights()
+        session.navigationDelegate = Ways(); session.progressDelegate = Progress(); session.contentDelegate = Content(); session.promptDelegate = Asks(app, { model }, { page.link }, { model.page === page && page.kept == null }, { page.filled = true }) { model.blocked(page, Kind.Ads) }; session.permissionDelegate = Rights(); session.translationsSessionDelegate = Speech()
         if (page.handed) page.handed = false else session.open(gecko.runtime)
         gecko.helper { if (!closed) session.webExtensionController.setMessageDelegate(it, Helper(), "browser") }
         app.works.dress(this, page)
         if (!fresh && page.kept == null) GeckoSession.SessionState.fromString(page.old!!)?.let { s -> rules(page.link); gecko.soon { if (!closed) session.restoreState(s) } }
     }
     private inner class Helper : WebExtension.MessageDelegate { override fun onMessage(app0: String, m: Any, from: WebExtension.MessageSender): GeckoResult<Any>? { val o = m as? JSONObject ?: return null; if (from.session !== session || !from.isTopLevel) return null
-        when (o.optString("t")) { "tab" -> gecko.guard.told(o.optInt("tab"), page); "answered" -> model.answered(page); "readable" -> { val was = page.readable; page.readable = o.optBoolean("on"); if (page.readable && !was && options.reader && o.optBoolean("long") && model.page === page) screen?.readNow() } }; return null } }
+        when (o.optString("t")) { "tab" -> gecko.guard.told(o.optInt("tab"), page); "answered" -> model.answered(page); "readable" -> { val was = page.readable; page.readable = o.optBoolean("on"); if (page.readable && !was && (options.reader && o.optBoolean("long") || model.here(page.link).reader) && model.page === page) screen?.readNow() } }; return null } }
 
     /** What a site may do is set before it loads. */
-    private fun rules(link: String) { session.settings.allowJavascript = page.kept == null && model.scripts(link); session.settings.useTrackingProtection = page.kept == null && model.block(link) != Block.Off }
+    private fun rules(link: String) { session.settings.allowJavascript = page.kept == null && model.scripts(link); session.settings.useTrackingProtection = page.kept == null && model.block(link) != Block.Off; wide(model.wide(page, link)) }
+    private fun wide(on: Boolean) { session.settings.userAgentMode = if (on) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE; session.settings.viewportMode = if (on) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE }
+    override val wide get() = session.settings.userAgentMode == GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
     override fun load(link: String) { page.kept = null; rules(link); gecko.soon { if (!closed) session.loadUri(link) } }
     override fun back() = session.goBack()
     override fun forward() = session.goForward()
     override fun reload() { rules(page.link); session.reload() }
     override fun stop() { session.stop(); page.part = 100 }
-    override fun computer(on: Boolean) { session.settings.userAgentMode = if (on) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE; session.settings.viewportMode = if (on) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE; if (page.link.isNotEmpty() && page.part >= 100) session.reload() }
-    override fun set(options: Options, block: Block, scripts: Boolean) { this.options = options; val s = gecko.runtime.settings; s.fontSizeFactor = options.size.part / 100f; s.preferredColorScheme = if (options.dark) GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM else GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+    override fun computer(on: Boolean) { wide(on); if (page.link.isNotEmpty() && page.part >= 100) session.reload() }
+    override fun set(options: Options, block: Block, scripts: Boolean) { this.options = options; if (model.page === page) dress() }
+    /** The engine has one look for all pages, so the page in front decides. */
+    private fun dress() { val s = gecko.runtime.settings; s.fontSizeFactor = options.size.part / 100f; s.preferredColorScheme = if (options.dark) GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM else GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
         s.contentBlocking.setAntiTracking(when (options.block) { Block.Off -> ContentBlocking.AntiTracking.NONE; Block.Normal -> Gecko.FOLLOWERS; Block.Strong -> ContentBlocking.AntiTracking.STRICT }); s.contentBlocking.setQueryParameterStrippingEnabled(options.clean) }
     override fun find(text: String) { if (text.isEmpty()) findEnd() else look(text, 0) }
     override fun findNext(down: Boolean) = look(null, if (down) 0 else GeckoSession.FINDER_FIND_BACKWARDS)
@@ -50,7 +54,10 @@ class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
     private fun shot(done: (Bitmap?) -> Unit) { val v = view; if (v == null || v.session !== session || !v.isAttachedToWindow || v.width == 0) return done(null); try { v.capturePixels().tell { b -> done(b?.let { val high = minOf(it.height, it.width * 10 / 9); val cut = Bitmap.createBitmap(it, 0, 0, it.width, high); Bitmap.createScaledBitmap(cut, 360, 360 * high / it.width, true) }) } } catch (_: IllegalStateException) { done(null) } }
     override fun picture(done: (ImageBitmap?) -> Unit) = shot { b -> done(b?.asImageBitmap()) }
     override fun print() = session.printPageContent()
-    override fun show(on: Boolean) { if (closed || !session.isOpen) return; session.setActive(on); session.setFocused(on); gecko.runtime.webExtensionController.setTabActive(session, on) }
+    override fun show(on: Boolean) { if (closed || !session.isOpen) return; if (on) dress(); session.setActive(on); session.setFocused(on); gecko.runtime.webExtensionController.setTabActive(session, on) }
+    override fun translate(from: String, to: String, alone: Boolean, done: (String?) -> Unit) { fun go() { session.sessionTranslation?.translate(from, to, TranslationsController.SessionTranslation.TranslationOptions.Builder().downloadModel(true).build())?.accept({ done(null) }, { e -> done(when ((e as? TranslationsController.TranslationsException)?.code) { TranslationsController.TranslationsException.ERROR_LANGUAGE_NOT_SUPPORTED -> "This language cannot be translated yet"; TranslationsController.TranslationsException.ERROR_MODEL_COULD_NOT_DOWNLOAD -> "The languages did not arrive. Try again when you are online"; TranslationsController.TranslationsException.ERROR_ENGINE_NOT_SUPPORTED -> "This phone cannot translate"; else -> "This page could not be translated" }) }) ?: done("This page could not be translated") }
+        if (alone && app.metered()) Tongues.weight(from, to) { if (it == 0L) go() else done("") } else go() }
+    override fun original() { session.sessionTranslation?.restoreOriginalPage() }
     override fun small() = session.exitFullScreen()
     override fun close(): String? { closed = true; gecko.guard.gone(page); app.works.gone(page); view?.let { if (it.session === session) it.releaseSession() }; view = null; if (session.isOpen) session.close(); return page.old.takeIf { page.kept == null } }
     /** The engine closed the page to save memory, or because something in it broke. */
@@ -69,11 +76,12 @@ class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
         override fun onNewSession(s: GeckoSession, link: String): GeckoResult<GeckoSession>? { val new = model.fresh(); new.fromPage = true; new.handed = true; new.link = link; return GeckoResult.fromValue((model.frame(new) as GeckoFrame).session) }
         override fun onLoadError(s: GeckoSession, link: String?, e: WebRequestError): GeckoResult<String>? { if (page.kept == null || link?.startsWith("file:") == true) model.broken(page, when { e.category == WebRequestError.ERROR_CATEGORY_SECURITY -> Trouble.Fake; !app.online() && !Address.near(link.orEmpty()) -> Trouble.Offline; else -> Trouble.Gone }); return null }
     }
-    private var at = ""
+    private var at = ""; /** The page that was told where the person is. */ private var placed: String? = null
     private inner class Progress : GeckoSession.ProgressDelegate {
         override fun onPageStart(s: GeckoSession, link: String) { at = link; if (link.startsWith("http")) model.started(page, link) }
         override fun onProgressChange(s: GeckoSession, part: Int) { if (at.startsWith("http") || page.kept != null) model.progress(page, part) }
         override fun onPageStop(s: GeckoSession, well: Boolean) { if (at.startsWith("http") || page.kept != null) { if (well) { model.finished(page, at); if (model.page === page) app.main.postDelayed({ if (!closed && model.page === page) picture { p: ImageBitmap? -> if (p != null) page.picture = p } }, 900) } else page.part = 100 } }
+        override fun onSecurityChange(s: GeckoSession, i: GeckoSession.ProgressDelegate.SecurityInformation) { page.checked = if (i.isSecure) voucher(i.certificate?.issuerX500Principal?.getName("RFC2253").orEmpty()) else "" }
         override fun onSessionStateChange(s: GeckoSession, state: GeckoSession.SessionState) { if (page.kept == null && !closed) page.old = state.toString() }
     }
     private inner class Content : GeckoSession.ContentDelegate {
@@ -86,15 +94,17 @@ class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
         override fun onExternalResponse(s: GeckoSession, r: WebResponse) { val go = screen ?: return; if (page.link == r.uri && !page.back) app.main.post { model.shut(listOf(page)); model.said = null }; go.offer(r, page) }
     }
 
+    private inner class Speech : TranslationsController.SessionTranslation.Delegate { override fun onTranslationStateChange(s: GeckoSession, t: TranslationsController.SessionTranslation.TranslationState?) { val d = t?.detectedLanguages ?: return; if (!closed) model.tongue(page, d.docLangTag.orEmpty(), d.isDocLangTagSupported == true) } }
     private inner class Rights : GeckoSession.PermissionDelegate {
         override fun onAndroidPermissionsRequest(s: GeckoSession, all: Array<String>?, back: GeckoSession.PermissionDelegate.Callback) { val on = screen; if (on == null || all == null) back.reject() else on.permit(all.toList()) { if (it) back.grant() else back.reject() } }
-        override fun onContentPermissionRequest(s: GeckoSession, p: GeckoSession.PermissionDelegate.ContentPermission): GeckoResult<Int>? { val yes = GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW; val no = GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
-            return when (p.permission) { GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE -> GeckoResult.fromValue(yes)
-                GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> { if (screen == null || model.page !== page || model.question != null) return GeckoResult.fromValue(no); val r = GeckoResult<Int>(); model.question = Question.May(Address.shown(p.uri), "place", "Roughly where you are, only this time") { a -> r.complete(if (a) yes else no) }; r }
+        override fun onContentPermissionRequest(s: GeckoSession, p: GeckoSession.PermissionDelegate.ContentPermission): GeckoResult<Int>? { val yes = GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW; val no = GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY; val h = model.here(p.uri); app.allowed.soon(); fun be(ok: Boolean) = GeckoResult.fromValue(if (ok) yes else no)
+            return when (p.permission) { GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE -> be(h.play != Plays.No); GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE -> be(h.play == Plays.Yes); GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> be(h.note == May.Yes && !page.hidden)
+                GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> { if (h.place != May.Ask) return be(h.place == May.Yes); if (at == placed) return be(true); if (screen == null || model.page !== page || model.question != null) return GeckoResult.fromValue(no); val r = GeckoResult<Int>(); model.question = Question.May(Address.shown(p.uri), "place", "Roughly where you are, only this time") { a -> if (a) placed = at; r.complete(if (a) yes else no); app.allowed.soon() }; r }
                 else -> GeckoResult.fromValue(no) } }
         override fun onMediaPermissionRequest(s: GeckoSession, link: String, video: Array<GeckoSession.PermissionDelegate.MediaSource>?, audio: Array<GeckoSession.PermissionDelegate.MediaSource>?, back: GeckoSession.PermissionDelegate.MediaCallback) { val cam = video?.filter { it.source == GeckoSession.PermissionDelegate.MediaSource.SOURCE_CAMERA }.orEmpty(); val mic = audio?.filter { it.source == GeckoSession.PermissionDelegate.MediaSource.SOURCE_MICROPHONE }.orEmpty(); val on = screen
-            if (cam.isEmpty() && mic.isEmpty() || on == null || model.page !== page || model.question != null) return back.reject()
-            model.question = Question.May(Address.shown(link), if (cam.isNotEmpty() && mic.isNotEmpty()) "camera and microphone" else if (cam.isNotEmpty()) "camera" else "microphone", "Only until you leave this page") { a -> if (!a) back.reject() else on.permit(listOfNotNull("android.permission.CAMERA".takeIf { cam.isNotEmpty() }, "android.permission.RECORD_AUDIO".takeIf { mic.isNotEmpty() })) { ok -> if (ok) back.grant(cam.firstOrNull { "front" in it.name.orEmpty().lowercase() } ?: cam.firstOrNull(), mic.firstOrNull()) else back.reject() } } }
+            if (cam.isEmpty() && mic.isEmpty() || on == null || model.page !== page || model.question != null) return back.reject(); if (model.here(link).cam == May.No) return back.reject()
+            model.question = Question.May(Address.shown(link), if (cam.isNotEmpty() && mic.isNotEmpty()) "camera and microphone" else if (cam.isNotEmpty()) "camera" else "microphone", "Only until you leave this page") { a -> if (!a) back.reject() else grant(on, cam, mic, back) }; if (model.here(link).cam == May.Yes) { model.question = null; grant(on, cam, mic, back) } }
+        private fun grant(on: BrowserActivity, cam: List<GeckoSession.PermissionDelegate.MediaSource>, mic: List<GeckoSession.PermissionDelegate.MediaSource>, back: GeckoSession.PermissionDelegate.MediaCallback) { on.permit(listOfNotNull("android.permission.CAMERA".takeIf { cam.isNotEmpty() }, "android.permission.RECORD_AUDIO".takeIf { mic.isNotEmpty() })) { ok -> if (ok) back.grant(cam.firstOrNull { "front" in it.name.orEmpty().lowercase() } ?: cam.firstOrNull(), mic.firstOrNull()) else back.reject() } }
     }
 }
 /** What a page asks through the engine: lists, dates, files and small questions. */

@@ -15,7 +15,7 @@ import java.time.ZoneId
 /** One page in the engine. */
 interface Frame {
     fun load(link: String); fun back(); fun forward(); fun reload(); fun stop(); fun computer(on: Boolean); fun set(options: Options, block: Block, scripts: Boolean)
-    fun find(text: String); fun findNext(down: Boolean); fun findEnd(); fun read(done: (Article?) -> Unit); fun save(id: String, done: (Long) -> Unit); fun open(kept: Kept); fun picture(done: (ImageBitmap?) -> Unit); fun print(); fun show(on: Boolean); /** Leaves the whole screen. */ fun small(); /** Gives back where the page was. */ fun close(): String?
+    fun find(text: String); fun findNext(down: Boolean); fun findEnd(); fun read(done: (Article?) -> Unit); fun save(id: String, done: (Long) -> Unit); fun open(kept: Kept); fun picture(done: (ImageBitmap?) -> Unit); fun print(); fun show(on: Boolean); /** Leaves the whole screen. */ fun small(); /** Whether it shows pages like a computer. */ val wide: Boolean; /** Null means that it worked. */ /** [alone] means that nobody asked just now, so nothing is fetched over a paid connection. */ fun translate(from: String, to: String, alone: Boolean, done: (String?) -> Unit); fun original(); /** Gives back where the page was. */ fun close(): String?
 }
 /** What a page or Browser wants to know. */
 sealed interface Question { val site: String
@@ -34,10 +34,12 @@ sealed interface Question { val site: String
 /** Why a page is not there. */
 enum class Trouble(val title: String, val told: String) { Offline("No internet", "Your saved pages still open"), Gone("The page did not answer", "Check the address, or try again later"), Plain("This page is not encrypted", "Others in your network can read what you do there"), Fake("Do not open this page", "It cannot prove that it is who it says it is. Someone may be reading along"), Tired("The page used too much memory", "It was closed. Open it again") }
 
+/** Whether a page is translated. */ enum class Spoken { No, Soon, Yes }
 class Page(val id: Int, link: String = "", name: String = "", val hidden: Boolean = false) {
     var link by mutableStateOf(link); var name by mutableStateOf(name); var part by mutableIntStateOf(100); var back by mutableStateOf(false); var forward by mutableStateOf(false); var readable by mutableStateOf(false); var trouble by mutableStateOf<Trouble?>(null); var wanted = ""; var asked = ""; var computer by mutableStateOf(false); var picture by mutableStateOf<ImageBitmap?>(null); var kept by mutableStateOf<Kept?>(null)
     var blocked by mutableStateOf(mapOf<Kind, Int>()); var answered by mutableStateOf(false); val count get() = blocked.values.sum(); var frame by mutableStateOf<Frame?>(null); /** Where the page was, with its way back, as the engine writes it. */ var old: String? = null; /** What the engine really shows. A page that failed never replaced it. */ var there = ""; /** The engine opens this one itself. */ var handed = false; var seen = 0L; var mark: Mark? = null; /** Opened from another page, so Back leads there. */ var fromPage = false
     /** The group it is in. */ var group by mutableStateOf(""); /** When it was used last. */ var at by mutableLongStateOf(0L); /** An address or a password was filled in here. */ var filled = false
+    /** Who vouches for the connection. */ var checked by mutableStateOf(""); /** The language of the page. */ var tongue by mutableStateOf(""); var spoken by mutableStateOf(Spoken.No); /** The strip that offers a translation. */ var offer by mutableStateOf(false)
     val empty get() = link.isEmpty() && kept == null; val shown get() = name.ifEmpty { Address.shown(link).ifEmpty { "First page" } }
 }
 
@@ -79,11 +81,11 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     /** One step back in this page. False if there is none. */
     fun back(p: Page): Boolean { if (p.kept != null || p.trouble == Trouble.Tired) return false; val under = p.there; if (p.trouble != null && p.frame != null && under.isNotEmpty() && under != p.link) { p.trouble = null; p.wanted = ""; p.link = under; p.frame?.reload(); write(); return true }; if (!p.back) return false; p.trouble = null; p.frame?.back(); return true }
     fun home() { if (!page.empty) pages.firstOrNull { it.empty }?.let { see(it) } ?: fresh() }
-    fun computer() { val p = page; p.computer = !p.computer; p.frame?.computer(p.computer) }
+    fun computer() { val p = page; if (here(p.link).computer) { p.computer = false; here(p.link) { it.copy(computer = false) } } else { p.computer = !p.computer; p.frame?.computer(p.computer) } }
     private fun clear(p: Page) { p.blocked = emptyMap(); p.answered = false }
 
     // What a page tells
-    fun started(p: Page, link: String) { if (p.kept != null) return; p.link = link; p.trouble = null; p.readable = false; p.part = 10; p.mark = null; if (p.asked != link) clear(p); p.asked = ""; p.frame?.set(fit(link), block(link), scripts(link)) }
+    fun started(p: Page, link: String) { if (p.kept != null) return; p.link = link; p.trouble = null; p.readable = false; p.tongue = ""; p.spoken = Spoken.No; p.offer = false; p.checked = ""; p.part = 10; p.mark = null; if (p.asked != link) clear(p); p.asked = ""; p.frame?.set(fit(link), block(link), scripts(link)) }
     /** The first request of a new page. What is blocked from now on belongs to it. */ fun begun(p: Page, link: String) { p.asked = link; clear(p) }
     fun progress(p: Page, part: Int) { p.part = part }
     fun named(p: Page, name: String) { if (p.kept != null) return; p.name = if (name == p.link || name.startsWith("http")) "" else name; p.mark?.let { m -> if (p.name.isNotEmpty()) { val new = m.copy(name = p.name); visits = visits.map { if (it === m) new else it }; p.mark = new; keep("visits", Mark.write(visits)) } }; write() }
@@ -91,6 +93,15 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     fun finished(p: Page, link: String) { p.part = 100; if (p.trouble != null || p.kept != null || !link.startsWith("http")) return; p.wanted = ""; p.link = link; visit(p); write() }
     fun broken(p: Page, why: Trouble) { p.part = 100; p.trouble = if (p.wanted.isNotEmpty() && why != Trouble.Offline) Trouble.Plain else why }
     fun blocked(p: Page, kind: Kind, n: Int = 1) { p.blocked = p.blocked + (kind to (p.blocked[kind] ?: 0) + n); if (hidden || kind == Kind.Cookies) return; count = count.add(today(), n); if (++waiting >= 20) store() }
+    // Languages
+    /** The engine found out in which language the page is. */
+    fun tongue(p: Page, code: String, known: Boolean) { val c = code.substringBefore('-').lowercase(); if (c == p.tongue || p.kept != null) return; p.tongue = c; val to = speaks; if (c.isEmpty() || c == to || !known || p.spoken != Spoken.No) return; if (c in options.always) translate(p, c, to, true) else if (options.offer && c !in options.never) p.offer = true }
+    /** The language of the person, as far as it can be translated. */ val speaks get() = options.tongue.ifEmpty { java.util.Locale.getDefault().language }
+    fun translate(p: Page, from: String, to: String, alone: Boolean = false) { val f = p.frame ?: return; if (from == to) return; p.offer = false; p.spoken = Spoken.Soon; f.translate(from, to, alone) { wrong -> if (p.spoken == Spoken.Soon) p.spoken = if (wrong == null) Spoken.Yes else Spoken.No; if (wrong == "") p.offer = true else if (wrong != null) say(wrong) } }
+    fun original(p: Page) { p.spoken = Spoken.No; p.frame?.original() }
+    fun always(code: String, on: Boolean) = set { it.copy(always = if (on) it.always + code else it.always - code, never = it.never - code) }
+    fun never(code: String) { page.offer = false; set { it.copy(never = it.never + code, always = it.always - code) } }
+
     fun answered(p: Page) { if (!p.answered) { p.answered = true; blocked(p, Kind.Cookies) } }
     /** Numbers are written now and then, not for each request. */
     fun store() { write(); waiting = 0; keep("count", count.write()) }
@@ -100,13 +111,16 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     // Sites and what they may
     fun set(change: (Options) -> Options) { options = change(options); if (hidden) own("secret", options.write()) else keep("options", options.write()); for (p in pages) p.frame?.set(fit(p.link), block(p.link), scripts(p.link)) }
     private fun host(link: String) = Address.site(Address.host(link))
-    /** Off for one site means everything off. */ private fun fit(link: String) = if (host(link) in rules.open) options.copy(cookies = false) else options
+    /** Off for one site means everything off. */ private fun fit(link: String): Options { val o = options.copy(size = here(link).size ?: options.size); return if (host(link) in rules.open) o.copy(cookies = false) else o }
+    /** What this site may do. */ fun here(link: String) = rules.here[host(link)] ?: Here()
+    fun here(link: String, change: (Here) -> Here) { val h = host(link); if (h.isEmpty()) return; val new = change(here(link)); rules = rules.copy(here = if (new == Here()) rules.here - h else rules.here + (h to new)); keep("rules", rules.write()); for (p in pages) if (host(p.link) == h) { p.frame?.set(fit(p.link), block(p.link), scripts(p.link)); if (new.computer != p.frame?.wide) p.frame?.reload() } }
+    /** The page as a computer sees it. */ fun wide(p: Page, link: String = p.link) = p.computer || here(link).computer
     /** Cookie questions are answered here. */ fun asks(link: String) = fit(link).cookies
     fun block(link: String) = if (host(link) in rules.open) Block.Off else options.block; fun scripts(link: String) = host(link) !in rules.still
     fun blockHere(on: Boolean) = rule { it.copy(open = if (on) it.open - host(page.link) else it.open + host(page.link)) }; fun scriptsHere(on: Boolean) = rule { it.copy(still = if (on) it.still - host(page.link) else it.still + host(page.link)) }
     private fun rule(change: (Rules) -> Rules) { rules = change(rules); keep("rules", rules.write()); val p = page; p.frame?.set(fit(p.link), block(p.link), scripts(p.link)); clear(p); p.frame?.reload() }
     /** Takes a site out of what is remembered. The cookies are the job of the phone. */
-    fun forgetSite(link: String) { val h = host(link); closed(closed.filter { host(it.link) != h }); visits = visits.filter { host(it.link) != h }; rules = Rules(rules.open - h, rules.still - h, rules.plain - h); keep("visits", Mark.write(visits)); keep("rules", rules.write()) }
+    fun forgetSite(link: String) { val h = host(link); closed(closed.filter { host(it.link) != h }); visits = visits.filter { host(it.link) != h }; rules = Rules(rules.open - h, rules.still - h, rules.plain - h, rules.here - h); keep("visits", Mark.write(visits)); keep("rules", rules.write()) }
     /** Forgets what is younger than [since]. */
     fun forget(since: Long) { closed(closed.filter { it.at < since }); visits = visits.filter { it.at < since }; searches = searches.filter { it.at < since }; keep("visits", Mark.write(visits)); keep("searches", Mark.write(searches)) }
     fun forgetVisit(m: Mark) { val was = visits; visits = visits - m; keep("visits", Mark.write(visits)); say("Forgotten") { visits = was; keep("visits", Mark.write(visits)) } }
