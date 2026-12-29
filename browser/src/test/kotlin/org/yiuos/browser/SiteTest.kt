@@ -24,4 +24,5 @@ class SiteTest {
     @Test fun whoVouches() { assertEquals("Let's Encrypt", voucher("CN=R11,O=Let's Encrypt,C=US")); assertEquals("DigiCert Inc", voucher("CN=X\\, O\\=no,OU=www,O=DigiCert Inc,C=US")); assertEquals("A, B", voucher("O=A\\, B,C=US")); assertEquals("", voucher("CN=self")) }
     @Test fun languagesHaveEnglishNames() { assertEquals("Greek", Tongue.name("el")); assertEquals("German", Tongue.name("de")) }
     @Test fun nothingIsFetchedByItselfOnAPaidLine() { val m = model(); m.always("de", true); m.visit("https://b.de/"); (m.page.frame as FakeFrame).wrong = ""; m.tongue(m.page, "de", true); assertTrue(m.page.offer); assertEquals(Spoken.No, m.page.spoken); assertTrue(m.said == null) }
+    @Test fun aRoughPlaceIsEnough() { val fine = "android.permission.ACCESS_FINE_LOCATION"; val rough = "android.permission.ACCESS_COARSE_LOCATION"; assertTrue(enough(listOf(rough, fine)) { it == rough }); assertFalse(enough(listOf(rough, fine)) { false }); assertFalse(enough(listOf("android.permission.CAMERA", "android.permission.RECORD_AUDIO")) { it.endsWith("CAMERA") }); assertFalse(enough(listOf("android.permission.CAMERA", rough)) { it == rough }) }
 }

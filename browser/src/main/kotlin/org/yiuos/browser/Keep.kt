@@ -73,3 +73,6 @@ data class Article(val name: String, val by: String, val link: String, val piece
     fun write() = JSONObject().put("name", name).put("by", by).put("link", link).put("pieces", JSONArray(pieces.map { JSONArray(listOf("${it.kind}", it.text)) })).toString()
     companion object { /** [text] comes out of a page, so nothing in it is trusted. */ fun read(text: String?, link: String = ""): Article? { val o = obj(text ?: return null); val a = o.optJSONArray("pieces") ?: return null; val all = (0 until minOf(a.length(), 4000)).mapNotNull { a.optJSONArray(it) }.mapNotNull { p -> val t = p.optString(1).trim(); val k = p.optString(0).firstOrNull() ?: 'p'; if (t.isEmpty()) null else Piece(if (k in "phqlc") k else 'p', t.take(20_000)) }; if (all.isEmpty()) return null; return Article(o.optString("name").trim().take(300).ifEmpty { Address.shown(link) }, o.optString("by").trim().take(200), link.ifEmpty { o.optString("link") }, all) } }
 }
+
+/** Whether Android gave what a page needs. For the place, the rough one is enough. */
+internal fun enough(asked: Collection<String>, given: (String) -> Boolean) = asked.all(given) || asked.isNotEmpty() && asked.all { it.endsWith("_LOCATION") } && asked.any(given)

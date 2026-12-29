@@ -52,6 +52,8 @@ The sites you open, and nothing of ours or of Google. The engine's reports, test
 
 Passwords, and your name and address for forms, stay on the phone. They are locked with a key that only the phone holds and are never sent anywhere. The web engine sees a password only after you chose to fill it in, and private pages never save one.
 
+If you choose Quad9, Mullvad or a service of your own under "Hide the names of sites from my provider", that service is asked for the address of each site. Without a choice, your internet provider does it, as always.
+
 What an extension itself contacts is up to its maker. Browser shows its rights before it is added, and never lets it send reports about use.
 
 The built-in helper in `browser/src/main/assets/guard` blocks requests, says no to cookie questions and finds the text of an article. It talks only to the app. Raise the version in its `manifest.json` after each change, or phones keep the old one.
