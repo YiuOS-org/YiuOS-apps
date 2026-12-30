@@ -78,3 +78,13 @@ class LookJob : JobService() {
     override fun onStartJob(job: JobParameters): Boolean { if (!app.allowed()) return false; app.quiet = true; app.scope.launch { app.model.look().join(); app.quiet = false; jobFinished(job, false) }; return true }
     override fun onStopJob(job: JobParameters): Boolean { app.quiet = false; app.model.pause(); return true }
 }
+
+/** Tells Contacts how many photos show someone: "person" and the path of the link to the contact. */
+class GalleryDoor : org.yiuos.shared.Door() {
+    override fun tell(question: String): List<String> {
+        val asked = question.removePrefix("person/").split('/'); if (!question.startsWith("person/contacts/lookup/") || asked.size < 4) return emptyList()
+        // The number of a contact can change, its key can too, but not both at once.
+        val id = try { val all = org.json.JSONObject(File(context!!.filesDir, "people.json").readText()).getJSONArray("people"); List(all.length()) { all.getJSONObject(it) }.find { one -> val link = Uri.parse(one.getString("link")).pathSegments; link.size > 3 && (link[2] == asked[2] || link[3] == asked[3]) }?.getLong("id") } catch (_: java.io.IOException) { null } catch (_: org.json.JSONException) { null } ?: return emptyList()
+        return Index(context!!, "photos.db").use { listOf("$id", "${it.photosOf(id)}") }
+    }
+}

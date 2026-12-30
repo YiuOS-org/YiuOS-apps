@@ -10,7 +10,8 @@ The apps that come with [YiuOS](https://github.com/YiuOS-org/YiuOS). They also r
 | `calculator` | Sums, units, bills and a history. It asks for no permission at all |
 | `clock` | Alarms, sleep, world clock, stopwatch and timers. It uses the internet only for the weather, and only after you say yes |
 | `calendar` | Events, to-dos and birthdays, holidays worked out on the phone. It uses the internet only for calendars on your own server or at an address, if you add one |
-| `phone` | Calls, contacts and blocked callers. It has no internet permission |
+| `contacts` | People, groups, birthdays, name days and who to call again. It keeps contacts that no other app can read, puts doubles together and says which apps read your contacts. It has no internet permission |
+| `phone` | Calls and blocked callers, and contacts if the app Contacts is not there. It has no internet permission |
 | `messages` | Texts and picture messages, codes, and a warning about links that are not what they say. It has no internet permission |
 | `recorder` | Records, marks, cuts and shares. Writes down what is said and reads texts aloud, all on the phone. It has no internet permission |
 | `files` | Finds, moves, zips, signs and locks files, looks inside documents, and frees space. It has no internet permission |

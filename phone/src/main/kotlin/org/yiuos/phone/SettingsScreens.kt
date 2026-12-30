@@ -1,5 +1,6 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Cards
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween

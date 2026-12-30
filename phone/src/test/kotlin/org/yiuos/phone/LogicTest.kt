@@ -1,5 +1,10 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Line
+import org.yiuos.shared.Person
+import org.yiuos.shared.Cards
+import org.yiuos.shared.twice
+import org.yiuos.shared.Qr
 import org.yiuos.shared.Keys
 import org.yiuos.shared.Numbers
 import org.junit.Assert.assertEquals
@@ -53,7 +58,7 @@ class LogicTest {
     }
 
     @Test fun writesAndReadsContactFiles() {
-        val people = listOf(Person(name = "Ελένη, Παπά; του Γιώργου \\ και μια πολύ μεγάλη λέξη στο τέλος 🎂", numbers = listOf(Line("+306955550146"), Line("2155550104", "Work")), mails = listOf(Line("e@example.com", "Home")), address = "Aegean 12, Athens", birthday = "--06-03", nameDay = "--05-21", site = "https://example.com/a?b=1", note = "Nuts\nand; more", group = "Friends", star = true), Person(name = "Dad", birthday = "1960-02-29"))
+        val people = listOf(Person(name = "Ελένη, Παπά; του Γιώργου \\ και μια πολύ μεγάλη λέξη στο τέλος 🎂", numbers = listOf(Line("+306955550146"), Line("2155550104", "Work")), mails = listOf(Line("e@example.com", "Home")), address = "Aegean 12, Athens", birthday = "--06-03", nameDay = "--05-21", site = "https://example.com/a?b=1", note = "Nuts\nand; more", groups = listOf("Friends"), star = true), Person(name = "Dad", birthday = "1960-02-29"))
         val file = Cards.write(people); assertEquals(people, Cards.read(file)); assertTrue(file.split("\r\n").all { it.toByteArray().size <= 75 })
         val old = Cards.read("BEGIN:VCARD\nVERSION:2.1\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:;=CE=95=CE=\n=BB;;;\nTEL;CELL:69 5555 0146\nitem1.TEL;type=WORK;type=pref:21-5555\nBDAY:19900603\nEND:VCARD\nBEGIN:VCARD\nEND:VCARD\nTEL:1\n")
         assertEquals(1, old.size); assertEquals("Ελ", old[0].name); assertEquals(listOf(Line("6955550146"), Line("215555", "Work")), old[0].numbers); assertEquals("1990-06-03", old[0].birthday); assertEquals("", Cards.day("1990-02-30"))

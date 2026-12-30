@@ -100,4 +100,12 @@ class MakeTest {
     /** A long video takes minutes. Nobody should find half of it in the album. */
     @Test fun showsNothingBeforeItIsReady() { val model = phone.model().apply { look() }; val target = File(phone.root, "Pictures/Gallery/New.jpg"); var early = true; var half = ""; model.make("Making", "Pictures/Gallery", "New.jpg", "Ready") { to, _ -> File(to).writeText("||||1|"); early = target.exists(); half = to }; assertFalse(early); assertTrue(File(half).name.startsWith(".") && half.endsWith(".jpg")); assertTrue(target.exists()); assertEquals(1, target.parentFile!!.list()!!.size) }
     @Test fun leavesNothingHalfDone() { val model = phone.model().apply { look() }; model.make("Making", "Pictures/Gallery", "New.jpg", "Ready") { to, _ -> File(to).writeText("half"); throw java.io.IOException("This video cannot be read.") }; assertEquals("This video cannot be read.", phone.said.last()); assertFalse(File(phone.root, "Pictures/Gallery/New.jpg").exists()); assertNull(model.task) }
+
+    @Test fun tellsContactsHowManyPhotos() {
+        val app: Application = ApplicationProvider.getApplicationContext(); org.robolectric.Robolectric.buildContentProvider(GalleryDoor::class.java).create(org.yiuos.shared.Doors.GALLERY); fun ask(path: String) = org.yiuos.shared.Doors.ask(app, org.yiuos.shared.Doors.GALLERY, path)
+        assertEquals(emptyList<String>(), ask("person/contacts/lookup/0r1-ABC/7"))
+        File(app.filesDir, "people.json").writeText("""{"people":[{"id":3,"name":"Anna","link":"content://com.android.contacts/contacts/lookup/0r1-ABC/7","hidden":false}]}""")
+        Index(app, "photos.db").use { index -> listOf("a", "a", "b").forEachIndexed { at, photo -> index.put(Face(photo, Box(0f, 0f, 1f, 1f), FloatArray(4), at + 1L, 3)) }; index.put(Face("c", Box(0f, 0f, 1f, 1f), FloatArray(4), 9, 4)) }
+        assertEquals(listOf("3", "2"), ask("person/contacts/lookup/0r1-ABC/7")); assertEquals("the number changed", listOf("3", "2"), ask("person/contacts/lookup/0r1-ABC/8")); assertEquals(emptyList<String>(), ask("person/contacts/lookup/0r1-ZZZ/9")); assertEquals(emptyList<String>(), ask("people"))
+    }
 }

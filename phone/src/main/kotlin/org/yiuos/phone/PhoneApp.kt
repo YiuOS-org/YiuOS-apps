@@ -1,5 +1,8 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Doors
+import org.yiuos.shared.Told
+import android.content.ComponentName
 import org.yiuos.shared.Numbers
 import android.Manifest
 import android.app.AlarmManager
@@ -72,17 +75,23 @@ class PhoneApp : Application() {
         fun channel(id: String, name: String, much: Int, silent: Boolean = false) = messages.createNotificationChannel(NotificationChannel(id, name, much).apply { if (silent) { setSound(null, null); enableVibration(false) }; lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
         // Android itself rings, so the message of a call makes no sound of its own.
         channel(RINGS, "Someone calls", NotificationManager.IMPORTANCE_HIGH, true); channel(NOW, "During a call", NotificationManager.IMPORTANCE_LOW); channel(MISSED, "Missed calls", NotificationManager.IMPORTANCE_DEFAULT); channel(REMIND, "Reminders to call", NotificationManager.IMPORTANCE_HIGH); channel(HELP, "Emergency card", NotificationManager.IMPORTANCE_LOW)
-        model; ready = true; changed()
+        model; ready = true; changed(); doors()
         val watch = object : ContentObserver(Handler(Looper.getMainLooper())) { override fun onChange(self: Boolean) = freshen(400) }
         try { contentResolver.registerContentObserver(ContactsContract.Contacts.CONTENT_URI, true, watch); contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, watch) } catch (_: SecurityException) { }
-        freshen()
+        Doors.watch(this, Doors.CONTACTS, watch); freshen()
     }
     /** Reads contacts and calls again, once for many changes. */
+    var contactsHere: () -> Boolean = { Doors.here(this, Doors.CONTACTS) }
+    /** The app Contacts opens people, cards and new contacts. Without it, Phone does. */
+    fun doors() {
+        val door = ComponentName(this, "org.yiuos.phone.PeopleDoor"); val now = packageManager.getComponentEnabledSetting(door); val off = contactsHere(); val disabled = now == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        if (off != disabled) packageManager.setComponentEnabledSetting(door, if (off) PackageManager.COMPONENT_ENABLED_STATE_DISABLED else PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+    }
     fun freshen(after: Long = 0) { if (after > 0 && reading?.isActive == true) return; reading = scope.launch { delay(after); model.load().join(); share() } }
     /** Waits until contacts are read, but never keeps a caller waiting for long. */
     suspend fun ready() { withTimeoutOrNull(2500) { while (!model.ready) delay(40) } }
 
-    suspend fun verdict(number: String): Verdict { val known = number.isNotEmpty() && withContext(Dispatchers.IO) { model.who(number) != null || (book == null && real.knows(number)) }; return Guard.decide(number, known, model.state.rules, model.sellers, model.code) }
+    suspend fun verdict(number: String): Verdict { val known = number.isNotEmpty() && withContext(Dispatchers.IO) { model.who(number) != null || (book == null && (real.knows(number) || Told.people(this@PhoneApp).any { one -> one.numbers.any { Numbers.same(it.text, number, model.code) } })) }; return Guard.decide(number, known, model.state.rules, model.sellers, model.code) }
 
     private fun changed() { if (!ready) return; plan(); tellHelp(); if (system) powerButton(); scope.launch { share() } }
     private fun powerButton() { try { val want = if (model.state.options.power) 2 else 1; if (Settings.Secure.getInt(contentResolver, "incall_power_button_behavior", 1) != want) Settings.Secure.putInt(contentResolver, "incall_power_button_behavior", want) } catch (_: SecurityException) { } }

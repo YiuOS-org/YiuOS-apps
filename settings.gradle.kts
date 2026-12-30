@@ -8,4 +8,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "YiuOS-apps"
-include(":shared", ":store", ":home", ":notes", ":calculator", ":clock", ":calendar", ":phone", ":messages", ":recorder", ":files", ":gallery", ":camera", ":music", ":browser", ":weather")
+include(":shared", ":store", ":home", ":notes", ":calculator", ":clock", ":calendar", ":phone", ":messages", ":recorder", ":files", ":gallery", ":camera", ":music", ":browser", ":weather", ":contacts")

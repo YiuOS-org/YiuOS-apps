@@ -1,5 +1,9 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Line
+import org.yiuos.shared.Person
+import org.yiuos.shared.Cards
+import org.yiuos.shared.Qr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -52,7 +56,7 @@ fun PersonScreen(person: Person) {
     fun one(all: List<Line>, what: String, use: (String) -> Unit) { if (all.size == 1) use(all[0].text) else if (all.isNotEmpty()) pick = what }
     Box(Modifier.fillMaxSize()) {
         ScrollPage("Contacts", stage.back, end = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { RoundButton(Symbols.Star, if (person.star) "Take out of favourites" else "Add to favourites", if (person.star) Yiu.colors.accent else Yiu.colors.control, if (person.star) Color.White else Yiu.colors.ink) { model.save(person.copy(star = !person.star)) }; RoundButton(Symbols.Edit, "Change") { stage.go("edit ${person.key}") } } }, bottom = 40.dp) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Face(person, 104.dp); Label(person.shown, Yiu.text(32, 38, 500, (-.8).sp), modifier = Modifier.padding(top = 10.dp).semantics { heading() }, align = TextAlign.Center, lines = 3); if (person.group.isNotEmpty()) Label(person.group, Yiu.body, Yiu.colors.muted) }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Face(person, 104.dp); Label(person.shown, Yiu.text(32, 38, 500, (-.8).sp), modifier = Modifier.padding(top = 10.dp).semantics { heading() }, align = TextAlign.Center, lines = 3); if (person.groups.isNotEmpty()) Label(person.groups.joinToString(", "), Yiu.body, Yiu.colors.muted) }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
                 if (person.numbers.isNotEmpty()) { Big(Symbols.Phone, "Call", true) { one(person.numbers, "call", stage.call) }; Big(Symbols.Message, "Message") { one(person.numbers, "write") { out.write(it) } } }
                 if (person.mails.isNotEmpty()) Big(Symbols.Mail, "Email") { one(person.mails, "mail", out::mail) }
@@ -108,15 +112,6 @@ private fun unpack(text: String): Person { val json = JSONObject(text); val rest
     return (Cards.read(json.getString("text")).firstOrNull() ?: Person()).copy(id = rest.getLong(0), key = rest.getString(1), photo = rest.getString(2), tone = rest.getString(3), store = rest.getString(4), name = rest.getString(5), birthday = rest.getString(6), nameDay = rest.getString(7), numbers = lines("numbers"), mails = lines("mails")) }
 private val PersonSaver = androidx.compose.runtime.saveable.Saver<Person, String>({ pack(it) }, { unpack(it) })
 
-@Composable
-private fun Write(name: String, value: String, kind: KeyboardType = KeyboardType.Text, last: Boolean = false, lines: Int = 1, change: (String) -> Unit) = Column(Modifier.fillMaxWidth().rowLine(last).padding(vertical = 8.dp)) {
-    Label(name, Yiu.second, Yiu.colors.muted, Modifier.clearAndSetSemantics { })
-    BasicTextField(value, { change(it.take(2000)) }, Modifier.fillMaxWidth().semantics { contentDescription = name }, textStyle = Yiu.text(18, 24).copy(color = Yiu.colors.ink), singleLine = lines == 1, cursorBrush = SolidColor(Yiu.colors.accentInk), keyboardOptions = KeyboardOptions(if (kind == KeyboardType.Text) KeyboardCapitalization.Words else KeyboardCapitalization.None, kind == KeyboardType.Text, kind), decorationBox = { field -> Box(Modifier.heightIn(min = 40.dp), Alignment.CenterStart) { field() } })
-}
-/** Buttons that stay at the bottom while the page scrolls under them. */
-@Composable
-fun BoxScope.Bottom(save: String, cancel: () -> Unit, done: () -> Unit) = Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, .34f to Yiu.colors.background)).imePadding().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 26.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) { WideButton("Cancel", Modifier.weight(1f), main = false, onClick = cancel); WideButton(save, Modifier.weight(1.5f), onClick = done) }
-
 /** Changes [old], or makes a new contact with [number]. A name and an email can follow in new lines. */
 @Composable
 fun EditScreen(old: Person?, number: String) {
@@ -147,8 +142,8 @@ fun EditScreen(old: Person?, number: String) {
             }
             if (old == null && stores.size > 1) YiuCard(Modifier.padding(top = 10.dp)) { Choices("Save in", if (person.store.startsWith("SIM ")) "A SIM card keeps only the name and one number" else "", stores.map { it.second to it.first }, person.store, true) { person = person.copy(store = it) } }
             if (!person.store.startsWith("SIM ")) {
-                val groups = remember(model.people) { (listOf("Family", "Friends", "Work") + model.people.map { it.group }).filter { it.isNotBlank() }.distinct() }
-                YiuCard(Modifier.padding(top = 10.dp)) { Choices("Group", "", listOf("None" to "") + groups.map { it to it }, person.group, true) { person = person.copy(group = it) } }
+                val groups = remember(model.people) { (listOf("Family", "Friends", "Work") + model.people.flatMap { it.groups }).filter { it.isNotBlank() }.distinct() }
+                YiuCard(Modifier.padding(top = 10.dp)) { Choices("Group", "", listOf("None" to "") + groups.map { it to it }, person.group, true) { person = person.copy(groups = listOf(it).filter(String::isNotEmpty) + person.groups.drop(1).filter { other -> it.isNotEmpty() && other != it }) } }
                 YiuCard(Modifier.padding(top = 10.dp)) {
                     if (!more) LinkRow("More", "Email, address, birthday, name day, website, note", symbol = Symbols.Expand, last = true) { more = true }
                     else {
@@ -162,34 +157,19 @@ fun EditScreen(old: Person?, number: String) {
                 }
             }
         }
-        Bottom("Save", ::close, ::save)
+        SaveBar("Save", ::close, ::save)
         Sheets(if (leave) Unit else null, { leave = false }) { SheetTitle("Leave without saving?"); WideButton("Save", Modifier.padding(top = 6.dp)) { leave = false; save() }; WideButton("Leave", Modifier.padding(top = 8.dp), main = false) { leave = false; stage.back() } }
         Sheets(kind, { kind = null }) { (_, at) -> SheetTitle("This number is"); for (name in listOf("Mobile", "Home", "Work", "Other")) PickRow(name, person.numbers.getOrNull(at)?.kind == name) { person = person.copy(numbers = person.numbers.mapIndexed { i, line -> if (i == at) line.copy(kind = name) else line }); kind = null }; MenuRow(Symbols.Delete, "Take this number away", true, Yiu.colors.danger) { person = person.copy(numbers = person.numbers.filterIndexed { i, _ -> i != at }); kind = null } }
         Sheets(day, { day = null }) { what -> DaySheet(what, if (what == "Birthday") person.birthday else person.nameDay, what == "Birthday", model.now()) { new -> person = if (what == "Birthday") person.copy(birthday = new) else person.copy(nameDay = new); day = null } }
     }
 }
 @Composable
-private fun DaySheet(title: String, now: String, years: Boolean, today: ZonedDateTime, done: (String) -> Unit) {
-    val start = Cards.day(now); var month by remember { mutableIntStateOf(start.takeIf { it.isNotEmpty() }?.takeLast(5)?.take(2)?.toInt() ?: today.monthValue) }; var date by remember { mutableIntStateOf(start.takeIf { it.isNotEmpty() }?.takeLast(2)?.toInt() ?: today.dayOfMonth) }
-    var known by remember { mutableStateOf(years && start.isNotEmpty() && !start.startsWith("--")) }; var year by remember { mutableIntStateOf(if (known) start.take(4).toInt() else today.year - 30) }
-    val most = if (known) java.time.YearMonth.of(year, month).lengthOfMonth() else java.time.Month.of(month).maxLength()
-    SheetTitle(title)
-    Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
-        Wheel("Day", date - 1, most, 28, 64.dp, { "${it + 1}" }) { date = it + 1 }; Wheel("Month", month - 1, 12, 28, 100.dp, { java.time.Month.of(it + 1).getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH) }) { month = it + 1 }
-        if (known) Wheel("Year", year - 1900, today.year - 1899, 28, 96.dp, { "${it + 1900}" }) { year = it + 1900 }
-    }
-    if (years) SwitchRow("With the year", "", known, true) { known = it }
-    WideButton("Set", Modifier.padding(top = 10.dp)) { val d = minOf(date, most); done(if (known) "%04d-%02d-%02d".format(year, month, d) else "--%02d-%02d".format(month, d)) }
-    if (start.isNotEmpty()) WideButton("Take away", Modifier.padding(top = 8.dp), main = false) { done("") }
-}
-
-@Composable
 fun MyCardScreen() {
     val stage = LocalStage.current; val model = stage.model; var me by rememberSaveable(stateSaver = PersonSaver) { mutableStateOf(model.state.me.let { if (it.numbers.isEmpty()) it.copy(numbers = listOf(Line(""))) else it }) }
     val code = remember(me) { val real = me.copy(numbers = me.numbers.filter { Numbers.clean(it.text).isNotEmpty() }, mails = me.mails.filter { it.text.isNotBlank() }); if (real.numbers.isEmpty() && real.mails.isEmpty()) null else Qr.make(Cards.write(listOf(real), true)) }
     fun change(new: Person) { me = new; model.me(new.copy(numbers = new.numbers.filter { Numbers.clean(it.text).isNotEmpty() }, mails = new.mails.filter { it.text.isNotBlank() })) }
     ScrollPage("Contacts", stage.back, "My card", bottom = 40.dp) {
-        if (code != null) { Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f).clip(CardShape).background(Color.White).padding(22.dp).semantics { contentDescription = "QR code of your card" }) { Canvas(Modifier.fillMaxSize()) { val side = kotlin.math.floor(size.width / code.size); val gap = (size.width - side * code.size) / 2; for (y in code.indices) for (x in code.indices) if (code[y][x]) drawRect(Color(0xFF17181D), Offset(gap + x * side, gap + y * side), Size(side, side)) } }
+        if (code != null) { QrPicture(code, Modifier.align(Alignment.CenterHorizontally))
             Label("Someone points a camera at it to save your number.", Yiu.second, Yiu.colors.muted, Modifier.fillMaxWidth().padding(vertical = 10.dp), align = TextAlign.Center) }
         else Label("Write your number to get a QR code that others can save.", Yiu.body, Yiu.colors.muted, Modifier.padding(start = 6.dp, end = 6.dp, bottom = 10.dp))
         YiuCard { Write("Name", me.name) { change(me.copy(name = it)) }; Write("Mobile", me.numbers.firstOrNull()?.text.orEmpty(), KeyboardType.Phone) { change(me.copy(numbers = listOf(Line(it)))) }; Write("Email", me.mails.firstOrNull()?.text.orEmpty(), KeyboardType.Email, true) { change(me.copy(mails = listOf(Line(it, "Home")))) } }

@@ -1,5 +1,7 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Person
+import org.yiuos.shared.Cards
 import org.yiuos.shared.Numbers
 import android.Manifest
 import android.app.Activity
@@ -93,7 +95,7 @@ abstract class Window : ComponentActivity(), Outside {
     }
     override fun shareCard(person: Person) {
         val folder = File(cacheDir, "share").apply { deleteRecursively(); mkdirs() }; val file = File(folder, person.shown.filter { it.isLetterOrDigit() || it == ' ' }.trim().take(40).ifEmpty { "Contact" } + ".vcf")
-        try { file.writeText(Cards.write(listOf(person))) } catch (_: IOException) { say("There is no space for this file"); return }
+        try { file.writeText(Cards.write(listOf(person.copy(note = "", groups = emptyList(), family = emptyList(), star = false, tone = "", photo = "")))) } catch (_: IOException) { say("There is no space for this file"); return }
         val link = FileProvider.getUriForFile(this, "$packageName.files", file)
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/x-vcard").putExtra(Intent.EXTRA_STREAM, link).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(null, link) }, null))
     }
@@ -116,6 +118,7 @@ abstract class Window : ComponentActivity(), Outside {
     }
     override fun onStop() { super.onStop(); beeper?.release(); beeper = null; app.scope.launch { model.flush() } }
     override fun say(text: String) = app.say(text)
+    override fun contacts(place: String) = app.contactsHere() && app.start(Intent(Intent.ACTION_VIEW, Uri.fromParts("yiucontacts", place, null)).setPackage("org.yiuos.contacts"), null)
     override suspend fun picture(link: String): ImageBitmap? = app.picture(link)
 }
 
@@ -127,7 +130,7 @@ class PhoneActivity : Window() {
         setContent { YiuTheme { PhoneScreens(model, this, asked) } }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
-    override fun onStart() { super.onStart(); app.freshen() }
+    override fun onStart() { super.onStart(); app.doors(); app.freshen() }
     override fun onResume() { super.onResume(); app.seen() }
 
     // What other apps ask for

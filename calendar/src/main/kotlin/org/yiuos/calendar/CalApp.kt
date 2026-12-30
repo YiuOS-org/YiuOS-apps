@@ -1,5 +1,6 @@
 package org.yiuos.calendar
 
+import org.yiuos.shared.Told
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
@@ -197,7 +198,7 @@ object People {
             context.contentResolver.query(ContactsContract.Data.CONTENT_URI, arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.CommonDataKinds.Event.START_DATE), "${ContactsContract.Data.MIMETYPE} = ? AND ${ContactsContract.CommonDataKinds.Event.TYPE} = $event", arrayOf(ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE), null)
                 ?.use { while (it.moveToNext()) day(it.getString(1).orEmpty())?.let { day -> days[it.getLong(0)] = day } }
         } catch (_: SecurityException) { return emptyList() }
-        return names.map { (id, name) -> Contact(name, days[id]?.first, days[id]?.second) }
+        return names.map { (id, name) -> Contact(name, days[id]?.first, days[id]?.second) } + Told.people(context).filter { it.name.isNotEmpty() }.map { one -> val day = day(one.birthday); Contact(one.name, day?.first, day?.second) }
     }
     /** "1990-12-14", "19901214", or without a year "--12-14". */
     fun day(text: String): Pair<MonthDay, Int?>? {

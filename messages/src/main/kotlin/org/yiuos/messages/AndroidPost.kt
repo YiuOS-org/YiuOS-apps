@@ -1,5 +1,6 @@
 package org.yiuos.messages
 
+import org.yiuos.shared.Told
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -126,7 +127,7 @@ class AndroidPost(private val context: Context, private val slot: (Int) -> Int) 
 
     // People
 
-    override fun people(): List<Friend> = ask(Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_THUMBNAIL_URI, Phone.LOOKUP_KEY)) { Friend(it.getString(0).orEmpty(), it.getString(1).orEmpty(), it.getString(2).orEmpty(), it.getString(3).orEmpty()) }.filter { it.name.isNotBlank() && it.number.isNotBlank() }.distinctBy { it.key + it.number.filter(Char::isDigit) }.sortedBy { plain(it.name) }
+    override fun people(): List<Friend> = ask(Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_THUMBNAIL_URI, Phone.LOOKUP_KEY)) { Friend(it.getString(0).orEmpty(), it.getString(1).orEmpty(), it.getString(2).orEmpty(), it.getString(3).orEmpty()) }.plus(Told.people(context).flatMap { one -> one.numbers.map { Friend(one.shown, it.text, one.photo, one.key) } }).filter { it.name.isNotBlank() && it.number.isNotBlank() }.distinctBy { it.key + it.number.filter(Char::isDigit) }.sortedBy { plain(it.name) }
     override fun blocked(): List<String> = ask(BlockedNumberContract.BlockedNumbers.CONTENT_URI, arrayOf(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER)) { it.getString(0).orEmpty() }.filter { it.isNotEmpty() }
     override fun block(number: String, on: Boolean) { try { val values = ContentValues().apply { put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number) }; if (on) home.insert(BlockedNumberContract.BlockedNumbers.CONTENT_URI, values) else home.delete(BlockedNumberContract.BlockedNumbers.CONTENT_URI, "${BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ?", arrayOf(number)) } catch (_: RuntimeException) { } }
 

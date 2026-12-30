@@ -53,6 +53,11 @@ class PhoneTest {
         assertEquals("android.permission.BIND_INCALL_SERVICE", service.permission); assertTrue(service.metaData.getBoolean("android.telecom.IN_CALL_SERVICE_UI"))
     }
 
+    @Test fun leavesPeopleToContacts() {
+        fun door() = app.packageManager.getComponentEnabledSetting(android.content.ComponentName(app, "org.yiuos.phone.PeopleDoor"))
+        app.doors(); assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, door()); app.contactsHere = { true }; app.doors(); assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, door()); app.contactsHere = { false }; app.doors(); assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, door())
+    }
+
     @Test @Config(sdk = [29, 36]) fun tellsMissedCalls() {
         app.tellMissed(1, "6955550112"); assertEquals(listOf("69 5555 0112: Missed call"), words()); assertEquals(listOf("Call back", "Message", "In an hour"), buttons())
         val public = messages.activeNotifications[0].notification.publicVersion; assertEquals("Missed call", "${public.extras.getCharSequence(Notification.EXTRA_TITLE)}")

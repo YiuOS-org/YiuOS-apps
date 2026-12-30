@@ -1,5 +1,7 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Line
+import org.yiuos.shared.Person
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -17,6 +19,7 @@ class PaperBook(start: List<Person> = emptyList(), var calls: List<Call> = empty
     var people = start.mapIndexed { at, person -> person.copy(id = at + 1L, key = "k${at + 1}") }; var works = true; val pictures = HashMap<String, ByteArray>()
     override fun people() = people
     override fun calls() = calls
+    var told = Given(); override fun given() = told
     override fun save(person: Person, old: Person?, picture: ByteArray?): Boolean { if (!works) return false; val id = old?.id ?: ((people.maxOfOrNull { it.id } ?: 0) + 1); val new = person.copy(id = id, key = "k$id"); if (picture != null) pictures[new.key] = picture; people = people.filterNot { it.id == id } + new; return true }
     override fun remove(people: List<Person>): Boolean { this.people = this.people.filterNot { one -> people.any { it.id == one.id } }; return works }
     override fun join(people: List<Person>): Boolean { val first = people[0]; this.people = this.people.filterNot { one -> people.any { it.id == one.id } } + first.copy(numbers = people.flatMap { it.numbers }.distinct()); return works }
@@ -25,6 +28,8 @@ class PaperBook(start: List<Person> = emptyList(), var calls: List<Call> = empty
 
 @RunWith(RobolectricTestRunner::class)
 class ModelTest {
+    @Test fun listensToContacts() { val model = model(); val dad = model.people.first { it.name == "Dad" }; book.told = Given(setOf(dad.key), listOf(dad.key, "gone")); model.load(); assertTrue(model.loud("6955550112")); assertFalse(model.loud("6955550127")); assertEquals(listOf("Dad"), model.front.map { it.name }) }
+    @Test fun leavesPrivatePeopleApart() { val model = model(); book.people = book.people + one("Dad", "2100000000").copy(id = -7, key = "own1", store = "YiuOS"); model.load(); assertTrue(model.doubles().isEmpty()); assertEquals("Dad", model.name("2100000000")) }
     private var now = ZonedDateTime.parse("2026-12-26T09:41+02:00[Europe/Athens]")
     private val time get() = now.toInstant().toEpochMilli()
     private val folder = Files.createTempDirectory("phone").toFile()

@@ -204,7 +204,7 @@ class Ring(private val app: PhoneApp, live: Live) : SensorEventListener {
     fun start() {
         if (options.flip) sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         // The people may still be read from Contacts when the first call comes.
-        app.scope.launch { app.ready(); if (on && app.model.extra(app.model.who(number)).loud && app.isQuiet()) loud() }
+        app.scope.launch { app.ready(); if (on && app.model.loud(number) && app.isQuiet()) loud() }
     }
     private fun loud() {
         val tone = app.model.who(number)?.tone?.takeIf { it.isNotEmpty() }?.let(Uri::parse) ?: RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_RINGTONE) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: return

@@ -26,6 +26,7 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
+        <provider android:authorities="org.yiuos.contacts.door" />
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
@@ -48,11 +49,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.APP_CONTACTS" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.DIAL" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
@@ -68,6 +64,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="voicemail" />
             </intent-filter>
+            <!-- Places in this app, for Contacts. Nothing here starts a call. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="yiuphone" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.CALL_BUTTON" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -76,6 +78,18 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="vnd.android.cursor.dir/calls" />
+            </intent-filter>
+        </activity>
+        <!-- People and cards. Closed while the app Contacts is here. -->
+        <activity-alias android:name=".PeopleDoor" android:exported="true" android:targetActivity=".PhoneActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_CONTACTS" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="vnd.android.cursor.dir/contact" />
             </intent-filter>
             <!-- A contact, asked for by another app. -->
@@ -110,7 +124,7 @@
                 <data android:scheme="content" android:mimeType="text/x-vcard" />
                 <data android:scheme="content" android:mimeType="text/vcard" />
             </intent-filter>
-        </activity>
+        </activity-alias>
         <activity android:name=".PickActivity" android:exported="true" android:label="Contacts" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.PICK" />

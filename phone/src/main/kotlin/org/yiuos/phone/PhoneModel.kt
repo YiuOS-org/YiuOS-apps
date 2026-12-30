@@ -1,5 +1,8 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Person
+import org.yiuos.shared.Cards
+import org.yiuos.shared.twice
 import org.yiuos.shared.plain
 import org.yiuos.shared.Keys
 import org.yiuos.shared.Numbers
@@ -27,7 +30,11 @@ interface Book {
     fun remove(people: List<Person>): Boolean
     fun join(people: List<Person>): Boolean
     fun forget(calls: List<Call>): Boolean
+    fun given() = Given()
 }
+
+/** What the app Contacts tells, by the keys of people. */
+data class Given(/** Ring even when it is quiet. */ val loud: Set<String> = emptySet(), /** On the first page. */ val front: List<String> = emptyList())
 
 data class Extra(/** 0 is like for everyone, else SIM 1 or 2. */ val sim: Int = 0, /** Rings even when the phone is quiet. */ val loud: Boolean = false)
 data class Card(val blood: String = "", val allergies: String = "", val medicine: String = "", val helper: String = "", val helperNumber: String = "", /** Can be read without unlocking. */ val shown: Boolean = false)
@@ -77,6 +84,7 @@ class PhoneModel(private val shelf: Shelf, private val book: Book, private val s
     /** The people and calls were read once. */ var ready by mutableStateOf(false); private set
     var sellers by mutableStateOf(emptySet<String>()); private set
     var undoable by mutableStateOf<String?>(null)
+    private var given by mutableStateOf(Given())
     private var undoing: Binned? = null
     private var writing: Job? = null
     private var byNumber = emptyMap<String, Person>()
@@ -97,13 +105,15 @@ class PhoneModel(private val shelf: Shelf, private val book: Book, private val s
 
     /** Reads Contacts and the calls again. */
     fun load() = scope.launch {
-        val (all, list) = withContext(disk) { book.people() to book.calls() }
+        val (all, list, told) = withContext(disk) { Triple(book.people(), book.calls(), book.given()) }; given = told
         people = all.sortedWith(compareBy({ it.letter == "#" }, { plain(it.shown) })); byNumber = HashMap<String, Person>().also { map -> people.forEach { person -> person.numbers.forEach { map.putIfAbsent(Numbers.full(it.text, code), person) } } }
         calls = list; ready = true
         val keep = state.options.keep
         if (keep > 0) { val until = now().minusMonths(keep.toLong()).toInstant().toEpochMilli(); val old = list.filter { it.at < until }; if (old.isNotEmpty()) { calls = list - old.toSet(); withContext(disk) { book.forget(old) } } }
     }
     fun who(number: String): Person? = if (number.isBlank()) null else byNumber[Numbers.full(number, code)]
+    fun loud(number: String) = who(number)?.let { extra(it).loud || it.key in given.loud } == true
+    val front get() = given.front.mapNotNull(::person).filter { it.numbers.isNotEmpty() }
     fun person(key: String) = people.find { it.key == key }
     fun nice(number: String) = Numbers.nice(number, code)
     fun name(number: String) = if (number.isBlank()) "Hidden number" else who(number)?.shown ?: nice(number)
@@ -136,7 +146,7 @@ class PhoneModel(private val shelf: Shelf, private val book: Book, private val s
     /** Adds people from a file. Tells how many were new. */
     fun bring(people: List<Person>, done: (Int) -> Unit) = scope.launch {
         val had = this@PhoneModel.people; val fresh = people.filter { new -> had.none { it.name == new.name && it.numbers.map { n -> Numbers.full(n.text, code) }.toSet().containsAll(new.numbers.map { n -> Numbers.full(n.text, code) }) } }.distinct()
-        val count = withContext(disk) { fresh.count { book.save(tidy(it), null, null) } }; load().join(); done(count)
+        val count = withContext(disk) { fresh.count { book.save(tidy(it).copy(photo = ""), null, Cards.picture(it)) } }; load().join(); done(count)
     }
     private fun List<Person>.together() = map { it.key }.sorted().joinToString(" ")
     fun doubles() = twice(people.filter { it.id >= 0 }, code).filter { it.together() !in state.apart }

@@ -1,4 +1,6 @@
 package org.yiuos.phone
+import org.yiuos.shared.Person
+import org.yiuos.shared.Cards
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -75,6 +77,7 @@ interface Outside {
     fun copy(text: String)
     fun beep(key: Char)
     fun say(text: String)
+    /** Opens [place] in the app Contacts. False if it is not here. */ fun contacts(place: String): Boolean = false
     suspend fun picture(link: String): ImageBitmap?
 }
 
@@ -98,11 +101,8 @@ fun Face(person: Person?, size: Dp, unknown: String = "?") {
     val picture by produceState<ImageBitmap?>(null, link) { value = if (link.isEmpty()) null else outside.picture(link) }
     FaceOf(person, size, picture, unknown)
 }
-@Composable
-fun FaceOf(person: Person?, size: Dp, picture: ImageBitmap?, unknown: String = "?") = Box(Modifier.size(size).clip(CircleShape).background(if (person == null) Color(0xFF6C707C) else Color(person.color)).clearAndSetSemantics { }, Alignment.Center) {
-    if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    else { val big = size.value * .43f; Label(if (person == null) unknown else person.shown.trim().let { String(Character.toChars(it.codePointAt(0))) }.uppercase().let { if (it[0].isLetter() || it.length > 1) it else "#" }, Yiu.text(1, 1, 600).copy(fontSize = (big / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp, lineHeight = (big * 1.2f / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp), Color.White) }
-}
+/** Pages that the app Contacts has too, and better. */
+private val PEOPLE = listOf("person", "new", "edit", "me", "twice")
 
 /** [asked] is what to open from outside: "Recents", "Contacts", "dial 123", "person KEY", or "new 123", then in new lines a name and an email. */
 @Composable
@@ -114,10 +114,12 @@ fun PhoneScreens(model: PhoneModel, outside: Outside, asked: MutableState<String
     var asks by remember { mutableStateOf<String?>(null) }
     fun back() { if (way.size > 1) { forward = false; way = way.dropLast(1) } }
     fun call(number: String) { val sim = model.sim(number); if (Numbers.clean(number).isEmpty()) return; if (outside.sims < 2 || outside.urgent(number)) outside.call(number, 0) else if (sim > 0) outside.call(number, sim) else asks = number }
-    val stage = remember(model, outside) { Stage(model, outside, { forward = true; way = way + it }, ::back, ::call) }
+    fun away(place: String) = PEOPLE.any { place == it || place.startsWith("$it ") } && outside.contacts(place)
+    val stage = remember(model, outside) { Stage(model, outside, { if (!away(it)) { forward = true; way = way + it } }, ::back, ::call) }
     LaunchedEffect(asked.value) {
         val ask = asked.value ?: return@LaunchedEffect
-        asked.value = null; forward = true
+        asked.value = null; if (away(ask)) return@LaunchedEffect
+        forward = true
         when { ask in listOf("Keypad", "Recents", "Contacts") -> { tab = ask; way = listOf("main") }; ask.startsWith("dial ") -> { typed = ask.drop(5); tab = "Keypad"; way = listOf("main") }; ask == "card" || ask.startsWith("person ") || ask.startsWith("edit ") || ask.startsWith("number ") || ask.startsWith("new") -> way = listOf("main", ask) }
     }
     CompositionLocalProvider(LocalStage provides stage) {
@@ -185,7 +187,7 @@ private fun KeypadScreen(typed: String, type: (String) -> Unit) {
         Top {
             Header("Phone") { RoundButton(Symbols.Search, "Search") { stage.go("search") }; RoundButton(Symbols.Settings, "Settings") { stage.go("settings") } }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                if (typed.isEmpty()) { if (!Missing()) Label("Type a number or a name.", Yiu.body, Yiu.colors.muted, Modifier.padding(6.dp)) }
+                if (typed.isEmpty()) { if (!Missing()) Label("Type a number or a name.", Yiu.body, Yiu.colors.muted, Modifier.padding(6.dp)); if (model.front.isNotEmpty()) YiuCard(Modifier.padding(top = 6.dp)) { FaceRow(model.front) } }
                 else {
                     val found = remember(typed, model.people, model.calls) { model.typed(typed).take(12) }
                     if (found.isNotEmpty()) YiuCard(Modifier.padding(top = 8.dp)) { found.forEachIndexed { at, one ->
@@ -302,11 +304,17 @@ fun BoxScope.RemindSheet(number: String?, close: () -> Unit) { val stage = Local
 
 // Contacts
 
+/** A tap calls, a long press opens the person. */
+@Composable
+private fun FaceRow(people: List<Person>) { val stage = LocalStage.current
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) { for (person in people) Column(Modifier.width(72.dp).clip(RoundedCornerShape(20.dp)).combinedClickable(role = Role.Button, onLongClickLabel = "About", onLongClick = { stage.go("person ${person.key}") }) { person.numbers.firstOrNull()?.let { stage.call(it.text) } ?: stage.go("person ${person.key}") }.semantics(mergeDescendants = true) { contentDescription = "Call ${person.shown}" }, Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) { Face(person, 62.dp); Label(person.shown.substringBefore(' '), Yiu.text(14, 20, 600).capped(), lines = 1) } }
+}
+
 @Composable
 private fun ContactsScreen() {
     val stage = LocalStage.current; val model = stage.model; var words by rememberSaveable { mutableStateOf("") }; var group by rememberSaveable { mutableStateOf("All") }
-    val groups = remember(model.people) { listOf("All") + (listOf("Family", "Friends", "Work") + model.people.map { it.group }).filter { it.isNotBlank() }.distinct() }
-    val list = remember(model.people, words, group) { model.find(words).filter { group == "All" || it.group == group } }; val plain = words.isEmpty() && group == "All"
+    val groups = remember(model.people) { listOf("All") + (listOf("Family", "Friends", "Work") + model.people.flatMap { it.groups }).filter { it.isNotBlank() }.distinct() }
+    val list = remember(model.people, words, group) { model.find(words).filter { group == "All" || group in it.groups } }; val plain = words.isEmpty() && group == "All"
     val doubles = remember(model.people, model.state.apart) { model.doubles().size }
     Top { LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = TABS + 40.dp)) {
         item { Header("Contacts") { RoundButton(Symbols.Plus, "New contact") { stage.go("new") }; RoundButton(Symbols.Settings, "Settings") { stage.go("settings") } } }
@@ -315,7 +323,7 @@ private fun ContactsScreen() {
         item { Missing() }
         if (plain) {
             val stars = model.people.filter { it.star }
-            if (stars.isNotEmpty()) item { Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) { for (person in stars) Column(Modifier.width(72.dp).clip(RoundedCornerShape(20.dp)).combinedClickable(role = Role.Button, onLongClickLabel = "About", onLongClick = { stage.go("person ${person.key}") }) { person.numbers.firstOrNull()?.let { stage.call(it.text) } ?: stage.go("person ${person.key}") }.semantics(mergeDescendants = true) { contentDescription = "Call ${person.shown}" }, Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) { Face(person, 62.dp); Label(person.shown.substringBefore(' '), Yiu.text(14, 20, 600).capped(), lines = 1) } } }
+            if (stars.isNotEmpty()) item { FaceRow(stars) }
             item { YiuCard { LinkRow("My card", "Share your number as a QR code", symbol = Symbols.User, last = doubles == 0) { stage.go("me") }; if (doubles > 0) LinkRow(if (doubles == 1) "1 person is saved twice" else "$doubles people are saved twice", "Look and put them together", symbol = Symbols.Merge, last = true) { stage.go("twice") } } }
         }
         for ((letter, all) in list.groupBy { it.letter }) {

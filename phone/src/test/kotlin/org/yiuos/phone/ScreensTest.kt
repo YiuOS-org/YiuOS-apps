@@ -1,5 +1,7 @@
 package org.yiuos.phone
 
+import org.yiuos.shared.Line
+import org.yiuos.shared.Person
 import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +36,7 @@ class ScreensTest : Outside, Exchange {
     @get:Rule val rule = createComposeRule()
     private var now = ZonedDateTime.parse("2026-12-26T09:41+02:00[Europe/Athens]")
     private fun at(time: String) = ZonedDateTime.parse("2026-12-${time}:00+02:00").toInstant().toEpochMilli()
-    private fun one(name: String, number: String, group: String = "", star: Boolean = false) = Person(name = name, numbers = listOf(Line(number)), group = group, star = star, store = "phone")
+    private fun one(name: String, number: String, group: String = "", star: Boolean = false) = Person(name = name, numbers = listOf(Line(number)), groups = listOf(group).filter { it.isNotEmpty() }, star = star, store = "phone")
     private val book = PaperBook(listOf(one("Dad", "6955550112", "Family", true), one("Eleni", "6955550146", "Friends", true).copy(mails = listOf(Line("eleni@example.com", "Home")), birthday = "--06-03", nameDay = "--05-21", note = "Allergic to nuts"), one("Grandma", "2155550170", "Family", true), one("Kostas", "6955550121", "Work"), one("Maria", "6955550133", "Family", true), one("Nikos", "6955550158", "Friends"), one("School", "2155550104"), one("Sofia", "6955550189", "Work"), one("Taverna Avra", "2155550193"), one("Yannis", "6955550127", "Friends")),
         listOf(Call(1, "6955550146", Way.In, at("26T09:12"), 240, 1), Call(2, "6955550112", Way.Missed, at("26T08:40"), 0, 1), Call(3, "6955550112", Way.Missed, at("26T08:39"), 0, 1), Call(4, "2155550104", Way.Out, at("26T08:15"), 120, 2), Call(5, "2155550199", Way.Stopped, at("26T08:02"), 0, 1), Call(6, "6955550133", Way.In, at("25T20:31"), 1020, 1), Call(7, "2155550193", Way.Out, at("25T18:05"), 0, 1), Call(8, "", Way.In, at("25T16:44"), 35, 1)))
     private val model = PhoneModel(Shelf(Files.createTempDirectory("phone").toFile()), book, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined, { now }, "30").also { it.load() }
@@ -65,6 +67,7 @@ class ScreensTest : Outside, Exchange {
     override fun loud(done: () -> Unit) = done()
     override fun copy(text: String) { done += "copy $text" }
     override fun beep(key: Char) {}
+    var other = false; override fun contacts(place: String) = other.also { if (it) done += "contacts $place" }
     override fun say(text: String) { done += text }
     override suspend fun picture(link: String): ImageBitmap? = null
 
@@ -183,6 +186,8 @@ class ScreensTest : Outside, Exchange {
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun answersWithLargeText() { big(1.5f); calls = listOf(Live("a", "6955550146", Talk.Rings, sim = 1)); talk(); named("Answer").assertIsDisplayed(); shoot("21-incoming") }
 
     @Test fun asksForTheSim() { calls = listOf(Live("a", "6955550146", Talk.Dials, out = true, choose = true)); talk(); text("Call Eleni with").assertIsDisplayed(); tap("Work"); assertEquals("choose 2", done.last()) }
+    @Test fun opensContactsForPeople() { other = true; start(); tap("Contacts"); tap("New contact"); assertEquals("contacts new", done.last()); low("Kostas"); tap("Kostas"); assertEquals("contacts person k4", done.last()); asked.value = "edit k4"; rule.waitForIdle(); assertEquals("contacts edit k4", done.last()); tap("Recents"); tap("Settings"); title("Settings").assertIsDisplayed() }
+    @Test fun showsAGroupOnTheFirstPage() { book.told = Given(front = listOf("k1", "k5")); model.load(); start(); shoot("22-front"); tap("Call Maria"); text("Call Maria with").assertIsDisplayed() }
     @Test fun callsForHelpAtOnce() { start(); asked.value = "number 112"; rule.waitForIdle(); tap("Call"); assertEquals("call 112 0", done.last()) }
     @Test fun showsTheEmergencyCard() { var called = false; rule.setContent { YiuTheme { HelpScreen(Card("0+", "Nuts", "", "Dad", "6955550112"), model::nice, { called = true }) { } } }; shoot("14-help"); button("Call Dad").performClick(); assertTrue(called) }
 }

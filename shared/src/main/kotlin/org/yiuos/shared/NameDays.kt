@@ -1,6 +1,5 @@
-package org.yiuos.calendar
+package org.yiuos.shared
 
-import org.yiuos.shared.Holidays
 import java.text.Normalizer
 import java.time.LocalDate
 

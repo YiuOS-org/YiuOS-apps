@@ -14,6 +14,10 @@
     <!-- For "Set an alarm for it" in Clock. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <queries>
+        <provider android:authorities="org.yiuos.contacts.door" />
+    </queries>
+
     <application
         android:name=".CalApp"
         android:allowBackup="false"
