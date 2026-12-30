@@ -1,5 +1,6 @@
 package org.yiuos.files
 
+import org.yiuos.shared.fold
 import org.yiuos.shared.disk.*
 import android.util.AtomicFile
 import androidx.compose.runtime.getValue

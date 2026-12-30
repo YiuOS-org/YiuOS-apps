@@ -305,7 +305,7 @@ class LogicTest {
         val groups = org.yiuos.shared.AppIcons.entries.groupBy({ Shade.of(android.graphics.BitmapFactory.decodeResource(context.resources, it.picture)) }, { it.name })
         assertEquals(mapOf(
             Shade.Red to listOf("Calendar", "Music", "Recorder"), Shade.Orange to listOf("Store"), Shade.Yellow to listOf("Files", "Notes"),
-            Shade.Green to listOf("Phone", "Gallery"), Shade.Blue to listOf("Messages", "Browser", "Weather"), Shade.Purple to listOf("Contacts", "Themes"),
+            Shade.Green to listOf("Phone", "Gallery"), Shade.Blue to listOf("Documents", "Messages", "Browser", "Weather"), Shade.Purple to listOf("Contacts", "Themes"),
             Shade.Grey to listOf("Camera", "Settings", "Calculator", "Clock"),
         ), groups)
     }

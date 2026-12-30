@@ -1,5 +1,6 @@
 package org.yiuos.recorder
 
+import org.yiuos.shared.*
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf

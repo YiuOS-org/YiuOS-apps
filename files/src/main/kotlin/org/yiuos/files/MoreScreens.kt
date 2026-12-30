@@ -72,16 +72,6 @@ internal fun MoreCard() { val stage = LocalStage.current; val model = stage.mode
     if (model.options.more && help == Help.Ready) Small("Be careful here: apps can break when their files change. The bin does not reach these places on every phone.", Modifier.padding(top = 10.dp))
 }
 
-/** Two fingers make it bigger, a double tap too. [down] moves what is below by hand while it is big. */
-@Composable
-internal fun Zoom(modifier: Modifier = Modifier, down: (Float) -> Unit = {}, content: @Composable () -> Unit) {
-    var scale by remember { mutableFloatStateOf(1f) }; var x by remember { mutableFloatStateOf(0f) }; var y by remember { mutableFloatStateOf(0f) }; var size by remember { mutableStateOf(IntSize.Zero) }
-    fun put(new: Float, dx: Float, dy: Float) { scale = new.coerceIn(1f, 6f); val wide = size.width * (scale - 1) / 2; val high = size.height * (scale - 1) / 2; x = (x + dx).coerceIn(-wide, wide); val to = y + dy; y = to.coerceIn(-high, high); if (to != y) down((y - to) / scale) }
-    Box(modifier.clipToBounds().onSizeChanged { size = it }.pointerInput(Unit) { detectTapGestures(onDoubleTap = { if (scale > 1f) { scale = 1f; x = 0f; y = 0f } else put(2.5f, (size.width / 2 - it.x) * 1.5f, (size.height / 2 - it.y) * 1.5f) }) }.pointerInput(Unit) {
-        awaitEachGesture { awaitFirstDown(false); do { val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); if (event.changes.size > 1 || scale > 1f) { val pan = event.calculatePan(); put(scale * event.calculateZoom(), pan.x, pan.y); if (event.changes.size > 1 || pan.getDistance() > 2f) event.changes.forEach { it.consume() } } } while (event.changes.any { it.pressed }) }
-    }.graphicsLayer { scaleX = scale; scaleY = scale; translationX = x; translationY = y }) { content() }
-}
-
 @Composable internal fun OpenScreen(path: String) { val model = LocalStage.current.model; val entry by produceState<Entry?>(null, path) { value = withContext(Dispatchers.IO) { model.disk.look(path) } }; entry?.let { OpenFile(it, null) } }
 /** A file of the locked folder. */
 @Composable internal fun PeekScreen(id: String) {

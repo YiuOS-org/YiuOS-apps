@@ -89,6 +89,8 @@ class Locker(private val folder: File, private val safe: Safe, private val now: 
         } catch (e: IOException) { file.delete(); throw e }
     }
     fun read(kept: Kept): InputStream = read(File(folder, kept.id))
+    /** Another name or note for a file that is kept. */
+    fun change(kept: Kept, name: String, note: String): Kept = kept.copy(name = name, note = note).also { new -> save(all.map { if (it.id == kept.id) new else it }) }
     fun remove(kept: Kept) { save(all.filter { it.id != kept.id }); File(folder, kept.id).delete() }
     /** Forgets everything, for someone who forgot the PIN. */
     fun forget() { close(); folder.deleteRecursively(); ready = false }

@@ -1,5 +1,6 @@
 package org.yiuos.recorder
 
+import org.yiuos.shared.*
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith

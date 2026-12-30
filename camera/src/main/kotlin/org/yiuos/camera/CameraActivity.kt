@@ -69,7 +69,7 @@ open class CameraActivity : ComponentActivity(), Outside, SensorEventListener {
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); start(intent) }
     private var first: Way? = null
-    private fun start(intent: Intent) { first = when (intent.action) { MediaStore.INTENT_ACTION_VIDEO_CAMERA, MediaStore.ACTION_VIDEO_CAPTURE -> Way.Video; MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE, MediaStore.ACTION_IMAGE_CAPTURE -> Way.Photo; else -> null } }
+    private fun start(intent: Intent) { first = when (intent.action) { MediaStore.INTENT_ACTION_VIDEO_CAMERA, MediaStore.ACTION_VIDEO_CAPTURE -> Way.Video; MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE, MediaStore.ACTION_IMAGE_CAPTURE -> Way.Photo; /* Documents asks for a clean scan. */ "org.yiuos.camera.PAPER" -> Way.Document; else -> null } }
 
     override fun onStart() {
         super.onStart(); app.holder?.takeIf { it !== this }?.let { model.stop() }; app.holder = this; allowed = has(Manifest.permission.CAMERA); val model = model

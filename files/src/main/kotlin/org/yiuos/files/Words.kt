@@ -1,6 +1,7 @@
 package org.yiuos.files
 
 import org.yiuos.shared.disk.*
+import org.yiuos.shared.fold
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -12,11 +13,7 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.text.Normalizer
 import java.util.zip.ZipInputStream
-
-/** Without accents and capitals, letter by letter, so that places stay the same. */
-fun fold(text: String): String = String(CharArray(text.length) { i -> val c = text[i]; if (c < '\u0080') c.lowercaseChar() else Normalizer.normalize(c.toString(), Normalizer.Form.NFD)[0].lowercaseChar().let { if (it == 'ς') 'σ' else it } })
 
 /** What is written inside a file. Pages are divided by a form feed. */
 class Reader(private val disk: Disk, private val cache: File) {

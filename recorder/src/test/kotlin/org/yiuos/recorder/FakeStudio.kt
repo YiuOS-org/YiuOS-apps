@@ -1,5 +1,6 @@
 package org.yiuos.recorder
 
+import org.yiuos.shared.*
 import java.io.File
 
 /** A recording studio of paper: files hold text instead of sound. */

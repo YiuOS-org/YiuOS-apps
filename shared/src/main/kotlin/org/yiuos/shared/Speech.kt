@@ -1,4 +1,4 @@
-package org.yiuos.recorder
+package org.yiuos.shared
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -69,4 +69,4 @@ class PhoneSpeaker(private val context: Context) : Speaker {
 }
 
 /** The person's own language and country first, then the same language, then the rest by name. */
-internal fun <T> nearest(own: Locale, locale: (T) -> Locale): Comparator<T> = compareBy({ locale(it).language != own.language }, { locale(it).language != own.language || locale(it).country != own.country }, { locale(it).getDisplayName(Locale.ENGLISH) })
+fun <T> nearest(own: Locale, locale: (T) -> Locale): Comparator<T> = compareBy({ locale(it).language != own.language }, { locale(it).language != own.language || locale(it).country != own.country }, { locale(it).getDisplayName(Locale.ENGLISH) })

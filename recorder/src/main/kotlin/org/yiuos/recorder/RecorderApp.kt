@@ -1,5 +1,6 @@
 package org.yiuos.recorder
 
+import org.yiuos.shared.*
 import android.app.Application
 import android.content.Context
 import android.content.Intent

@@ -26,6 +26,7 @@ class LockerTest {
         val two = locker(); assertTrue(two.ready); assertEquals(0, two.all.size); assertFalse(two.open("1111")); assertTrue(two.open("2468")); assertEquals(listOf(kept, two.all[1]), two.all); assertArrayEquals(data, two.read(kept).use { it.readBytes() }); assertEquals(0, two.read(two.all[1]).use { it.readBytes() }.size)
         two.remove(kept); assertFalse(File(folder, kept.id).exists()); two.close(); try { two.read(kept); fail() } catch (_: IOException) { }
     }
+    @Test fun changesANoteAndKeepsTheFile() { val one = locker(); one.pin("2468"); val data = bytes(500); val kept = one.add("a", 5, "old") { data.inputStream() }; one.change(kept, "b", "new"); val two = locker(); two.open("2468"); assertEquals(kept.copy(name = "b", note = "new"), two.all.single()); assertArrayEquals(data, two.read(two.all[0]).use { it.readBytes() }) }
     @Test fun noticesDamage() {
         val one = locker(); one.pin("2468"); val kept = one.add("a", 1) { bytes(150_000).inputStream() }; val file = File(folder, kept.id); val good = file.readBytes()
         for (bad in listOf(good.copyOf(good.size - 10), good.copyOf(65_536 + 16 + 5 + 16), good.copyOf().also { it[100_000] = (it[100_000] + 1).toByte() })) { file.writeBytes(bad); try { one.read(kept).use { it.readBytes() }; fail() } catch (_: IOException) { } }
