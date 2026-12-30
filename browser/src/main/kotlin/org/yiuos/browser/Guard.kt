@@ -28,7 +28,7 @@ class Guard(private val ads: () -> Filters?, private val cookies: () -> Filters?
         val some = lists.flatMap { l -> if (first) l.hides(host) + (if (all) l.hides(host, emptyList(), true) else emptyList()) else if (all) l.hides(host, names) else emptyList() }
         return Hidden(some.joinToString("\n") { "$it{display:none!important}" }, lists.isNotEmpty() && all, asks, !m.scripts(top), m.dims(top)) }
 
-    companion object { /** What the engine means, from its two numbers. Null is nothing for the person. */
-        fun kind(tracking: Int, cookies: Int): Kind? { fun any(what: Int) = (tracking and what) != 0
-            return when { any(AntiTracking.FINGERPRINTING or AntiTracking.CRYPTOMINING) -> Kind.Prints; any(AntiTracking.ANALYTIC or AntiTracking.SOCIAL or AntiTracking.EMAIL or AntiTracking.CONTENT) -> Kind.Trackers; any(AntiTracking.AD) -> Kind.Ads; cookies != ContentBlocking.CookieBehavior.ACCEPT_ALL -> Kind.Foreign; else -> null } } }
+    companion object { /** What the engine means, from its two numbers. What it blocked without a kind counts as a follower. */
+        fun kind(tracking: Int, cookies: Int): Kind { fun any(what: Int) = (tracking and what) != 0
+            return when { any(AntiTracking.FINGERPRINTING or AntiTracking.CRYPTOMINING) -> Kind.Prints; any(AntiTracking.ANALYTIC or AntiTracking.SOCIAL or AntiTracking.EMAIL or AntiTracking.CONTENT) -> Kind.Trackers; any(AntiTracking.AD) -> Kind.Ads; cookies != ContentBlocking.CookieBehavior.ACCEPT_ALL -> Kind.Foreign; else -> Kind.Trackers } } }
 }

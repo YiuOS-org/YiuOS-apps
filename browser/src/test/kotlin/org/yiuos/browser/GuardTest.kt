@@ -30,7 +30,7 @@ class GuardTest {
 
     @Test fun whatTheEngineTells() { val a = ContentBlocking.AntiTracking.AD; val none = ContentBlocking.CookieBehavior.ACCEPT_ALL
         assertEquals(Kind.Prints, Guard.kind(ContentBlocking.AntiTracking.CRYPTOMINING, none)); assertEquals(Kind.Prints, Guard.kind(ContentBlocking.AntiTracking.FINGERPRINTING or a, none)); assertEquals(Kind.Trackers, Guard.kind(ContentBlocking.AntiTracking.SOCIAL, none)); assertEquals(Kind.Ads, Guard.kind(a, none))
-        assertEquals(Kind.Foreign, Guard.kind(0, ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)); assertNull(Guard.kind(0, none)) }
+        assertEquals(Kind.Foreign, Guard.kind(0, ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)); assertEquals("blocked, but of a list the engine has no name for", Kind.Trackers, Guard.kind(0, none)) }
     @Test fun theEngineAndTheListsCountOnce() { val p = m.page; m.load("https://a.gr/"); g.new(5, "https://a.gr/", false); g.told(5, p); assertTrue(g.no(5, "https://ads.net/x.js", "https://a.gr/", "script", false)); assertEquals(1, p.count)
         g.kept(p, "https://ads.net/x.js", Kind.Trackers); assertEquals(1, p.count); g.kept(p, "https://spy.example/y", Kind.Prints); assertEquals(2, p.count)
         repeat(2) { g.kept(p, "https://x.net/$it", Kind.Foreign) }; assertEquals(1, p.blocked[Kind.Foreign]); assertEquals(3, p.count); g.new(5, "https://b.gr/", false); assertEquals(0, p.count); g.kept(p, "https://x.net/0", Kind.Foreign); assertEquals(1, p.count) }

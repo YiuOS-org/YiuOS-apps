@@ -22,7 +22,7 @@ class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
 
     init {
         session.navigationDelegate = Ways(); session.progressDelegate = Progress(); session.contentDelegate = Content(); session.promptDelegate = Asks(app, { model }, { page.link }, { model.page === page && page.kept == null }, { page.filled = true }) { model.blocked(page, Kind.Ads) }; session.permissionDelegate = Rights(); session.mediaSessionDelegate = app.sounds.of(page); session.scrollDelegate = object : GeckoSession.ScrollDelegate { override fun onScrollChanged(s: GeckoSession, x: Int, y: Int) = model.scrolled(page, y) }; session.translationsSessionDelegate = Speech()
-        session.contentBlockingDelegate = object : ContentBlocking.Delegate { override fun onContentBlocked(s: GeckoSession, e: ContentBlocking.BlockEvent) { if (page.kept == null) Guard.kind(e.antiTrackingCategory, e.cookieBehaviorCategory)?.let { gecko.guard.kept(page, e.uri, it) } } }
+        session.contentBlockingDelegate = object : ContentBlocking.Delegate { override fun onContentBlocked(s: GeckoSession, e: ContentBlocking.BlockEvent) { if (page.kept == null) gecko.guard.kept(page, e.uri, Guard.kind(e.antiTrackingCategory, e.cookieBehaviorCategory)) } }
         if (page.handed) page.handed = false else session.open(gecko.runtime)
         gecko.helper { if (!closed) session.webExtensionController.setMessageDelegate(it, Helper(), "browser") }
         app.works.dress(this, page)
