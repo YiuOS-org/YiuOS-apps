@@ -33,8 +33,9 @@ import java.util.zip.GZIPInputStream
 class BrowserApp : Application() {
     val scope: CoroutineScope = MainScope(); val main = Handler(Looper.getMainLooper()); val lists by lazy { Lists(this) }; private val screens = arrayOfNulls<BrowserActivity>(2)
     private val folder by lazy { File(filesDir, "kept").apply { mkdirs() } }; val pages by lazy { File(filesDir, "pages").apply { mkdirs() } }
+    /** Our own Chromium goes here once it is built (see cgv/README.md). Until then nothing of it is shown. */ private val second: ((Page) -> Frame)? = null
     val gecko by lazy { Gecko(this) }; val lent by lazy { Lent(contentResolver, File(cacheDir, "lent")) }
-    private fun make(hidden: Boolean) = BrowserModel(hidden, ::old, ::keep, System::currentTimeMillis, ZoneId.systemDefault(), { GeckoFrame(this, it) }) { id -> main.post { drop(id) } }
+    private fun make(hidden: Boolean) = BrowserModel(hidden, ::old, ::keep, System::currentTimeMillis, ZoneId.systemDefault(), { GeckoFrame(this, it) }, second) { id -> main.post { drop(id) } }
     private val open by lazy { make(false) }; private var secret: BrowserModel? = null
     fun model(hidden: Boolean) = if (hidden) secret ?: make(true).also { secret = it } else open
     val works by lazy { GeckoWorks(this) }; val extras by lazy { works.start(); Extras(works, ::old, ::keep, System::currentTimeMillis).also { x -> main.postDelayed({ if (!getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) x.daily() }, 60_000) } }

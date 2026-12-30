@@ -70,7 +70,7 @@ class GeckoFrame(private val app: BrowserApp, private val page: Page) : Frame {
         override fun onLoadRequest(s: GeckoSession, r: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? { val link = r.uri; val kind = link.substringBefore(':').lowercase()
             fun no() = GeckoResult.fromValue(AllowOrDeny.DENY)
             if (page.kept != null) { if (kind == "file") return null; if (kind == "http" || kind == "https") app.main.post { model.load(link, page) }; return no() }
-            if (kind == "http" || kind == "https") { if (r.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) return null; if (model.leaves(link, page)) return no(); rules(link); return null }
+            if (kind == "http" || kind == "https") { if (r.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) return null; if (model.crosses(link, page)) { app.main.post { if (!closed) model.over(page, link) }; return no() }; if (model.leaves(link, page)) return no(); rules(link); return null }
             if (kind in setOf("about", "blob", "data", "javascript", "moz-extension")) return null; if (kind in setOf("file", "content", "resource", "chrome", "jar")) return no()
             if (r.hasUserGesture || r.isRedirect || r.isDirectNavigation) screen?.leave(link, page); return no() }
         override fun onLocationChange(s: GeckoSession, link: String?, rights: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, gesture: Boolean) { at = link.orEmpty(); model.moved(page, at, back, forward) }

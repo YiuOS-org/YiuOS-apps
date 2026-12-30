@@ -7,8 +7,8 @@ android {
     namespace = "org.yiuos.browser"
     defaultConfig {
         applicationId = "org.yiuos.browser"
-        versionCode = 5
-        versionName = "0.5"
+        versionCode = 6
+        versionName = "0.6"
         ndk.abiFilters += if (providers.gradleProperty("abi").orNull == "x86_64") "x86_64" else "arm64-v8a"
     }
     buildTypes.configureEach { proguardFile("rules.pro") }

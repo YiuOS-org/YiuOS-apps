@@ -4,7 +4,7 @@ CGV (ChromeGeckoView) is YiuOS' Browser on two engines. GeckoView shows every pa
 
 This folder makes the Chromium part: the plain, current Chromium from its makers with our changes. It is not Android's WebView and not Chrome.
 
-**State:** the changes fit Chromium 159 (`check.py`). **Nothing has been built or run yet.** The first build makes a small trial app to show that the engine works on our phones. After that comes the part that puts it into Browser.
+**State:** the changes fit Chromium 159 (`check.py`). **Nothing has been built or run yet.** The first build makes a small trial app to show that the engine works on our phones. Browser is ready for it: the choice per site, the way back and the settings are built and tested (`TwoScreens.kt`, `BrowserModel.kt`). They show themselves once `BrowserApp.second` gives a frame drawn by this engine; until then nobody sees them.
 
 | File | What it is |
 |---|---|
