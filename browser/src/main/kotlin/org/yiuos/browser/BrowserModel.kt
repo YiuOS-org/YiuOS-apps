@@ -94,7 +94,7 @@ class BrowserModel(val hidden: Boolean, private val old: (String) -> String, kee
     fun moved(p: Page, link: String, back: Boolean, forward: Boolean) { p.back = back; p.forward = forward; if (link.startsWith("http")) p.there = link; if (p.kept == null && link.startsWith("http") && link != p.link) { p.link = link; p.readable = false; write() } }
     fun finished(p: Page, link: String) { p.part = 100; if (p.trouble != null || p.kept != null || !link.startsWith("http")) return; p.wanted = ""; p.link = link; visit(p); write() }
     fun broken(p: Page, why: Trouble) { p.part = 100; p.trouble = if (p.wanted.isNotEmpty() && why != Trouble.Offline) Trouble.Plain else why }
-    fun blocked(p: Page, kind: Kind, n: Int = 1) { p.blocked = p.blocked + (kind to (p.blocked[kind] ?: 0) + n); if (hidden || kind == Kind.Cookies) return; count = count.add(today(), n); if (++waiting >= 20) store() }
+    fun blocked(p: Page, kind: Kind, n: Int = 1) { p.blocked = p.blocked + (kind to (p.blocked[kind] ?: 0) + n); if (hidden || kind == Kind.Cookies || kind == Kind.Foreign) return; count = count.add(today(), n); if (++waiting >= 20) store() }
     // Languages
     /** The engine found out in which language the page is. */
     fun tongue(p: Page, code: String, known: Boolean) { val c = code.substringBefore('-').lowercase(); if (c == p.tongue || p.kept != null) return; p.tongue = c; val to = speaks; if (c.isEmpty() || c == to || !known || p.spoken != Spoken.No) return; if (c in options.always) translate(p, c, to, true) else if (options.offer && c !in options.never) p.offer = true }

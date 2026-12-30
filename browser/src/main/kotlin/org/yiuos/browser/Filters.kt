@@ -5,7 +5,8 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 
-enum class Kind { Ads, Trackers, Cookies }
+/** Foreign cookies and Prints, which is fingerprinting and coin diggers, are kept out by the engine itself. The order is part of the packed lists. */
+enum class Kind { Ads, Trackers, Cookies, Foreign, Prints }
 /** What a page asks for. */
 object Ask { const val FRAME = 1; const val SCRIPT = 2; const val PICTURE = 4; const val STYLE = 8; const val DATA = 16; const val MEDIA = 32; const val FONT = 64; const val OTHER = 128; const val ALL = 255
     /** The words the engine uses. */

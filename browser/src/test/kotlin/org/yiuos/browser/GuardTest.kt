@@ -1,5 +1,6 @@
 package org.yiuos.browser
 
+import org.mozilla.geckoview.ContentBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,4 +27,11 @@ class GuardTest {
     @Test fun forgetsPagesThatAreClosed() { val a = m.page; g.told(1, a); assertEquals(1, g.tab(a)); g.gone(a); assertNull(g.tab(a)); no("https://ads.net/1.js"); assertEquals(0, a.count) }
     @Test fun hides() { assertEquals(".mine{display:none!important}", g.hide("https://a.gr/", emptyList(), true, false).css); assertEquals(".ad-box{display:none!important}\n.cookie-bar{display:none!important}", g.hide("https://b.gr/", listOf(".ad-box", ".cookie-bar", ".x"), false, false).css); assertEquals("", g.hide("https://calm.gr/", listOf(".ad-box"), false, false).css); assertTrue(g.hide("https://b.gr/", emptyList(), true, false).asks); m.set { it.copy(cookies = false) }; assertFalse(g.hide("https://b.gr/", emptyList(), true, false).asks); m.set { it.copy(block = Block.Off) }; assertFalse(g.hide("https://b.gr/", emptyList(), true, false).names) }
     @Test fun knowsTheKinds() { assertEquals(Ask.FRAME, Ask.kind("sub_frame")); assertEquals(Ask.PICTURE, Ask.kind("imageset")); assertEquals(Ask.DATA, Ask.kind("xmlhttprequest")); assertEquals(Ask.STYLE, Ask.kind("stylesheet")); assertEquals(Ask.OTHER, Ask.kind("ping")) }
+
+    @Test fun whatTheEngineTells() { val a = ContentBlocking.AntiTracking.AD; val none = ContentBlocking.CookieBehavior.ACCEPT_ALL
+        assertEquals(Kind.Prints, Guard.kind(ContentBlocking.AntiTracking.CRYPTOMINING, none)); assertEquals(Kind.Prints, Guard.kind(ContentBlocking.AntiTracking.FINGERPRINTING or a, none)); assertEquals(Kind.Trackers, Guard.kind(ContentBlocking.AntiTracking.SOCIAL, none)); assertEquals(Kind.Ads, Guard.kind(a, none))
+        assertEquals(Kind.Foreign, Guard.kind(0, ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)); assertNull(Guard.kind(0, none)) }
+    @Test fun theEngineAndTheListsCountOnce() { val p = m.page; m.load("https://a.gr/"); g.new(5, "https://a.gr/", false); g.told(5, p); assertTrue(g.no(5, "https://ads.net/x.js", "https://a.gr/", "script", false)); assertEquals(1, p.count)
+        g.kept(p, "https://ads.net/x.js", Kind.Trackers); assertEquals(1, p.count); g.kept(p, "https://spy.example/y", Kind.Prints); assertEquals(2, p.count)
+        repeat(2) { g.kept(p, "https://x.net/$it", Kind.Foreign) }; assertEquals(1, p.blocked[Kind.Foreign]); assertEquals(3, p.count); g.new(5, "https://b.gr/", false); assertEquals(0, p.count); g.kept(p, "https://x.net/0", Kind.Foreign); assertEquals(1, p.count) }
 }
