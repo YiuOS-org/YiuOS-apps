@@ -201,6 +201,8 @@ class DocsModel(private val folder: File, private val phone: Phone, val pdf: Pdf
     suspend fun pictures(path: String, page: Int): List<Spot> = withContext(io) { try { pdf.pictures(File(path), page, words[path]) } catch (_: IOException) { emptyList() } }
     /** The file for the screen, with everything drawn in that Android leaves out. */
     fun shown(path: String): File = pdf.shown(File(path), words[path])
+    /** The same for paper: with your own marks in the page. */
+    fun forPaper(path: String): File = pdf.shown(File(path), words[path], own = true)
     suspend fun fill(path: String, values: Map<String, String>, stamps: List<Stamp>): String? { val name = File(path).nameWithoutExtension; return make(path, (if (name.endsWith(", filled")) name else "$name, filled") + ".pdf") { pdf.fill(File(path), it, values, stamps, words[path]) }?.also { new -> words[path]?.let { words[new] = it } } }
     suspend fun behind(path: String, more: List<String>) = change(path) { from, to -> pdf.together(listOf(from) + more.map(::File), to) { words[it.path] } }
     suspend fun together(paths: List<String>, name: String) = make(null, name.map { if (it in "/\\:*?\"<>|") '-' else it }.joinToString("").trim().ifEmpty { "Together" } + ".pdf") { to -> pdf.together(paths.map(::File), to) { words[it.path] } }

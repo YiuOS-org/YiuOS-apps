@@ -75,6 +75,13 @@ class PdfTest {
         val plain = three; assertEquals(plain, pdf.shown(plain, null))
     }
 
+    /** The screen draws your own marks itself. Paper needs them in the page. Notes stay off paper. */
+    @Test fun printsYourMarks() {
+        val note = Mark("yiu-3", 1, Pen.Note, Color.YELLOW, listOf(listOf(.5f to .5f)), "Ask first"); val out = new(); pdf.mark(three, out, listOf(yellow, note))
+        PDDocument.load(pdf.shown(out, null, own = true)).use { all -> assertTrue("the marker is in the page", all.getPage(0).resources.xObjectNames.any()); assertFalse("the note is not", all.getPage(1).resources.xObjectNames.any()); assertTrue(all.getPage(0).annotations.isEmpty()) }
+        assertEquals("the document keeps both", 2, pdf.marks(out).size)
+    }
+
     // Forms
 
     @Test fun fillsForms() {

@@ -94,7 +94,7 @@ class DocumentsActivity : ComponentActivity(), Outside {
 
     /** Everything that is not a PDF becomes one first. */
     override fun print(path: String) = later {
-        val file = withContext(Dispatchers.IO) { try { app.given.mkdirs(); val to = File(app.given, "print.pdf"); if (Type.of(path) == Type.Pdf) { model.shown(path).copyTo(to, true); to } else when (val it = model.open(path)) { is Opened.Text -> paper(it.doc.text, to); is Opened.Sheets -> paper(it.all.joinToString("\n\n") { sheet -> sheet.name + "\n" + sheet.text }, to); else -> null } } catch (_: IOException) { null } catch (_: RuntimeException) { null } } ?: return@later app.say("This cannot be printed")
+        val file = withContext(Dispatchers.IO) { try { app.given.mkdirs(); val to = File(app.given, "print.pdf"); if (Type.of(path) == Type.Pdf) { model.forPaper(path).copyTo(to, true); to } else when (val it = model.open(path)) { is Opened.Text -> paper(it.doc.text, to); is Opened.Sheets -> paper(it.all.joinToString("\n\n") { sheet -> sheet.name + "\n" + sheet.text }, to); else -> null } } catch (_: IOException) { null } catch (_: RuntimeException) { null } } ?: return@later app.say("This cannot be printed")
         val name = File(path).name; away = true
         getSystemService(PrintManager::class.java).print(name, object : PrintDocumentAdapter() {
             override fun onLayout(old: PrintAttributes?, new: PrintAttributes, stop: CancellationSignal?, done: LayoutResultCallback, extras: Bundle?) { if (stop?.isCanceled == true) done.onLayoutCancelled() else done.onLayoutFinished(PrintDocumentInfo.Builder(name).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), old != new) }

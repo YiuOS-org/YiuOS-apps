@@ -49,7 +49,8 @@ class PhoneTest {
     private fun set(time: ZonedDateTime) { app.time = { time }; model.clockSet() }
     /** Sets an alarm that is due now. */
     private fun due(alarm: Alarm = Alarm(0, 0, 0)): Long {
-        set(ZonedDateTime.now().withHour(12).withMinute(0).withSecond(0).withNano(0))
+        // First far back: Clock does not ring again for the last ten minutes, which would count when the tests run just after noon.
+        set(ZonedDateTime.now().withHour(9)); set(ZonedDateTime.now().withHour(12).withMinute(0).withSecond(0).withNano(0))
         val id = model.keep(alarm.copy(hour = 12, minute = 1))
         app.time = { ZonedDateTime.now().withHour(12).withMinute(1).withSecond(0).withNano(0) }
         return id

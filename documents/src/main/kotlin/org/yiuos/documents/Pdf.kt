@@ -169,10 +169,10 @@ class Pdf(private val cache: File) {
     private fun PDPageContentStream.draw(lines: List<List<Pair<Float, Float>>>, thick: Float) { setLineWidth(thick); setLineCapStyle(1); setLineJoinStyle(1); for (line in lines) { line.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) }; if (line.size == 1) lineTo(line[0].first + .1f, line[0].second); stroke() } }
 
     /** What the screen shows. Android 10 opens no passwords and draws neither forms nor notes, so then there is a copy with all of it drawn in. The marks of this app are left out: the screen draws them itself. */
-    fun shown(file: File, password: String?): File = with(file, password) { all ->
+    fun shown(file: File, password: String?, own: Boolean = false): File = with(file, password) { all ->
         val form = all.documentCatalog.acroForm; if (!all.isEncrypted && all.pages.none { page -> page.annotations.any { it.isShown || it.isOurs() } }) return file
         if (form != null) try { if (form.needAppearances) form.refreshAppearances() } catch (_: IOException) { } catch (_: RuntimeException) { }
-        for (page in all.pages) { val each = page.annotations; val seen = each.filter { it.isShown && !it.isOurs() && it.normalAppearanceStream != null }
+        for (page in all.pages) { val each = page.annotations; val seen = each.filter { it.isShown && (if (own) it.subtype != "Text" else !it.isOurs()) && it.normalAppearanceStream != null }
             if (seen.isNotEmpty()) PDPageContentStream(all, page, PDPageContentStream.AppendMode.APPEND, true, true).use { pen -> for (it in seen) try { val look = it.normalAppearanceStream; val box = look.bBox ?: continue; val rect = it.rectangle ?: continue; val inside = box.transform(look.matrix).run { android.graphics.RectF().also { r -> computeBounds(r, true) } }; if (inside.width() <= 0 || inside.height() <= 0) continue
                 pen.saveGraphicsState(); pen.transform(Matrix.getTranslateInstance(rect.lowerLeftX, rect.lowerLeftY)); pen.transform(Matrix.getScaleInstance(rect.width / inside.width(), rect.height / inside.height())); pen.transform(Matrix.getTranslateInstance(-inside.left, -minOf(inside.top, inside.bottom))); pen.drawForm(PDFormXObject(look.cosObject)); pen.restoreGraphicsState() } catch (_: IOException) { } }
             page.annotations = emptyList() }
